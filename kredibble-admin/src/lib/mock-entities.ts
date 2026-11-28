@@ -16,6 +16,7 @@
  * the links. The shared mock store (mock-store.ts) holds one collection per type.
  */
 import type { KpiKey } from "@/config/kpis";
+import type { ListingWebsiteStatus } from "./website-sync";
 import type { Role } from "@/config/roles";
 
 /** A month as "YYYY-MM". */
@@ -72,6 +73,8 @@ export interface Listing {
   /** Who vetted it, and the day. Both are set together with `vetted`. */
   vettedById?: string;
   vettedOn?: string;
+  /** How its website copy stands (real mode only; sample listings have none). Set by the API, never by the form. */
+  website?: ListingWebsiteStatus;
 }
 
 /** Views and applications of one listing, split by where they came from. */

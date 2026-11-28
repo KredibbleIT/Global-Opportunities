@@ -6,12 +6,13 @@
  *
  * - Header: type tile and pill, title, badges (status, vetting) and a "Staff-curated" source pill, the organisation
  *   and place; the Edit button (needs edit access on listings_curate; otherwise it is disabled with a tooltip).
- * - Main: Description, Vetting (who and when), and for PUBLISHED listings the Reach card (views and applications, each
+ * - Main: Description, Vetting (who and when), Website (real mode: how the website copy stands, and why the website refused
+ *   the listing or its picture, see WebsiteCard), and for PUBLISHED listings the Reach card (views and applications, each
  *   split into website and app).
  * - Side: Details (type, country, format, location, deadline, cost, event date, duration, writer, referral code,
  *   dates).
  * - Danger zone (published listings, edit access): Unpublish, with a confirm dialog. It returns the listing to a
- *   draft; it stays vetted.
+ *   draft; it stays vetted. When the website did not hear about it, the toast says the website may still show the listing.
  * Data: services/listings.ts (shared mock store), live through the store's subscription. Each action carries a
  * TODO(backend).
  *
@@ -40,7 +41,9 @@ import { TagPill } from "@/components/ui/TagPill";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useToast } from "@/components/ui/Toast";
 import { FUNDING_LABELS } from "@/lib/opportunity-types";
+import { websiteUnpublishProblem } from "@/lib/website-sync";
 import { ReachCard } from "./ReachCard";
+import { WebsiteCard } from "./WebsiteCard";
 
 const TYPE_META: Record<ListingType, { label: string; icon: LucideIcon }> = {
   job: { label: "Job", icon: Briefcase },
@@ -93,8 +96,10 @@ export function CuratedListingDetail({ id }: { id: string }) {
       confirmLabel: "Unpublish listing",
       onConfirm: async () => {
         try {
-          await unpublishListing(listing.id);
-          toast.success(`${listing.title} was unpublished.`);
+          const saved = await unpublishListing(listing.id);
+          const websiteProblem = websiteUnpublishProblem(listing.title, saved?.website);
+          if (websiteProblem) toast.error(websiteProblem);
+          else toast.success(`${listing.title} was unpublished.`);
         } catch (error) {
           toast.error(error instanceof Error ? `${listing.title} was not unpublished: ${error.message}` : `${listing.title} was not unpublished.`);
         }
@@ -170,6 +175,8 @@ export function CuratedListingDetail({ id }: { id: string }) {
                 <p className="input-text text-ink">Not vetted yet. Listings must be vetted before they can be published.</p>
               )}
             </InfoCard>
+
+            {listing.website && <WebsiteCard status={listing.website} published={published} />}
 
             {published && (metrics ? <ReachCard views={metrics.views} applications={metrics.applications} /> : (
               <InfoCard title="Reach">

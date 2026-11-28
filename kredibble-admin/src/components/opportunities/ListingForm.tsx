@@ -19,6 +19,8 @@
  * Validation: required fields are those without an "Optional" tag. Errors show after a field is left and on submit; the
  * first invalid field takes focus. The application link must be a valid http(s) URL. On publish the deadline must not be
  * in the past. Leaving with unsaved changes asks first.
+ * After a save: a success toast, or (real mode) an error toast when the website refused the listing or its picture, pointing to
+ * the Website card on the listing page, where the reason is (GOD-T112 follow-up: a refused picture used to look like a good save).
  * Data: services/listings.ts (shared mock store). Each save carries a TODO(backend).
  *
  * Props: listing? (the listing being edited; omit for a new one)
@@ -47,6 +49,7 @@ import { useUnsavedGuard } from "@/components/ui/form/use-unsaved-guard";
 import { useToast } from "@/components/ui/Toast";
 import { VettingCheckpoint } from "./VettingCheckpoint";
 import { BENEFITS_HEADING, ELIGIBILITY_HEADING, foldDetailsIntoDescription, hasSeparateDetails } from "@/lib/listing-description";
+import { websiteSaveProblem } from "@/lib/website-sync";
 
 const LIST_HREF = "/opportunities";
 const NONE = "none";
@@ -303,13 +306,17 @@ export function ListingForm({ listing }: { listing?: Listing }) {
       return;
     }
     const id = saved?.id ?? listing?.id ?? "";
-    toast.success(
-      isPublished
-        ? `${fields.title} was updated.`
-        : mode === "publish"
-          ? `${fields.title} was published.`
-          : `${fields.title} was saved as a draft.`,
-    );
+    // The listing is saved either way; when the website did not get it (or its picture), say so instead of a plain success.
+    const websiteProblem = websiteSaveProblem(fields.title, saved?.website);
+    if (websiteProblem) toast.error(websiteProblem);
+    else
+      toast.success(
+        isPublished
+          ? `${fields.title} was updated.`
+          : mode === "publish"
+            ? `${fields.title} was published.`
+            : `${fields.title} was saved as a draft.`,
+      );
     guard.leaveNow(id ? `${LIST_HREF}/${id}` : LIST_HREF);
   };
 
