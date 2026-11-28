@@ -63,7 +63,8 @@ import {
   reviewReferenceSuggestion,
 } from '../lib/reference-data.js';
 import { buildTallyReport, fetchWebsiteSnapshot } from '../lib/website-tally.js';
-import { taxonomyUpsertSchema } from '../schemas/website-tally.js';
+import { taxonomyUpsertSchema, websiteCopySchema } from '../schemas/website-tally.js';
+import { copyWebsiteListings, planWebsiteCopy } from '../lib/website-listing-copy.js';
 import { auditReq, AUDIT_ACTIONS, AUDIT_RESOURCE_TYPES } from '../lib/audit.js';
 import { getTargetsForMonth, getTargetHistory, saveTargetBatch, KPI_KEYS } from '../lib/targets.js';
 import { getThresholdsInForce, getThresholdHistory, saveThresholdChange, getCombinedChangeHistory } from '../lib/thresholds.js';
@@ -5141,6 +5142,30 @@ adminApiRouter.get('/sync/tally', requireAdminOrStaffAuth, requireScreen('settin
     appOpportunities: appOpportunities.length,
     report,
   });
+}));
+
+/**
+ * GOD-T85: what a copy of the website's listings into the app would do now: how many listings the website has, how many
+ * are already in the app, which it would copy, and which it skips and why. Reads the website's public pages; writes nothing.
+ */
+adminApiRouter.get('/sync/website-copy', requireAdminOrStaffAuth, requireScreen('settings_admin', 'view'), asyncHandler(async (req, res) => {
+  const { website, inApp, toCopy, skipped } = await planWebsiteCopy();
+  itemResponse(res, { website, inApp, toCopy, skipped });
+}));
+
+/**
+ * GOD-T85: copies the next batch of the website's listings into the app (published and vetted, linked to their website posts;
+ * nothing is sent to the website). The admin calls it again until `remaining` is 0.
+ */
+adminApiRouter.post('/sync/website-copy', requireAdminOrStaffAuth, requireScreen('settings_admin', 'edit'), validate(websiteCopySchema), asyncHandler(async (req, res) => {
+  const result = await copyWebsiteListings({ actorId: req.auth.sub, limit: req.body.limit, exclude: req.body.exclude });
+  await auditReq(req, {
+    action: AUDIT_ACTIONS.WEBSITE_LISTING_COPY,
+    resourceType: AUDIT_RESOURCE_TYPES.OPPORTUNITY,
+    outcome: 'success',
+    metadata: { copied: result.copied.length, failed: result.failed.length, remaining: result.remaining, wordpressIds: result.copied.map((entry) => entry.wordpressId) },
+  });
+  itemResponse(res, result);
 }));
 
 // --- 4. Community Channels Moderation ---------------------------------------

@@ -7,6 +7,8 @@
  * and the property ID are ordinary settings; the password and the secret are WRITE-ONLY (CredentialField): once saved they show as
  * "Saved · ends in ••••3f9a" with a Replace button and are never shown again. "Test connection" asks the server in real mode (a mock that succeeds after 800 ms in mock mode).
  * A note says what is true in the real app: "Credentials are stored on the server in the real app".
+ * Real mode adds "Website listings" (WebsiteCopyCard, GOD-T85): the tally of website and app listings, and the copy of the
+ * website's listings into the app.
  */
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { CredentialField } from "@/components/settings/CredentialField";
@@ -17,6 +19,7 @@ import { Input } from "@/components/ui/form/Input";
 import { useToast } from "@/components/ui/Toast";
 import { getIntegration, getIntegrationsVersion, saveIdentifier, subscribeIntegrations, type IntegrationKind } from "@/lib/services/settings";
 import { isMockMode } from "@/lib/services/mock-mode";
+import { WebsiteCopyCard } from "@/components/settings/WebsiteCopyCard";
 
 interface CardSpec {
   kind: IntegrationKind;
@@ -92,6 +95,8 @@ export function IntegrationsTab() {
       {CARDS.map((spec) => (
         <IntegrationCard key={spec.kind} spec={spec} />
       ))}
+      {/* GOD-T85: it reads the live website, so it has nothing to show on sample data. */}
+      {!isMockMode() && <WebsiteCopyCard />}
       {/* GOD-T47: say what is true in THIS mode, and that app analytics have no integration yet (the review could not find one). */}
       <p data-testid="credentials-note" className="caption">
         {isMockMode()

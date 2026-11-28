@@ -4,6 +4,7 @@ import { ApiError } from '../utils/http.js';
 import { Opportunity, opportunityTypes } from '../models/Platform.js';
 import { Ambassador, SyncEvent, SYNC_EVENT_RESOURCES } from '../models/AdminPortal.js';
 import { auditLog, AUDIT_ACTIONS } from './audit.js';
+import { appTypeForWebsiteCategory } from './website-categories.js';
 
 /**
  * Inbound website sync (BE-026) — the return path for the outbound
@@ -89,6 +90,9 @@ export const normalizeOpportunityType = (value) => {
   // Accept the obvious singular/plural swap (job <-> jobs) before failing.
   const swapped = raw.endsWith('s') ? raw.slice(0, -1) : `${raw}s`;
   if (opportunityTypes.includes(swapped)) return swapped;
+  // GOD-T85: the website's own category names ("Jobs & Internships", "Award", "Conference"…).
+  const mapped = appTypeForWebsiteCategory(value);
+  if (mapped) return mapped;
   throw new ApiError(400, `Unknown opportunity type: ${value}`);
 };
 
