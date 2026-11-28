@@ -1,5 +1,6 @@
 import type { ScorecardPerson, CompositePoint } from "./scorecard";
 import type { ShowcaseCategory, ShowcaseEntry, ShowcaseKind } from "./mock-entities";
+import type { WordpressSyncRecord, WordpressSyncResult } from "./website-sync";
 
 export type AuthRole = "admin" | "seeker" | "hirer";
 
@@ -292,6 +293,10 @@ export type OpportunityRecord = {
   rejectedAt?: string;
   /** SEC-151: who posted it (GET /admin/opportunities/:id and the PATCH answer); null for a staff-curated listing. */
   hirer?: PostingHirerRecord | null;
+  /** How the website copy stands: status, WordPress id, the last error, and the pictures' error (media.lastError). */
+  wordpressSync?: WordpressSyncRecord | null;
+  /** Only on a save's answer (create, edit, unpublish): the result of the push to the website that save made. */
+  sync?: WordpressSyncResult | null;
   createdAt: string;
   updatedAt: string;
 };

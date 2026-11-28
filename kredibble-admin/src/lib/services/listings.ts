@@ -19,6 +19,7 @@
 import { getMockCollection, setMockCollection, subscribeMockStore } from "@/lib/mock-store";
 import type { Listing, ListingFormat, ListingMetrics, ListingType } from "@/lib/mock-entities";
 import type { StaffMember } from "@/lib/mock-entities";
+import { websiteStatusOf } from "@/lib/website-sync";
 import { isMockMode } from "./mock-mode";
 import { orMissing, uploadableImageFile } from "./api-helpers";
 import {
@@ -75,11 +76,12 @@ export function toListing(record: OpportunityRecord): Listing {
     certificateOffered: record.certificateOffered,
     vettedById: record.vettedById || (record.vettedBy ? String(record.vettedBy) : undefined),
     vettedOn: record.vettedOn || (record.vettedAt ? record.vettedAt.slice(0, 10) : undefined),
+    website: websiteStatusOf(record),
   };
 }
 
-/** The fields a person fills in on the form. The rest (id, dates, status) is decided by the service. */
-export type ListingFields = Omit<Listing, "id" | "createdAt" | "publishedAt" | "status">;
+/** The fields a person fills in on the form. The rest (id, dates, status, the website copy) is decided by the service and the API. */
+export type ListingFields = Omit<Listing, "id" | "createdAt" | "publishedAt" | "status" | "website">;
 
 /**
  * One listing, or undefined when the id is not a curated listing (it may be a hirer-submitted posting, or nothing).
@@ -248,18 +250,23 @@ export async function updateListing(id: string, fields: ListingFields, publish =
   return next;
 }
 
-/** Takes a published listing back to a draft (it stays vetted). Real mode: waits for the API; a failure rejects and nothing changes. */
-export async function unpublishListing(id: string): Promise<void> {
+/**
+ * Takes a published listing back to a draft (it stays vetted). Real mode: waits for the API and resolves with the listing as the
+ * server saved it, its website status included (the website must hear about it too); a failure rejects and nothing changes.
+ */
+export async function unpublishListing(id: string): Promise<Listing | undefined> {
   if (!isMockMode()) {
     const saved = await unpublishOpportunityApi(id);
-    cacheListing(saved?.id ? toListing(saved) : { ...getMockCollection("listings").find((listing) => listing.id === id)!, status: "draft", publishedAt: undefined });
-    return;
+    const listing = saved?.id ? toListing(saved) : { ...getMockCollection("listings").find((existing) => existing.id === id)!, status: "draft" as const, publishedAt: undefined };
+    cacheListing(listing);
+    return listing;
   }
   write(
     getMockCollection("listings").map((listing) =>
       listing.id === id ? { ...listing, status: "draft" as const, publishedAt: undefined } : listing,
     ),
   );
+  return getMockCollection("listings").find((listing) => listing.id === id);
 }
 
 /** A newly published listing starts with no views and no applications (a known zero, not an unknown). */
