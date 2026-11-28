@@ -85,16 +85,20 @@ const PENDING_REASONS: Record<string, string> = {
   "WordPress sync is not configured": "the connection to the website is not set up on the server.",
 };
 
-/** The Website card's main line. `published` is the listing's own status here. */
+/**
+ * The Website card's main line. `published` is the listing's own status here. A refused picture is named here too, so the line
+ * never says "the latest changes" right above a picture that did not go.
+ */
 export function websiteSummary(status: ListingWebsiteStatus, published: boolean): string {
   if (status.state === "failed") return "The website was not updated. Save the listing again to try again.";
   if (status.state === "pending") {
     const reason = status.reason ? PENDING_REASONS[status.reason] ?? `${status.reason}.` : undefined;
     return reason ? `Not sent to the website yet: ${reason}` : "Not sent to the website yet.";
   }
+  const except = status.pictureError ? ", except the picture" : "";
   return published
-    ? "The website has the latest changes."
-    : "The website has the latest changes as a draft. It shows there once the listing is published.";
+    ? `The website has the latest changes${except}.`
+    : `The website has the latest changes as a draft${except}. It shows there once the listing is published.`;
 }
 
 const SEE_CARD = "The reason is under Website on the listing page.";

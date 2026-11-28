@@ -25,6 +25,9 @@ test.describe('Website status (no browser)', () => {
     expect(status).toEqual({ state: 'synced', wordpressId: '8539', reason: undefined, pictureError: REFUSED, lastAttemptAt: '2026-11-27T10:00:00.000Z' });
     expect(websiteSaveProblem('Thrive', status)).toBe('Thrive was saved and sent to the website, but its picture was not. The reason is under Website on the listing page.');
     expect(websiteUnpublishProblem('Thrive', status)).toBeUndefined(); // the website heard about it
+    // the main line names the missing picture, so it never reads "the latest changes" above a refusal
+    expect(websiteSummary(status!, true)).toBe('The website has the latest changes, except the picture.');
+    expect(websiteSummary(status!, false)).toBe('The website has the latest changes as a draft, except the picture. It shows there once the listing is published.');
   });
 
   test('the same refusal for the logo and the cover is said once; different ones are kept as the API wrote them', () => {
@@ -143,7 +146,7 @@ test.describe('Website card and the note after Save (real API)', () => {
     const id = /([0-9a-f]{24})$/.exec(page.url())?.[1];
     try {
       const card = page.getByRole('region', { name: 'Website' });
-      await expect(card.getByTestId('website-status')).toHaveText('The website has the latest changes as a draft. It shows there once the listing is published.');
+      await expect(card.getByTestId('website-status')).toHaveText('The website has the latest changes as a draft, except the picture. It shows there once the listing is published.');
       await expect(card.getByTestId('website-picture-error')).toHaveText(`The picture was not sent: ${REFUSED} Save the listing again to try again.`);
       await expect(card.getByTestId('website-error')).toHaveCount(0);
       await expect(card).toContainText('WordPress ID');
