@@ -9,6 +9,40 @@ const resend = env.resendApiKey ? new Resend(env.resendApiKey) : null;
 /** A deployed API (staging or production) must actually send email; tests and local dev may skip it. */
 const isDeployed = env.appEnv === 'staging' || env.appEnv === 'production';
 
+/** GOD-T81: the name every email shows as its sender. */
+export const SENDER_NAME = 'Global Opportunity Desk';
+const FALLBACK_SENDER_ADDRESS = 'noreply@kredibble.app';
+
+/**
+ * The sender of every email: "Global Opportunity Desk <address>". Only the address is taken from RESEND_FROM_EMAIL
+ * ("Name <address>" or a bare address). GOD-T81: the server's setting said "Global Opportunities <verify@…>" and won
+ * over the code's name, so emails arrived from "Global Opportunities"; the name is now fixed here.
+ * @param {string | undefined} configured the RESEND_FROM_EMAIL value
+ * @returns {string}
+ */
+export const senderFrom = (configured) => {
+  const value = String(configured ?? '').trim();
+  const bracketed = /<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/.exec(value)?.[1];
+  const bare = /^[^\s<>]+@[^\s<>]+$/.test(value) ? value : undefined;
+  return `${SENDER_NAME} <${bracketed || bare || FALLBACK_SENDER_ADDRESS}>`;
+};
+
+/**
+ * An email's HTML: the "Global Opportunity Desk" title at the top (GOD-T81: emails had no name of their own), then the
+ * heading and the body. Text passed in is trusted markup written in this file.
+ * @param {{ heading: string, body: string }} parts
+ * @returns {string}
+ */
+export const emailLayout = ({ heading, body }) => `
+  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+    <p style="margin: 0 0 20px; padding-bottom: 12px; border-bottom: 2px solid #fc5e24; font-size: 18px; font-weight: bold; color: #1a1a1a;">${SENDER_NAME}</p>
+    <h2 style="color: #1a1a1a;">${heading}</h2>
+    ${body}
+  </div>
+`;
+
+const codeBox = (code) => `<div style="background: #f5f5f5; padding: 20px; text-align: center; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #1a1a1a;">${code}</div>`;
+
 export const createVerificationCode = () => {
   // SEC-062: Use cryptographically secure RNG for verification codes
   return crypto.randomInt(0, 1000000).toString().padStart(6, '0');
@@ -41,20 +75,17 @@ export const sendVerificationEmail = async (email, code) => {
     // Resend v6 reports a rejected email (e.g. an unverified sending domain) in
     // `error` instead of throwing, so check it.
     const result = await resend.emails.send({
-      from: env.resendFromEmail || 'Global Opportunity Desk <noreply@kredibble.app>',
+      from: senderFrom(env.resendFromEmail),
       to: email,
-      subject: 'Your Kredibble verification code',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #1a1a1a;">Your verification code</h2>
+      subject: `Your ${SENDER_NAME} verification code`,
+      html: emailLayout({
+        heading: 'Your verification code',
+        body: `
           <p>Use this code to verify your email address:</p>
-          <div style="background: #f5f5f5; padding: 20px; text-align: center; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #1a1a1a;">
-            ${code}
-          </div>
+          ${codeBox(code)}
           <p style="color: #666; font-size: 14px;">This code expires in ${env.emailVerificationCodeTtlMinutes} minutes.</p>
-          <p style="color: #666; font-size: 14px;">If you didn't request this, please ignore this email.</p>
-        </div>
-      `,
+          <p style="color: #666; font-size: 14px;">If you didn't request this, please ignore this email.</p>`,
+      }),
     });
     if (result?.error) throw new Error(result.error.message);
     return { success: true };
@@ -85,20 +116,17 @@ export const sendPasswordResetEmail = async (email, code, ttlMinutes) => {
   }
 
   const result = await resend.emails.send({
-    from: env.resendFromEmail || 'Global Opportunity Desk <noreply@kredibble.app>',
+    from: senderFrom(env.resendFromEmail),
     to: email,
-    subject: 'Reset your Kredibble password',
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #1a1a1a;">Reset your password</h2>
-        <p>Enter this code in the Kredibble app to choose a new password:</p>
-        <div style="background: #f5f5f5; padding: 20px; text-align: center; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #1a1a1a;">
-          ${code}
-        </div>
+    subject: `Reset your ${SENDER_NAME} password`,
+    html: emailLayout({
+      heading: 'Reset your password',
+      body: `
+        <p>Enter this code in the ${SENDER_NAME} app to choose a new password:</p>
+        ${codeBox(code)}
         <p style="color: #666; font-size: 14px;">This code expires in ${ttlMinutes} minutes.</p>
-        <p style="color: #666; font-size: 14px;">If you didn't ask to reset your password, ignore this email. Your password won't change.</p>
-      </div>
-    `,
+        <p style="color: #666; font-size: 14px;">If you didn't ask to reset your password, ignore this email. Your password won't change.</p>`,
+    }),
   });
   if (result?.error) throw new Error(result.error.message);
 };
@@ -116,18 +144,17 @@ export const sendInviteEmail = async (email, name, inviteUrl, expiresAt) => {
 
   try {
     const result = await resend.emails.send({
-      from: env.resendFromEmail || 'Global Opportunity Desk <noreply@kredibble.app>',
+      from: senderFrom(env.resendFromEmail),
       to: email,
-      subject: 'You are invited to the Global Opportunity Desk team',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #1a1a1a;">Team invitation</h2>
+      subject: `You are invited to the ${SENDER_NAME} team`,
+      html: emailLayout({
+        heading: 'Team invitation',
+        body: `
           <p>Hi ${name},</p>
-          <p>You have been invited to join the Global Opportunity Desk team. Open this link to set your password (single use, expires ${expiresAt}):</p>
+          <p>You have been invited to join the ${SENDER_NAME} team. Open this link to set your password (single use, expires ${expiresAt}):</p>
           <p><a href="${inviteUrl}">${inviteUrl}</a></p>
-          <p style="color: #666; font-size: 14px;">If you were not expecting this, please ignore this email.</p>
-        </div>
-      `,
+          <p style="color: #666; font-size: 14px;">If you were not expecting this, please ignore this email.</p>`,
+      }),
     });
     if (result?.error) throw new Error(result.error.message);
     return { skipped: false };
