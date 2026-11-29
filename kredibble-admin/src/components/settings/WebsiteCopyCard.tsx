@@ -11,7 +11,9 @@
  *   website team can fix them; running the copy again later picks them up.
  * - "Copy N listings" asks first, then copies in batches of 10 (POST, again until nothing remains), with a progress bar.
  *   Copied listings are published and vetted in the app straight away, linked to their website posts; nothing is sent to the
- *   website. A listing that fails is reported with the reason and left out of the rest of the run.
+ *   website. A listing that fails is reported with the reason and left out of the rest of the run. A batch request that fails
+ *   is tried once more after 5 seconds; if it fails again the copy stops and says so, and copying again finishes the rest.
+ *   The dialog estimates the time at about 3 seconds a listing (measured on the real website).
  * - Afterwards it lists what failed and the notes for staff (a description with content the app cannot show), then reads
  *   the plan again.
  */
@@ -26,8 +28,21 @@ import { copyWebsiteListingsApi, getWebsiteCopyPlanApi, type WebsiteCopyBatch } 
 import { useAsync } from "@/lib/use-async";
 
 const BATCH_SIZE = 10;
+/** Measured on the real website (28 Nov 2026): about 3 seconds a listing, reading its page and its pictures. */
+const SECONDS_PER_LISTING = 3;
+const RETRY_AFTER_MS = 5000;
 
-type RunResult = { copied: number; failed: WebsiteCopyBatch["failed"]; notes: { title: string; note: string }[] };
+type RunResult = { copied: number; failed: WebsiteCopyBatch["failed"]; notes: { title: string; note: string }[]; stopped: boolean };
+
+/** One batch, tried once more after a pause when the request itself fails (the website or the connection was slow). */
+async function copyBatch(exclude: string[]): Promise<WebsiteCopyBatch> {
+  try {
+    return await copyWebsiteListingsApi({ limit: BATCH_SIZE, exclude });
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    return copyWebsiteListingsApi({ limit: BATCH_SIZE, exclude });
+  }
+}
 
 const listingWord = (count: number) => (count === 1 ? "listing" : "listings");
 
@@ -44,11 +59,12 @@ export function WebsiteCopyCard() {
     const failed: WebsiteCopyBatch["failed"] = [];
     const notes: RunResult["notes"] = [];
     let copied = 0;
+    let stopped = false;
     setResult(null);
     setProgress({ done: 0, total });
     try {
       for (let remaining = total; remaining > 0; ) {
-        const batch = await copyWebsiteListingsApi({ limit: BATCH_SIZE, exclude: failed.map((entry) => entry.wordpressId) });
+        const batch = await copyBatch(failed.map((entry) => entry.wordpressId));
         copied += batch.copied.length;
         failed.push(...batch.failed);
         for (const entry of batch.copied) for (const note of entry.notes) notes.push({ title: entry.title, note });
@@ -57,10 +73,11 @@ export function WebsiteCopyCard() {
         remaining = batch.remaining;
       }
     } catch (error) {
+      stopped = true;
       toast.error(`The copy stopped after ${copied} ${listingWord(copied)}: ${error instanceof Error ? error.message : "please try again."}`);
     }
     setProgress(null);
-    setResult({ copied, failed, notes });
+    setResult({ copied, failed, notes, stopped });
     if (copied > 0) toast.success(`${copied} ${listingWord(copied)} ${copied === 1 ? "was" : "were"} copied from the website.`);
     reload();
   };
@@ -68,12 +85,14 @@ export function WebsiteCopyCard() {
   const startCopy = () => {
     if (!plan || plan.toCopy.length === 0) return;
     const count = plan.toCopy.length;
+    const minutes = Math.max(1, Math.round((count * SECONDS_PER_LISTING) / 60));
     confirm({
       title: `Copy ${count} ${listingWord(count)} from the website?`,
       description: (
         <>
           They appear in the app straight away, published and vetted, because they are already live on the website. Each one stays linked to
-          its website post, and nothing is changed on the website now. Pictures are copied too. It takes about a minute for every 30 listings.
+          its website post, and nothing is changed on the website now. Pictures are copied too. It takes about {minutes}{" "}
+          {minutes === 1 ? "minute" : "minutes"}: keep this page open until it finishes.
         </>
       ),
       confirmLabel: `Copy ${count} ${listingWord(count)}`,
@@ -151,6 +170,11 @@ export function WebsiteCopyCard() {
               {result.copied} {listingWord(result.copied)} copied
               {result.failed.length > 0 ? `; ${result.failed.length} could not be copied:` : "."}
             </p>
+            {result.stopped && (
+              <p className="body-sm text-ink" data-testid="website-copy-stopped">
+                The copy stopped before the end. Copy again to finish the rest: listings already copied are not copied twice.
+              </p>
+            )}
             {result.failed.length > 0 && (
               <ul className="body-sm space-y-1 text-danger">
                 {result.failed.map((entry) => (

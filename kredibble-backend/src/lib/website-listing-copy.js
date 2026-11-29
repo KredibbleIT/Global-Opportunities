@@ -63,11 +63,13 @@ const escapeMarks = (text) => text.replace(/([\\*[\]])/g, '\\$1');
  * `descriptionHtml` is the reverse): paragraphs, line breaks, `#`–`###` headings (the website's h2–h4), bold, italic, links,
  * and bulleted or numbered lists. Anything else keeps its text and loses its markup; the tags that lose content are listed.
  * @param {string} html
- * @returns {{ text: string, unsupported: string[] }}
+ * Pictures in the description are left out of the text and listed in `images` (their addresses).
+ * @returns {{ text: string, unsupported: string[], images: string[] }}
  */
 export function htmlToRichText(html) {
   const lines = [];
   const unsupported = new Set();
+  const images = [];
   let buffer = '';
   let block = null; // { kind: 'p' } | { kind: 'h', level } | { kind: 'li', prefix }
   const lists = []; // { tag, next }
@@ -115,7 +117,11 @@ export function htmlToRichText(html) {
       continue;
     }
     if (skipping) continue;
-    if (UNSUPPORTED.has(tag)) unsupported.add(tag);
+    if (tag === 'img') {
+      if (!closing) images.push(decodeEntities(/\bsrc\s*=\s*"([^"]*)"/i.exec(attributes)?.[1] ?? '').trim());
+    } else if (UNSUPPORTED.has(tag)) {
+      unsupported.add(tag);
+    }
 
     if (tag === 'br') {
       buffer += block?.kind === 'li' ? ' ' : '\n';
@@ -188,7 +194,7 @@ export function htmlToRichText(html) {
   closeItem();
   flushParagraph();
   const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  return { text, unsupported: [...unsupported].sort() };
+  return { text, unsupported: [...unsupported].sort(), images: images.filter(Boolean) };
 }
 
 /** The inside of the first `<div>` whose class attribute is exactly `className`, with nested divs kept whole. */
@@ -271,20 +277,52 @@ const websiteRoot = () => {
   return { restRoot, origin: new URL(restRoot).origin };
 };
 
-const get = async (url, what) => {
+const RETRY_DELAY_MS = 1500;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * One read from the website. A timeout, a network error or a server error (5xx) is tried once more after a short pause: on
+ * 28 Nov 2026 the website answered slowly part-way through a full copy, and one slow page stopped the whole batch. Any
+ * other answer (a 404) is final.
+ */
+const get = async (url, what, attempt = 1) => {
   let response;
   try {
     response = await fetchWithTimeout(url, { headers: { Accept: what === 'json' ? 'application/json' : '*/*' } }, 'Website copy');
   } catch (error) {
+    if (attempt === 1) {
+      await pause(RETRY_DELAY_MS);
+      return get(url, what, 2);
+    }
     if (error instanceof ApiError) throw error;
     throw new ApiError(503, `Could not reach the website at ${url}: ${error.message}`, { expose: true });
+  }
+  if (response.status >= 500 && attempt === 1) {
+    await pause(RETRY_DELAY_MS);
+    return get(url, what, 2);
   }
   if (!response.ok) throw new ApiError(503, `The website answered ${response.status} for ${url}`, { expose: true });
   return response;
 };
 
-/** Every listing on the website's public list. */
-async function fetchWebsiteList(restRoot) {
+/** How long a copy run reuses the website's list: each batch needs it, and reading all of it is the heaviest request. */
+const LIST_REUSE_MS = 10 * 60 * 1000;
+let listCache = null; // { restRoot, at, listings }
+
+/** Forgets the website list read earlier, so the next copy reads it again (the preview always does). */
+export const forgetWebsiteList = () => {
+  listCache = null;
+};
+
+/** Every listing on the website's public list; `reuse` takes the copy read in the last ten minutes when there is one. */
+async function fetchWebsiteList(restRoot, { reuse = false } = {}) {
+  if (reuse && listCache && listCache.restRoot === restRoot && Date.now() - listCache.at < LIST_REUSE_MS) return listCache.listings;
+  const listings = await readWebsiteList(restRoot);
+  listCache = { restRoot, at: Date.now(), listings };
+  return listings;
+}
+
+async function readWebsiteList(restRoot) {
   const items = [];
   for (let page = 1, pages = 1; page <= pages && page <= WEBSITE_MAX_PAGES; page += 1) {
     const payload = await (await get(`${restRoot}/god/v1/opportunities?per_page=${WEBSITE_PAGE_SIZE}&page=${page}`, 'json')).json().catch(() => ({}));
@@ -310,12 +348,14 @@ async function fetchWebsiteList(restRoot) {
 
 /**
  * What a copy would do now: the website's listings, those already in the app, those it would copy and those it skips.
+ * The preview reads the website's list afresh; a copy batch (`reuse`) takes the one read in the last ten minutes.
+ * @param {{ reuse?: boolean }} [options]
  * @returns {Promise<{ website: number, inApp: number, toCopy: Array<{ wordpressId: string, title: string, websiteCategory: string, appType: string }>,
  *   skipped: Array<{ wordpressId: string, title: string, reason: string }> }>}
  */
-export async function planWebsiteCopy() {
+export async function planWebsiteCopy({ reuse = false } = {}) {
   const { restRoot } = websiteRoot();
-  const listings = await fetchWebsiteList(restRoot);
+  const listings = await fetchWebsiteList(restRoot, { reuse });
   const known = new Set((await Opportunity.find({ 'wordpressSync.wordpressId': { $in: listings.map((listing) => listing.wordpressId) } })
     .select('wordpressSync.wordpressId').lean()).map((record) => String(record.wordpressSync.wordpressId)));
   const plan = { website: listings.length, inApp: 0, toCopy: [], skipped: [], listings };
@@ -370,15 +410,24 @@ async function copyBestPicture(url, origin, notes) {
   return stored;
 }
 
+/** A picture's file name without WordPress's size suffix (`pan-300x196.jpg` → `pan.jpg`), to tell copies of one picture apart from others. */
+const pictureName = (url) => String(url ?? '').split(/[?#]/)[0].split('/').pop().replace(/-\d+x\d+(?=\.[a-z0-9]+$)/i, '').toLowerCase();
+
 /** Copies one website listing into the app. */
 async function copyListing(listing, { origin, actorId }) {
   if (!listing.link || new URL(listing.link).origin !== origin) throw new Error('Its page is not on the website');
   const page = parseListingPage(await (await get(listing.link, 'html')).text());
   const notes = [];
-  const { text: description, unsupported } = htmlToRichText(page.descriptionHtml ?? '');
-  if (unsupported.length) notes.push(`Its description had content the app cannot show (${unsupported.join(', ')}); check it before saving.`);
   const bannerSource = page.bannerUrl || listing.image;
   const logoSource = page.logoUrl;
+  const { text: description, unsupported, images } = htmlToRichText(page.descriptionHtml ?? '');
+  if (unsupported.length) notes.push(`Its description had content the app cannot show (${unsupported.join(', ')}); check it before saving.`);
+  // The website team usually repeats the listing's own picture inside the description; the app shows that one already.
+  const own = new Set([bannerSource, logoSource, listing.image].filter(Boolean).map(pictureName));
+  const others = [...new Set(images.map(pictureName))].filter((name) => name && !own.has(name));
+  if (others.length) {
+    notes.push(`Its description shows ${others.length === 1 ? 'a picture' : `${others.length} pictures`} the app cannot show (${others.join(', ')}); the website keeps ${others.length === 1 ? 'it' : 'them'} until the listing is saved in the admin.`);
+  }
   const imageUrl = await copyBestPicture(bannerSource, origin, notes);
   const logoUrl = await copyBestPicture(logoSource, origin, notes);
   const publishedAt = uploadMonth(bannerSource) ?? uploadMonth(logoSource) ?? new Date();
@@ -437,7 +486,7 @@ export async function copyWebsiteListings({ actorId, limit = COPY_BATCH_LIMIT, e
   copying = true;
   try {
     const { origin } = websiteRoot();
-    const plan = await planWebsiteCopy();
+    const plan = await planWebsiteCopy({ reuse: true });
     const excluded = new Set(exclude.map(String));
     const byId = new Map(plan.listings.map((listing) => [listing.wordpressId, listing]));
     const waiting = plan.toCopy.filter((entry) => !excluded.has(entry.wordpressId));

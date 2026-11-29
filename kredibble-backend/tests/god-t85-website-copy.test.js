@@ -7,7 +7,7 @@ import { AuditLog, User } from '../src/models/User.js';
 import { Opportunity } from '../src/models/Platform.js';
 import { signAdminToken } from '../src/middleware/auth.js';
 import { appTypeForWebsiteCategory } from '../src/lib/website-categories.js';
-import { htmlToRichText, parseListingPage, uploadMonth } from '../src/lib/website-listing-copy.js';
+import { forgetWebsiteList, htmlToRichText, parseListingPage, uploadMonth } from '../src/lib/website-listing-copy.js';
 import { normalizeOpportunityType } from '../src/lib/website-sync.js';
 import { descriptionHtml, toWordpressRecord } from '../src/lib/wordpress-payload.js';
 
@@ -66,7 +66,8 @@ const PAGES = {
     place: 'Cameroon',
     cost: 'fully funded',
     facts: ['3 months', 'Hybrid', 'Conference'],
-    body: '<p>A programme for young leaders.</p><ol><li>Apply online</li></ol><ol><li>Attend an interview</li></ol>',
+    // the website team repeats the listing's own picture inside the description: no note for that one
+    body: `<p>A programme for young leaders.<img class="alignleft" src="${SITE}/wp-content/uploads/2026/09/fes-300x196.png" /></p><ol><li>Apply online</li></ol><ol><li>Attend an interview</li></ol>`,
     banner: `${SITE}/wp-content/uploads/2026/09/fes.png`,
     logo: `${SITE}/wp-content/uploads/2026/09/fes-logo-150x60.png`,
     apply: 'https://fes.example/apply',
@@ -115,6 +116,14 @@ describe('GOD-T85: a website description in the admin\'s formatting', () => {
     expect(text).toBe('How to apply\n\n1. One\n2. Two\n3. Three\n\nThen [search](https://g.example/search?q=FES+%282027%29).');
     // and the website gets one list back, not three
     expect(descriptionHtml(text)).toContain('<ol><li>One</li><li>Two</li><li>Three</li></ol>');
+  });
+
+  it('lists the pictures in a description instead of keeping them', () => {
+    expect(htmlToRichText('<p>Intro<img src="https://site.example/wp-content/uploads/2026/11/pan-300x196.jpg" /> more</p>')).toEqual({
+      text: 'Intro more',
+      unsupported: [],
+      images: ['https://site.example/wp-content/uploads/2026/11/pan-300x196.jpg'],
+    });
   });
 
   it('keeps marks in the text as text, reports content the app cannot show, and drops scripts', () => {
@@ -175,6 +184,7 @@ describe('GOD-T85: copying the website\'s listings into the app', () => {
   });
 
   beforeEach(async () => {
+    forgetWebsiteList();
     savedBase = env.wordpressSyncBaseUrl;
     env.wordpressSyncBaseUrl = `${SITE}/wp-json/god/v1/admin`;
     fetchSpy = jest.spyOn(globalThis, 'fetch');
@@ -210,7 +220,8 @@ describe('GOD-T85: copying the website\'s listings into the app', () => {
     expect(first.status).toBe(200);
     expect(first.body.data.copied.map((entry) => entry.wordpressId)).toEqual(['8482', '8514']);
     expect(first.body.data).toMatchObject({ failed: [], remaining: 1, skipped: 2 });
-    expect(first.body.data.copied[0].notes).toEqual(['Its description had content the app cannot show (img); check it before saving.']);
+    expect(first.body.data.copied[0].notes).toEqual(['Its description shows a picture the app cannot show (x.jpg); the website keeps it until the listing is saved in the admin.']);
+    expect(first.body.data.copied[1].notes).toEqual([]); // its only description picture is its own banner
 
     const second = await request(app).post(api('/admin/sync/website-copy')).set('Cookie', adminCookie(admin)).send({});
     expect(second.body.data.copied.map((entry) => entry.wordpressId)).toEqual(['8508']);
@@ -247,6 +258,8 @@ describe('GOD-T85: copying the website\'s listings into the app', () => {
     expect(conference.logoUrl).toMatch(/\/listing-image\/[0-9a-f]{32}\.png$/); // the original size was missing, so the page's size
     expect(conference.closesAt).toBeUndefined();
 
+    // The website's list was read once for the whole run, not once a batch.
+    expect(fetchSpy.mock.calls.filter(([url]) => String(url).includes('/god/v1/opportunities'))).toHaveLength(1);
     // Nothing went to the website: only GETs (the stand-in throws on anything else) and no push recorded.
     expect(fetchSpy.mock.calls.every(([, options = {}]) => (options.method || 'GET') === 'GET')).toBe(true);
     const audits = await AuditLog.find({ action: 'website_sync.listing_copy' }).lean();
@@ -275,6 +288,24 @@ describe('GOD-T85: copying the website\'s listings into the app', () => {
     const next = await request(app).post(api('/admin/sync/website-copy')).set('Cookie', adminCookie(admin)).send({ exclude: ['8482'] });
     expect(next.body.data.copied.map((entry) => entry.wordpressId)).toEqual(['8514', '8508']);
     expect(next.body.data.remaining).toBe(0);
+  });
+
+  it('tries a slow page once more before giving up on it', async () => {
+    let precursorAsked = 0;
+    fetchSpy.mockImplementation(async (url) => {
+      const address = String(url);
+      if (address.startsWith(`${SITE}/wp-json/god/v1/opportunities`)) return new Response(JSON.stringify(WEBSITE_LIST), { status: 200 });
+      if (address === `${SITE}/opportunities/precursor/`) {
+        precursorAsked += 1;
+        if (precursorAsked === 1) return new Response('busy', { status: 502 });
+      }
+      if (PAGES[address]) return new Response(PAGES[address], { status: 200 });
+      return new Response(PNG, { status: 200 });
+    });
+    const res = await request(app).post(api('/admin/sync/website-copy')).set('Cookie', adminCookie(admin)).send({});
+    expect(res.body.data.failed).toEqual([]);
+    expect(res.body.data.copied.map((entry) => entry.wordpressId)).toEqual(['8482', '8514', '8508']);
+    expect(precursorAsked).toBe(2);
   });
 
   it('refuses a page or picture that is not on the website', async () => {
