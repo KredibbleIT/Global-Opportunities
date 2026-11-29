@@ -61,6 +61,7 @@ export const AUDIT_ACTIONS = {
   WEBSITE_AUDIENCE_UPDATE: 'website_audience.update',
   WEBSITE_AUDIENCE_SYNC: 'website_audience.sync',
   WEBSITE_SYNC_EVENT: 'website_sync.event',
+  WEBSITE_LISTING_COPY: 'website_sync.listing_copy',
   MONTHLY_REPORT_GENERATE: 'monthly_report.generate',
   SETTINGS_UPDATE: 'settings.update',
 

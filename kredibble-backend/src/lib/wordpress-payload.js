@@ -181,6 +181,16 @@ export const websiteCategoryFor = (type, mappings = []) => {
   return mapped?.websiteCategory || DEFAULT_WEBSITE_CATEGORY[key];
 };
 
+/**
+ * The website category to send: a listing copied from the website (GOD-T85) keeps its website category while its type is
+ * still the one it was copied as; otherwise the category for its type.
+ */
+const opportunityCategory = (value, categoryMappings) => {
+  const sync = value.wordpressSync || {};
+  if (sync.websiteCategory && sync.websiteCategoryType && sync.websiteCategoryType === value.type) return sync.websiteCategory;
+  return websiteCategoryFor(value.type, categoryMappings);
+};
+
 const opportunityRecord = (value, { categoryMappings, media = {} }) => {
   const published = value.status === 'published' && Boolean(value.vetted);
   const country = String(value.country || '').trim();
@@ -195,7 +205,7 @@ const opportunityRecord = (value, { categoryMappings, media = {} }) => {
     costLabel: value.costLabel,
     eventDateTime: firstFilled(value.eventDateTime, value.eventAt),
     duration: firstFilled(value.durationLabel, value.fellowshipDuration, value.trainingDuration),
-    opportunityType: websiteCategoryFor(value.type, categoryMappings),
+    opportunityType: opportunityCategory(value, categoryMappings),
     referralCodeOnApply: Boolean(value.referralCodeOnApply || value.referralOnApply),
     vetted: Boolean(value.vetted),
     vettedDate: dateOnly(firstFilled(value.vettedAt, value.vettedOn)),

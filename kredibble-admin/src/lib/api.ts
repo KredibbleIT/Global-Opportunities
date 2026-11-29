@@ -2554,6 +2554,31 @@ export const getWebsiteTallyApi = async (): Promise<TallyReport> => {
   return request<TallyReport>(`/admin/sync/tally`);
 };
 
+/** GOD-T85: what copying the website's listings into the app would do now (nothing is written). */
+export type WebsiteCopyPlan = {
+  website: number;
+  inApp: number;
+  toCopy: { wordpressId: string; title: string; websiteCategory: string; appType: string }[];
+  skipped: { wordpressId: string; title: string; reason: string }[];
+};
+
+/** GOD-T85: one batch of the copy: what was copied (with notes for staff), what failed and why, and how many remain. */
+export type WebsiteCopyBatch = {
+  copied: { id: string; wordpressId: string; title: string; notes: string[] }[];
+  failed: { wordpressId: string; title: string; reason: string }[];
+  remaining: number;
+  skipped: number;
+};
+
+export const getWebsiteCopyPlanApi = async (): Promise<WebsiteCopyPlan> => {
+  return request<WebsiteCopyPlan>(`/admin/sync/website-copy`);
+};
+
+/** Copies the next batch of website listings into the app; `exclude` leaves out ones that failed earlier in this run. */
+export const copyWebsiteListingsApi = async (body: { limit?: number; exclude?: string[] } = {}): Promise<WebsiteCopyBatch> => {
+  return request<WebsiteCopyBatch>(`/admin/sync/website-copy`, { method: "POST", body: JSON.stringify(body) });
+};
+
 // BE-022: ingested news moderation (hide/show re-ingest-proof items).
 export type NewsItemRecord = {
   id: string;

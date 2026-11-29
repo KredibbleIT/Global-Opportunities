@@ -102,6 +102,11 @@ const opportunitySchema = new mongoose.Schema({
       coverId: Number,
       lastError: String,
     },
+    // GOD-T85: a listing copied from the website keeps its website category ("Award") while its app type is still the one
+    // it was copied as ("grant"), so a later save from the admin does not move it to another category on the website.
+    websiteCategory: String,
+    websiteCategoryType: String,
+    copiedAt: Date,
   },
   // Competition specific
   competitionCategory: String,

@@ -8797,6 +8797,64 @@
         }
       }
     },
+    "/admin/sync/website-copy": {
+      "get": {
+        "summary": "Preview copying the website's listings into the app (GOD-T85): website count, already in the app, to copy, skipped and why",
+        "tags": [
+          "Website Sync"
+        ],
+        "responses": {
+          "200": {
+            "description": "The copy plan; nothing is written"
+          },
+          "503": {
+            "description": "Website unreachable or unconfigured"
+          }
+        }
+      },
+      "post": {
+        "summary": "Copy the next batch of website listings into the app, published and vetted, linked to their website posts (GOD-T85)",
+        "tags": [
+          "Website Sync"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 25,
+                    "description": "Listings to copy in this batch (default 10)"
+                  },
+                  "exclude": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Website post ids that failed earlier in this run"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was copied, what failed and why, and how many remain"
+          },
+          "409": {
+            "description": "A copy is already running"
+          },
+          "503": {
+            "description": "Website unreachable or unconfigured"
+          }
+        }
+      }
+    },
     "/admin/community/channels": {
       "get": {
         "summary": "List community channels with moderation status",
