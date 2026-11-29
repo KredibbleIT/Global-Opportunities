@@ -61,7 +61,7 @@ test.describe('A failed request never shows sample data (real API, SEC-148)', ()
     await page.getByLabel('Description', { exact: true }).fill('A listing saved on the server by a test.');
     await page.getByLabel('Offering organisation').fill('Test Organisation');
     await page.getByRole('combobox', { name: 'Opportunity type' }).click();
-    await page.getByRole('option', { name: 'Fellowship' }).click();
+    await page.getByRole('option', { name: 'Programmes' }).click();
     await page.getByRole('combobox', { name: 'Country' }).click();
     await page.getByRole('option', { name: 'Ghana' }).click();
     await page.getByLabel('Application deadline').fill('2099-12-31');

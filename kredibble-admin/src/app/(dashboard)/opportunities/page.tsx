@@ -8,8 +8,8 @@
  * Built on the shared list template; this file holds the column config, the filters and the data loader.
  *
  * Filters (all combine; counts on the type tabs follow the other filters):
- *   - Type tabs: All and the eight opportunity categories (Events & Competitions, Volunteerism & Community Service, Awards, Grants & Funding,
- *     Jobs & Internships, Scholarships, Fellowships & Exchange Programmes, Training & Workshops, Mentorship & Career Development)
+ *   - Type tabs: All and the eight opportunity categories (Events, Volunteering, Funding,
+ *     Careers, Scholarships, Programmes, Training, Mentorship)
  *   - Source: All, Hirer-submitted, Staff-curated (SegmentedControl)
  *   - Country and Status (the custom Select; Status lists the moderation and the listing statuses)
  * Columns: Title, Company, Type, Source (pill), Vetting (curated rows only, "—" for hirer postings), Posted, Status.

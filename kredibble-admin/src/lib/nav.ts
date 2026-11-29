@@ -63,7 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
     children: [
       { label: "Opportunities queue", href: "/opportunities", icon: Briefcase, screen: "opportunities_queue", accent: "orange" },
       { label: "Opportunity insights", href: "/analytics", icon: BarChart3, screen: "insights" },
-      // Not in the sidebar: events and grants that people post are in the queue, under its "Events & Competitions" and "Awards, Grants & Funding" tabs.
+      // Not in the sidebar: events and grants that people post are in the queue, under its "Events" and "Funding" tabs.
       { label: "Events", href: "/events", icon: CalendarDays, screen: "events", hidden: true },
       { label: "Grants", href: "/grants", icon: HandCoins, screen: "grants", hidden: true },
       { label: "Programs", href: "/programs", icon: GraduationCap, screen: "programs", accent: "orange", hidden: true },

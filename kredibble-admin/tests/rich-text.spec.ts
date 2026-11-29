@@ -182,7 +182,7 @@ test.describe('Rich text in the listing form (mock mode)', () => {
     await expect(page.getByLabel('What it offers')).toHaveCount(0);
     await page.getByLabel('Offering organisation').fill('Test Organisation');
     await page.getByRole('combobox', { name: 'Opportunity type' }).click();
-    await page.getByRole('option', { name: 'Fellowship' }).click();
+    await page.getByRole('option', { name: 'Programmes' }).click();
     await page.getByRole('combobox', { name: 'Country' }).click();
     await page.getByRole('option', { name: 'Ghana' }).click();
     await page.getByLabel('Application deadline').fill('2099-12-31');

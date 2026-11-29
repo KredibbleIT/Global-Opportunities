@@ -1240,7 +1240,7 @@ export const joinChannel = async (channelId: string) => {
   });
 };
 
-/** The opportunities of several types in one list (a category such as "Jobs & Internships" holds more than one type). A type that fails is skipped. */
+/** The opportunities of several types in one list (a category such as "Careers" holds more than one type). A type that fails is skipped. */
 export const getOpportunitiesOfTypes = (types: string[], q?: string): Promise<any[]> =>
   mergeListSources(types.map((type) => `/opportunities${toQueryString({ type, q })}`));
 

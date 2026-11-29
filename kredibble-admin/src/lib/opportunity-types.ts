@@ -36,8 +36,8 @@ export const opportunityTypeMeta = (type: string): OpportunityTypeMeta => TYPE_M
  * Opportunities screen and the API's counts (kredibble-backend/src/lib/opportunity-categories.js): keep the three in step.
  *
  * - `key`: the category.
- * - `typeKeys`: the queue's type keys that belong to it (singular and plural spellings). Competitions are part of Events & Competitions and
- *   internships of Jobs & Internships.
+ * - `typeKeys`: the queue's type keys that belong to it (singular and plural spellings). Competitions are part of Events and
+ *   internships of Careers.
  * - `listingType`: the type a new listing of this category is saved with.
  */
 export interface OpportunityCategory {
@@ -49,14 +49,14 @@ export interface OpportunityCategory {
 }
 
 export const OPPORTUNITY_CATEGORIES: OpportunityCategory[] = [
-  { key: "events", label: "Events & Competitions", icon: CalendarDays, typeKeys: ["events", "event", "competitions", "competition"], listingType: "event" },
-  { key: "volunteer", label: "Volunteerism & Community Service", icon: HeartHandshake, typeKeys: ["volunteers", "volunteer"], listingType: "volunteer" },
-  { key: "funding", label: "Awards, Grants & Funding", icon: HandCoins, typeKeys: ["grants", "grant"], listingType: "grant" },
-  { key: "jobs", label: "Jobs & Internships", icon: Briefcase, typeKeys: ["jobs", "job", "internships", "internship"], listingType: "job" },
+  { key: "events", label: "Events", icon: CalendarDays, typeKeys: ["events", "event", "competitions", "competition"], listingType: "event" },
+  { key: "volunteer", label: "Volunteering", icon: HeartHandshake, typeKeys: ["volunteers", "volunteer"], listingType: "volunteer" },
+  { key: "funding", label: "Funding", icon: HandCoins, typeKeys: ["grants", "grant"], listingType: "grant" },
+  { key: "jobs", label: "Careers", icon: Briefcase, typeKeys: ["jobs", "job", "internships", "internship"], listingType: "job" },
   { key: "scholarships", label: "Scholarships", icon: Medal, typeKeys: ["scholarships", "scholarship"], listingType: "scholarship" },
-  { key: "fellowships", label: "Fellowships & Exchange Programmes", icon: Globe, typeKeys: ["fellowships", "fellowship"], listingType: "fellowship" },
-  { key: "training", label: "Training & Workshops", icon: Presentation, typeKeys: ["trainings", "training", "training-workshop"], listingType: "training" },
-  { key: "mentorship", label: "Mentorship & Career Development", icon: Compass, typeKeys: ["mentorships", "mentorship"], listingType: "mentorship" },
+  { key: "fellowships", label: "Programmes", icon: Globe, typeKeys: ["fellowships", "fellowship"], listingType: "fellowship" },
+  { key: "training", label: "Training", icon: Presentation, typeKeys: ["trainings", "training", "training-workshop"], listingType: "training" },
+  { key: "mentorship", label: "Mentorship", icon: Compass, typeKeys: ["mentorships", "mentorship"], listingType: "mentorship" },
 ];
 
 /** The category a type key belongs to, or undefined for a type that is in none. */
