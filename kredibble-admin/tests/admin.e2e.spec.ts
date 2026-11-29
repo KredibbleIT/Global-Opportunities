@@ -4355,26 +4355,26 @@ test.describe('Opportunities queue: one list for both sources', () => {
     const headers = (await page.locator('main table thead th').allTextContents()).map((text) => text.trim()).filter((text) => text && text !== 'Open');
     expect(headers).toEqual(['Title', 'Company', 'Type', 'Source', 'Vetting', 'Posted', 'Status']);
     expect(await tabCount(page, 'All')).toBe('20');
-    // The tabs are the eight categories, in the order of the app's Opportunities screen. Competitions count under Events & Competitions and
-    // internships under Jobs & Internships.
+    // The tabs are the eight categories, in the order of the app's Opportunities screen. Competitions count under Events and
+    // internships under Careers.
     const tabs = await page.getByRole('radiogroup', { name: 'Filter by type' }).getByRole('radio').allInnerTexts();
     expect(tabs.map((text) => text.replace(/\s*\d+\s*$/, '').trim())).toEqual([
       'All',
-      'Events & Competitions',
-      'Volunteerism & Community Service',
-      'Awards, Grants & Funding',
-      'Jobs & Internships',
+      'Events',
+      'Volunteering',
+      'Funding',
+      'Careers',
       'Scholarships',
-      'Fellowships & Exchange Programmes',
-      'Training & Workshops',
-      'Mentorship & Career Development',
+      'Programmes',
+      'Training',
+      'Mentorship',
     ]);
     expect(await tabCount(page, 'Events')).toBe('3');
-    expect(await tabCount(page, 'Volunteerism')).toBe('0');
-    expect(await tabCount(page, 'Awards')).toBe('3');
-    expect(await tabCount(page, 'Jobs')).toBe('10'); // 7 jobs + 3 internships
+    expect(await tabCount(page, 'Volunteering')).toBe('0');
+    expect(await tabCount(page, 'Funding')).toBe('3');
+    expect(await tabCount(page, 'Careers')).toBe('10'); // 7 jobs + 3 internships
     expect(await tabCount(page, 'Scholarships')).toBe('2');
-    expect(await tabCount(page, 'Fellowships')).toBe('2');
+    expect(await tabCount(page, 'Programmes')).toBe('2');
     expect(await tabCount(page, 'Training')).toBe('0');
     expect(await tabCount(page, 'Mentorship')).toBe('0');
     await page.getByRole('radiogroup', { name: 'Filter by type' }).getByRole('radio', { name: /^Scholarships/ }).click();
@@ -4390,7 +4390,7 @@ test.describe('Opportunities queue: one list for both sources', () => {
     await source.getByRole('radio', { name: 'Hirer-submitted' }).click();
     await expect(page.getByTestId('table-row')).toHaveCount(6);
     expect(await tabCount(page, 'All')).toBe('6');
-    expect(await tabCount(page, 'Jobs')).toBe('4'); // jobs and internships
+    expect(await tabCount(page, 'Careers')).toBe('4'); // jobs and internships
     for (const row of await page.getByTestId('table-row').all()) {
       await expect(row).toContainText('Hirer');
       await expect(row).not.toContainText('Vetted'); // vetting is for curated rows only
@@ -4398,7 +4398,7 @@ test.describe('Opportunities queue: one list for both sources', () => {
     }
     await source.getByRole('radio', { name: 'Staff-curated' }).click();
     expect(await tabCount(page, 'All')).toBe('14');
-    expect(await tabCount(page, 'Jobs')).toBe('6'); // jobs and internships
+    expect(await tabCount(page, 'Careers')).toBe('6'); // jobs and internships
     await expect(page.getByTestId('table-row')).toHaveCount(10); // first of two pages
     const first = page.getByTestId('table-row').first();
     await expect(first.getByText(/^(Vetted|Unvetted)$/)).toBeVisible();
@@ -4526,7 +4526,7 @@ test.describe('Opportunities: the listing form', () => {
     await page.getByLabel('Description', { exact: true }).fill('A listing made in a test.');
     await page.getByLabel('Offering organisation').fill('Test Organisation');
     await page.getByRole('combobox', { name: 'Opportunity type' }).click();
-    await page.getByRole('option', { name: 'Fellowship' }).click();
+    await page.getByRole('option', { name: 'Programmes' }).click();
     await page.getByRole('combobox', { name: 'Country' }).click();
     await page.getByRole('option', { name: 'Ghana' }).click();
     await page.getByLabel('Application deadline').fill(deadline);
@@ -4597,7 +4597,7 @@ test.describe('Opportunities: the listing form', () => {
     await page.locator('header.sticky').getByRole('link', { name: 'Opportunities queue' }).click();
     await expect(page.getByTestId('table-row').first()).toBeVisible();
     expect(await tabCount(page, 'All')).toBe('21');
-    expect(await tabCount(page, 'Fellowships')).toBe('3'); // the new one is a fellowship
+    expect(await tabCount(page, 'Programmes')).toBe('3'); // the new one is a fellowship
     const row = page.getByTestId('table-row').filter({ hasText: 'Draft Saved Unvetted' });
     await expect(row).toContainText('Staff-curated');
     await expect(row).toContainText('Unvetted');
@@ -4613,14 +4613,14 @@ test.describe('Opportunities: the listing form', () => {
     await page.getByRole('combobox', { name: /Opportunity type/ }).click();
     const labels = await page.getByRole('option').allInnerTexts();
     expect(labels.map((label) => label.trim())).toEqual([
-      'Events & Competitions',
-      'Volunteerism & Community Service',
-      'Awards, Grants & Funding',
-      'Jobs & Internships',
+      'Events',
+      'Volunteering',
+      'Funding',
+      'Careers',
       'Scholarships',
-      'Fellowships & Exchange Programmes',
-      'Training & Workshops',
-      'Mentorship & Career Development',
+      'Programmes',
+      'Training',
+      'Mentorship',
     ]);
   });
 
@@ -4650,7 +4650,7 @@ test.describe('Opportunities: the listing form', () => {
     await page.getByRole('option', { name: 'Health and medicine' }).click();
 
     // another type brings its own facts, and the ones that do not apply are gone
-    await chooseType(/^Training & Workshops$/);
+    await chooseType(/^Training$/);
     await expect(page.getByRole('combobox', { name: 'Study level' })).toHaveCount(0);
     for (const name of ['Topic', 'Level', 'Cost']) await expect(page.getByRole('combobox', { name, exact: true })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Certificate offered' })).toBeVisible();
@@ -5041,7 +5041,7 @@ test.describe('Opportunities queue: memory note', () => {
     await page.getByLabel('Description', { exact: true }).fill('A listing saved on the server by a test.');
     await page.getByLabel('Offering organisation').fill('Test Organisation');
     await page.getByRole('combobox', { name: 'Opportunity type' }).click();
-    await page.getByRole('option', { name: 'Fellowship' }).click();
+    await page.getByRole('option', { name: 'Programmes' }).click();
     await page.getByRole('combobox', { name: 'Country' }).click();
     await page.getByRole('option', { name: 'Ghana' }).click();
     await page.getByLabel('Application deadline').fill('2099-12-31');
@@ -5080,7 +5080,7 @@ test.describe('Listing images are uploaded, and the listing saves their links (r
     await page.getByLabel('Description', { exact: true }).fill('A listing with pictures, saved by a test.');
     await page.getByLabel('Offering organisation').fill('Test Organisation');
     await page.getByRole('combobox', { name: 'Opportunity type' }).click();
-    await page.getByRole('option', { name: 'Fellowship' }).click();
+    await page.getByRole('option', { name: 'Programmes' }).click();
     await page.getByRole('combobox', { name: 'Country' }).click();
     await page.getByRole('option', { name: 'Ghana' }).click();
     await page.getByLabel('Application deadline').fill('2099-12-31');
@@ -5563,7 +5563,7 @@ test.describe('Opportunity detail (real API)', () => {
     await expect(page.getByRole('region', { name: 'Why it was rejected' })).toHaveCount(0);
 
     await page.goto(`${BASE_URL}/opportunities`, { timeout: 30_000 });
-    await page.getByRole('radio', { name: /^Jobs/ }).click(); // the API's "job" is listed under Jobs
+    await page.getByRole('radio', { name: /^Careers/ }).click(); // the API's "job" is listed under Careers
     const row = page.locator('main tbody tr').filter({ hasText: 'E2E Pending Role' });
     await expect(row).toContainText('Published');
     await expect(row).toContainText('Job');

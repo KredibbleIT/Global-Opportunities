@@ -5,14 +5,14 @@ import { CREATE_TYPE, OPPORTUNITY_CATEGORIES, categoryOfApiType } from '../src/c
 describe('the eight categories', () => {
   it('are the admin\'s, in the admin\'s order and with its names', () => {
     expect(OPPORTUNITY_CATEGORIES.map((category) => category.title)).toEqual([
-      'Events & Competitions',
-      'Volunteerism & Community Service',
-      'Awards, Grants & Funding',
-      'Jobs & Internships',
+      'Events',
+      'Volunteering',
+      'Funding',
+      'Careers',
       'Scholarships',
-      'Fellowships & Exchange Programmes',
-      'Training & Workshops',
-      'Mentorship & Career Development',
+      'Programmes',
+      'Training',
+      'Mentorship',
     ]);
   });
 

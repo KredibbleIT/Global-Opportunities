@@ -156,7 +156,7 @@ export default function JobsScreen() {
     const fetchJobs = async () => {
       setIsLoading(true);
       try {
-        // "Jobs & Internships" is one category: both types in one list.
+        // "Careers" is one category: both types in one list.
         const data = await getOpportunitiesOfTypes(['jobs', 'internships'], params.query as string | undefined);
         setLiveJobs(data);
       } catch (err) {
