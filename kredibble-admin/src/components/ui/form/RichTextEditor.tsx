@@ -8,6 +8,7 @@
  *
  * What is typed shows formatted straight away: bold words are bold, italic words are italic, a heading is larger, a link is coloured. Select some
  * text and press a button, or press it with nothing selected to start a new one; pressing it again takes the format off. Ctrl+B and Ctrl+I work too.
+ * Highlighted text also gets the same buttons in a small bar beside it, so a long description needs no scrolling back up (Escape closes it).
  * There is no preview to open, and the ** and ## marks are not shown.
  *
  * Under the formatting the value is still the plain text of lib/rich-text.ts (**bold**, *italic*, ## heading, "- " bullets, "1. " numbers,
@@ -16,7 +17,8 @@
  *
  * Props: value, onChange(text), onBlur, rows (starting height), placeholder
  */
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { Bold, Heading2, Italic, Link2, List, ListOrdered, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { applyFormat, type FormatAction, type Selection } from "@/lib/rich-text";
@@ -34,7 +36,8 @@ const ACTIONS: { action: FormatAction; label: string; icon: LucideIcon }[] = [
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // A mark that is in the text but takes no room: zero size, so it cannot be seen or take any width.
 const mark = (text: string) => `<span style="font-size:0">${escapeHtml(text)}</span>`;
-const INLINE = /(\*\*[^\s*](?:[^*\n]*[^\s*])?\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*|\[[^\]\n]+\]\([^)\n]+\))/g;
+// Bold may end in a space here, so the words stay bold while the next one is being typed (lib/rich-text.ts tidyMarks moves it out).
+const INLINE = /(\*\*[^\s*][^*\n]*\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*|\[[^\]\n]+\]\([^)\n]+\))/g;
 
 function inlineHtml(text: string): string {
   let out = "";
@@ -112,6 +115,71 @@ function setOffsets(root: HTMLElement, start: number, end: number) {
   selection?.addRange(range);
 }
 
+// The bar beside highlighted text: its size, and the room kept clear for the page's top bar and the form's bottom bar.
+const BAR = { width: 270, height: 50, gap: 8, top: 88, bottom: 96 };
+
+/**
+ * Where the bar goes for a selection: above it, else (when that would cover the buttons over the box or the page's top bar) below it, else just
+ * inside the top of what can be seen. Null when none of the selection can be seen.
+ */
+function barPosition(selected: DOMRect, box: DOMRect): { top: number; left: number } | null {
+  const from = Math.max(selected.top, box.top, 0);
+  const to = Math.min(selected.bottom, box.bottom, window.innerHeight);
+  if (to <= from) return null;
+  const left = Math.max(BAR.gap, Math.min(selected.left + selected.width / 2 - BAR.width / 2, window.innerWidth - BAR.width - BAR.gap));
+  const above = from - BAR.height - BAR.gap;
+  const below = to + BAR.gap;
+  const top = above >= Math.max(BAR.top, box.top) ? above : below + BAR.height <= window.innerHeight - BAR.bottom ? below : Math.max(BAR.top, from + BAR.gap);
+  return { top, left };
+}
+
+/** Follows the text highlighted in the box: the position of the bar beside it, or null while nothing is highlighted or the mouse is still down. */
+function useSelectionBar(ref: RefObject<HTMLDivElement | null>) {
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    let selecting = false;
+    const place = () => {
+      const box = ref.current;
+      const selection = window.getSelection();
+      if (!box || selecting || document.activeElement !== box || !selection || selection.rangeCount === 0 || selection.isCollapsed) return setPosition(null);
+      const range = selection.getRangeAt(0);
+      setPosition(box.contains(range.commonAncestorContainer) ? barPosition(range.getBoundingClientRect(), box.getBoundingClientRect()) : null);
+    };
+    const press = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) return;
+      selecting = true;
+      setPosition(null);
+    };
+    const release = () => {
+      if (!selecting) return;
+      selecting = false;
+      // The selection settles just after the button comes up.
+      window.setTimeout(place, 0);
+    };
+    document.addEventListener("selectionchange", place);
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
+    document.addEventListener("focusin", place);
+    document.addEventListener("focusout", place);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      document.removeEventListener("selectionchange", place);
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
+      document.removeEventListener("focusin", place);
+      document.removeEventListener("focusout", place);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [ref]);
+
+  return [position, () => setPosition(null)] as const;
+}
+
 interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -125,6 +193,7 @@ export function RichTextEditor({ value, onChange, onBlur, rows = 8, placeholder 
   const composing = useRef(false);
   const fieldProps = useFieldControlProps();
   const labelId = useFieldLabelId();
+  const [bar, hideBar] = useSelectionBar(ref);
 
   // The text changed from outside (the form was reset or loaded): show it formatted, and keep the cursor where it was.
   useLayoutEffect(() => {
@@ -163,25 +232,36 @@ export function RichTextEditor({ value, onChange, onBlur, rows = 8, placeholder 
 
   const button = "inline-flex size-10 items-center justify-center rounded-control text-ink transition-colors hover:bg-neutral-soft focus-visible:outline-2 focus-visible:outline-purple-600";
 
+  // The same buttons above the box and in the bar beside highlighted text.
+  const buttons = (testId: string) =>
+    ACTIONS.map(({ action, label, icon: Icon }) => (
+      <button
+        key={action}
+        type="button"
+        data-testid={`${testId}-${action}`}
+        aria-label={label}
+        title={label}
+        // Keep the cursor and the selection in the text while a button is pressed.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => apply(action)}
+        className={button}
+      >
+        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    ));
+
   return (
     <div data-testid="rich-text-editor">
       <div role="toolbar" aria-label="Text formatting" className="mb-2 flex flex-wrap items-center gap-1">
-        {ACTIONS.map(({ action, label, icon: Icon }) => (
-          <button
-            key={action}
-            type="button"
-            data-testid={`format-${action}`}
-            aria-label={label}
-            title={label}
-            // Keep the cursor and the selection in the text while a button is pressed.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => apply(action)}
-            className={button}
-          >
-            <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        ))}
+        {buttons("format")}
       </div>
+      {bar &&
+        createPortal(
+          <div role="toolbar" aria-label="Format selected text" data-testid="selection-toolbar" style={bar} className="card-surface fixed z-50 flex items-center gap-1 p-1 shadow-lg">
+            {buttons("selection-format")}
+          </div>,
+          document.body,
+        )}
       <div
         {...fieldProps}
         ref={ref}
@@ -206,6 +286,7 @@ export function RichTextEditor({ value, onChange, onBlur, rows = 8, placeholder 
         }}
         onBlur={onBlur}
         onKeyDown={(event) => {
+          if (event.key === "Escape") hideBar();
           // Enter is handled here: the browser's own Enter adds an extra hidden line break at the end of the text.
           if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !composing.current) {
             event.preventDefault();

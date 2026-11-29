@@ -1,4 +1,4 @@
-import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText } from '../src/lib/rich-text';
+import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText, tidyMarks } from '../src/lib/rich-text';
 
 // Formatted listing descriptions: a safe subset of Markdown. ALL DATA IS FAKE.
 
@@ -85,6 +85,30 @@ describe('toolbar', () => {
     expect(applyFormat(bold.value, bold.selection, 'bold')).toEqual({ value: 'Join our team', selection: { start: 5, end: 8 } });
   });
 
+  it('leaves the spaces at the ends of a selection outside the marks (a double-click selects the space after a word)', () => {
+    expect(applyFormat('Join our team', { start: 5, end: 9 }, 'bold').value).toBe('Join **our** team');
+    expect(applyFormat('Join our team', { start: 4, end: 9 }, 'italic').value).toBe('Join *our* team');
+    expect(applyFormat('Join our team', { start: 4, end: 5 }, 'bold').value).toBe('Join our team');
+  });
+
+  it('marks each selected line on its own, after its list mark, and takes the marks off again', () => {
+    const text = 'First line\n\n- Second line';
+    const on = applyFormat(text, { start: 0, end: text.length }, 'bold');
+    expect(on.value).toBe('**First line**\n\n- **Second line**');
+    expect(applyFormat(on.value, on.selection, 'bold').value).toBe(text);
+  });
+
+  it('joins words that are already bold into one bold run', () => {
+    expect(applyFormat('Join **our** team', { start: 0, end: 17 }, 'bold').value).toBe('**Join our team**');
+  });
+
+  it('reads a space left inside the closing marks as bold, without joining two bold words', () => {
+    expect(stripRichText('Apply **before **Friday')).toBe('Apply before Friday');
+    expect(tidyMarks('Apply **before **Friday')).toBe('Apply **before** Friday');
+    expect(tidyMarks('**a**b **c**')).toBe('**a**b **c**');
+    expect(tidyMarks('** not bold **')).toBe('** not bold **');
+  });
+
   it('inserts a placeholder when nothing is selected, with the placeholder selected', () => {
     expect(applyFormat('', { start: 0, end: 0 }, 'italic')).toEqual({ value: '*italic text*', selection: { start: 1, end: 12 } });
   });
@@ -112,6 +136,28 @@ describe('toolbar', () => {
     const heading = applyFormat('Intro\nBody', { start: 8, end: 8 }, 'heading');
     expect(heading.value).toBe('Intro\n## Body');
     expect(applyFormat(heading.value, heading.selection, 'heading').value).toBe('Intro\nBody');
+  });
+
+  it('moves highlighted words onto their own line for a heading or a list, leaving the rest of the text alone', () => {
+    const text = 'We need volunteers. Requirements Good skills.';
+    const chosen = { start: 20, end: 33 }; // "Requirements " as a double-click selects it
+    const heading = applyFormat(text, chosen, 'heading');
+    expect(heading.value).toBe('We need volunteers.\n## Requirements\nGood skills.');
+    // pressing it again takes the heading off those words only
+    expect(applyFormat(heading.value, heading.selection, 'heading').value).toBe('We need volunteers.\nRequirements\nGood skills.');
+    expect(applyFormat(text, chosen, 'bullets').value).toBe('We need volunteers.\n- Requirements\nGood skills.');
+    expect(applyFormat(text, chosen, 'numbers').value).toBe('We need volunteers.\n1. Requirements\nGood skills.');
+    expect(applyFormat('Intro\nApply today. Then wait\nEnd', { start: 6, end: 17 }, 'heading').value).toBe('Intro\n## Apply today.\nThen wait\nEnd');
+  });
+
+  it('moves a bold word or a link whole, so no mark is cut in two', () => {
+    expect(applyFormat('Our **main goals** today', { start: 11, end: 16 }, 'heading').value).toBe('Our\n## **main goals**\ntoday');
+    expect(applyFormat('Read [the guide](https://x.org) now', { start: 6, end: 15 }, 'bullets').value).toBe('Read\n- [the guide](https://x.org)\nnow');
+  });
+
+  it('formats the whole line for a line that is already a heading or a list item', () => {
+    expect(applyFormat('## Who can apply', { start: 7, end: 10 }, 'heading').value).toBe('Who can apply');
+    expect(applyFormat('- Good writing', { start: 7, end: 14 }, 'numbers').value).toBe('1. Good writing');
   });
 
   it('keeps the rest of the text and blank lines when formatting a selection', () => {

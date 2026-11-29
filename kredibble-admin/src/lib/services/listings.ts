@@ -24,6 +24,7 @@ import { isMockMode } from "./mock-mode";
 import { orMissing, uploadableImageFile } from "./api-helpers";
 import {
   createOpportunityApi,
+  getAdminUser,
   getOpportunityById,
   getOpportunityMetricsApi,
   unpublishOpportunityApi,
@@ -129,8 +130,34 @@ export function currentStaffMember(): StaffMember | undefined {
   return getMockCollection("staff").find((person) => person.isCurrentUser);
 }
 
-export const staffName = (id: string | undefined): string | undefined =>
-  id ? getMockCollection("staff").find((person) => person.id === id)?.name : undefined;
+/**
+ * The people who can be named as vetter or writer. A listing stores a person's ACCOUNT id, so in real mode each team member is offered under
+ * theirs (the API cannot keep a team-record id), and the signed-in person is always offered, with or without a team record.
+ */
+export function namablePeople(team: StaffMember[]): StaffMember[] {
+  if (isMockMode()) return team;
+  const people = team.flatMap((person) => (person.userId ? [{ ...person, id: person.userId }] : []));
+  const me = getAdminUser();
+  if (!me?.id || people.some((person) => person.id === me.id)) return people;
+  const self: StaffMember = { id: me.id, name: me.name, email: me.email, roles: [], status: "active", joinedDate: "", title: "You" };
+  return [self, ...people];
+}
+
+/** The vetter filled in when "Vetted" is ticked: the signed-in person. */
+export const defaultVetterId = (team: StaffMember[]): string =>
+  (isMockMode() ? (currentStaffMember()?.id ?? team[0]?.id) : getAdminUser()?.id) ?? "";
+
+/** The account id for a chosen vetter or writer: one saved earlier as a team-record id is turned into that person's account id. */
+export const accountId = (id: string, team: StaffMember[]): string => team.find((person) => person.id === id)?.userId ?? id;
+
+/** A vetter's or writer's name, found by team record or account id; the signed-in person needs no team record. */
+export const staffName = (id: string | undefined): string | undefined => {
+  if (!id) return undefined;
+  const person = getMockCollection("staff").find((member) => member.id === id || member.userId === id);
+  if (person) return person.name;
+  const me = isMockMode() ? null : getAdminUser();
+  return me?.id === id ? me.name : undefined;
+};
 
 const write = (listings: Listing[]) => setMockCollection("listings", listings, { always: true });
 

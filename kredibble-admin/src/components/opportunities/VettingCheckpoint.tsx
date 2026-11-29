@@ -81,6 +81,8 @@ export function VettingCheckpoint({ vetted, vettedById, vettedOn, staff, default
             )
           }
         />
+        {/* The two fields below are locked until the box is ticked: say so, or the dropdown just looks broken. */}
+        {!vetted && !disabled && <p className="caption text-ink">Tick &quot;Vetted&quot; to choose who vetted this listing and when.</p>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* inert while not vetted: the dropdown cannot be focused or opened, and it reads as unavailable */}
           <div inert={disabled || !vetted} className={cn((disabled || !vetted) && "opacity-60")}>
