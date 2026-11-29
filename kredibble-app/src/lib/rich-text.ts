@@ -61,8 +61,19 @@ const HEADING = /^\s{0,3}(#{1,3})\s+(.*\S)\s*$/;
 const BULLET = /^\s*[-*•]\s+(.*\S)\s*$/;
 const NUMBERED = /^\s*\d{1,3}[.)]\s+(.*\S)\s*$/;
 
+/**
+ * Moves spaces left just inside a closing "**" to the outside: "**word **" is meant as bold, but a mark has to touch its text. Text is tidied
+ * like this before it is shown and before it is saved (the website reads the saved marks). Pairs are read left to right, so two bold words are
+ * never joined.
+ */
+export const tidyMarks = (source: string): string =>
+  source.replace(/\*\*([^\s*][^*\n]*)\*\*/g, (_pair, inner: string) => {
+    const words = inner.trimEnd();
+    return `**${words}**${inner.slice(words.length)}`;
+  });
+
 export const parseRichText = (source: string): Block[] => {
-  const lines = (source ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = tidyMarks((source ?? '').replace(/\r\n?/g, '\n')).split('\n');
   const blocks: Block[] = [];
   let paragraph: string[] = [];
   const flush = () => {
@@ -119,7 +130,11 @@ export type FormatAction = 'bold' | 'italic' | 'heading' | 'bullets' | 'numbers'
 export type Selection = { start: number; end: number };
 export type FormatResult = { value: string; selection: Selection };
 
-const wrap = (value: string, { start, end }: Selection, mark: string, placeholder: string): FormatResult => {
+/** True when the text is one marked run from end to end, such as "**word**". */
+const isMarked = (text: string, mark: string) =>
+  text.length > mark.length * 2 && text.startsWith(mark) && text.endsWith(mark) && !text.slice(mark.length, -mark.length).includes(mark);
+
+const wrapRun = (value: string, { start, end }: Selection, mark: string, placeholder: string): FormatResult => {
   const before = value.slice(0, start);
   const chosen = value.slice(start, end);
   const after = value.slice(end);
@@ -127,12 +142,90 @@ const wrap = (value: string, { start, end }: Selection, mark: string, placeholde
   if (chosen && before.endsWith(mark) && after.startsWith(mark)) {
     return { value: before.slice(0, -mark.length) + chosen + after.slice(mark.length), selection: { start: start - mark.length, end: end - mark.length } };
   }
-  if (chosen.startsWith(mark) && chosen.endsWith(mark) && chosen.length > mark.length * 2) {
+  if (isMarked(chosen, mark)) {
     const inner = chosen.slice(mark.length, -mark.length);
     return { value: before + inner + after, selection: { start, end: start + inner.length } };
   }
-  const text = chosen || placeholder;
+  // Words already bold inside a longer selection become part of the one bold run.
+  const text = (mark === '**' ? chosen.replace(/\*\*([^*\n]+)\*\*/g, '$1') : chosen) || placeholder;
   return { value: `${before}${mark}${text}${mark}${after}`, selection: { start: start + mark.length, end: start + mark.length + text.length } };
+};
+
+/** The heading or list mark at the start of a line. */
+const LINE_MARK = /^\s*(?:#{1,3}|[-*•]|\d{1,3}[.)])\s+/;
+
+/** The parts of a selection that can be marked: one for each line, without its list or heading mark and without the spaces at its ends. */
+const markable = (value: string, { start, end }: Selection): Selection[] => {
+  const parts: Selection[] = [];
+  let lineStart = start;
+  for (const line of value.slice(start, end).split('\n')) {
+    let from = lineStart;
+    let to = lineStart + line.length;
+    lineStart = to + 1;
+    if (from === 0 || value[from - 1] === '\n') from += LINE_MARK.exec(line)?.[0].length ?? 0;
+    while (from < to && /\s/.test(value[from])) from += 1;
+    while (to > from && /\s/.test(value[to - 1])) to -= 1;
+    if (to > from) parts.push({ start: from, end: to });
+  }
+  return parts;
+};
+
+/**
+ * Bold and italic. A mark must touch its words and stay on one line, so spaces at the ends of the selection are left outside it (a double-click
+ * on Windows also selects the space after a word) and several selected lines are marked one by one.
+ */
+const wrap = (value: string, selection: Selection, mark: string, placeholder: string): FormatResult => {
+  if (selection.start === selection.end) return wrapRun(value, selection, mark, placeholder);
+  const parts = markable(value, selection);
+  if (parts.length === 0) return { value, selection };
+  if (parts.length === 1) return wrapRun(value, parts[0], mark, placeholder);
+  const textOf = (part: Selection) => value.slice(part.start, part.end);
+  const allMarked = parts.every((part) => isMarked(textOf(part), mark));
+  let changed = value;
+  let shift = 0;
+  for (const part of parts) {
+    const text = textOf(part);
+    const next = allMarked ? text.slice(mark.length, -mark.length) : isMarked(text, mark) ? text : wrapRun(text, { start: 0, end: text.length }, mark, placeholder).value;
+    changed = changed.slice(0, part.start + shift) + next + changed.slice(part.end + shift);
+    shift += next.length - text.length;
+  }
+  return { value: changed, selection: { start: parts[0].start, end: parts[parts.length - 1].end + shift } };
+};
+
+/**
+ * A heading or a list item is a line of its own. When only part of a plain line is highlighted, those words are first moved onto their own line,
+ * so the format leaves the rest of the text alone. The punctuation right after them goes with them, and so does the whole of any bold, italic or
+ * link they are part of. With only a cursor, a whole line, several lines or a line that is already a heading or a list item, nothing moves.
+ */
+const ownLine = (value: string, selection: Selection): { value: string; selection: Selection } => {
+  const unchanged = { value, selection };
+  let { start: from, end: to } = selection;
+  while (from < to && /\s/.test(value[from])) from += 1;
+  while (to > from && /\s/.test(value[to - 1])) to -= 1;
+  if (from === to || value.slice(from, to).includes('\n')) return unchanged;
+  const lineStart = value.lastIndexOf('\n', from) + 1;
+  const nextBreak = value.indexOf('\n', to);
+  const lineEnd = nextBreak === -1 ? value.length : nextBreak;
+  const line = value.slice(lineStart, lineEnd);
+  if (LINE_MARK.test(line)) return unchanged;
+  for (const run of line.matchAll(/\*\*[^*\n]+\*\*|\*[^\s*][^*\n]*\*|\[[^\]\n]+\]\([^)\n]*\)/g)) {
+    const runStart = lineStart + (run.index ?? 0);
+    const runEnd = runStart + run[0].length;
+    if (runStart < to && runEnd > from) {
+      from = Math.min(from, runStart);
+      to = Math.max(to, runEnd);
+    }
+  }
+  to += /^[.,:;!?]*/.exec(value.slice(to, lineEnd))![0].length;
+  const before = value.slice(lineStart, from).trimEnd();
+  const after = value.slice(to, lineEnd).trimStart();
+  if (!before && !after) return unchanged;
+  const head = value.slice(0, lineStart) + (before ? `${before}\n` : '');
+  const words = value.slice(from, to);
+  return {
+    value: head + words + (after ? `\n${after}` : '') + value.slice(lineEnd),
+    selection: { start: head.length, end: head.length + words.length },
+  };
 };
 
 /** Applies the line-based formats (heading, bullets, numbers) to every line the selection touches. */
@@ -162,7 +255,7 @@ const lineFormat = (value: string, { start, end }: Selection, action: 'heading' 
   return { value: changedValue, selection: start === end ? { start: caret, end: caret } : { start: from, end: caret } };
 };
 
-/** What a toolbar button does to the text: wraps or unwraps the selection, or marks the lines it touches. */
+/** What a toolbar button does to the text: wraps or unwraps the selection, or marks the lines it touches (highlighted words get their own line). */
 export const applyFormat = (value: string, selection: Selection, action: FormatAction): FormatResult => {
   const safe: Selection = { start: Math.max(0, Math.min(selection.start, selection.end)), end: Math.min(value.length, Math.max(selection.start, selection.end)) };
   if (action === 'bold') return wrap(value, safe, '**', 'bold text');
@@ -173,5 +266,6 @@ export const applyFormat = (value: string, selection: Selection, action: FormatA
     const urlStart = safe.start + chosen.length + 3;
     return { value: value.slice(0, safe.start) + insert + value.slice(safe.end), selection: { start: urlStart, end: urlStart + 'https://'.length } };
   }
-  return lineFormat(value, safe, action);
+  const alone = ownLine(value, safe);
+  return lineFormat(alone.value, alone.selection, action);
 };

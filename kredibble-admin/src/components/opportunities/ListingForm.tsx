@@ -29,7 +29,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { LISTING_COUNTRIES } from "@/config/countries";
 import { LISTING_FORMATS, type Listing, type ListingFormat, type ListingType, type StaffMember } from "@/lib/mock-entities";
 import { CATEGORY_DETAILS, FUNDING_LABELS, OPPORTUNITY_CATEGORIES } from "@/lib/opportunity-types";
-import { createListing, currentStaffMember, listingStaff, todayIsoDate, updateListing, type ListingFields } from "@/lib/services/listings";
+import { accountId, createListing, defaultVetterId, listingStaff, namablePeople, todayIsoDate, updateListing, type ListingFields } from "@/lib/services/listings";
 import { loadStaffRows, subscribeStaff } from "@/lib/services/staff";
 import { isMockMode } from "@/lib/services/mock-mode";
 import { Button } from "@/components/ui/Button";
@@ -50,6 +50,7 @@ import { useToast } from "@/components/ui/Toast";
 import { VettingCheckpoint } from "./VettingCheckpoint";
 import { BENEFITS_HEADING, ELIGIBILITY_HEADING, foldDetailsIntoDescription, hasSeparateDetails } from "@/lib/listing-description";
 import { websiteSaveProblem } from "@/lib/website-sync";
+import { tidyMarks } from "@/lib/rich-text";
 
 const LIST_HREF = "/opportunities";
 const NONE = "none";
@@ -208,7 +209,6 @@ export function validateListing(form: FormState, publishing: boolean, today = to
 
 export function ListingForm({ listing }: { listing?: Listing }) {
   const [staff, setStaff] = useState<StaffMember[]>(() => listingStaff());
-  const [me, setMe] = useState<StaffMember | undefined>(() => currentStaffMember());
 
   // T99: in real mode the reviewer/writer lists come from the team accounts API, not the
   // sample staff seed, so Dorcas and the rest of the team actually appear.
@@ -220,7 +220,6 @@ export function ListingForm({ listing }: { listing?: Listing }) {
         if (cancelled) return;
         const active = rows.filter((person) => person.status === "active");
         setStaff(active.length ? active : rows);
-        setMe(rows.find((person) => person.isCurrentUser) ?? active[0]);
       })
       .catch(() => {
         // keep the (possibly empty) current list; the page surfaces the error elsewhere
@@ -247,14 +246,14 @@ export function ListingForm({ listing }: { listing?: Listing }) {
   const isPublished = listing?.status === "published";
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const guard = useUnsavedGuard(dirty && !saving);
-  const defaultVetterId = me?.id ?? staff[0]?.id ?? "";
+  const people = namablePeople(staff);
   const errors = validateListing(form, publishTried && !isPublished);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const writerOptions: SelectOption<string>[] = [
     { value: NONE, label: "No writer assigned" },
-    ...staff.map((person) => ({ value: person.id, label: person.name, description: person.title })),
+    ...people.map((person) => ({ value: person.id, label: person.name, description: person.title })),
   ];
 
   /** Saves as a draft or publishes (or, for a published listing, saves the changes). */
@@ -271,7 +270,7 @@ export function ListingForm({ listing }: { listing?: Listing }) {
     setSaving(mode);
     const fields: ListingFields = {
       title: form.title.trim(),
-      description: form.description.trim(),
+      description: tidyMarks(form.description).trim(),
       organisation: form.organisation.trim(),
       logoUrl: form.logoUrl,
       type: form.type as ListingType,
@@ -290,10 +289,10 @@ export function ListingForm({ listing }: { listing?: Listing }) {
       focusArea: form.focusArea || undefined,
       certificateOffered: form.certificateOffered,
       imageUrl: form.imageUrl,
-      writerId: form.writerId === NONE ? undefined : form.writerId,
+      writerId: form.writerId === NONE ? undefined : accountId(form.writerId, staff),
       referralOnApply: form.referralOnApply,
       vetted: form.vetted,
-      vettedById: form.vetted ? form.vettedById : undefined,
+      vettedById: form.vetted ? accountId(form.vettedById, staff) : undefined,
       vettedOn: form.vetted ? form.vettedOn : undefined,
     };
     // GOD-T31: real mode waits for the API (the listing is saved on the server); a failure keeps the form as typed and says so.
@@ -440,7 +439,7 @@ export function ListingForm({ listing }: { listing?: Listing }) {
                 </div>
               </Field>
               <Field label="Assigned writer" optional>
-                <Select options={writerOptions} value={form.writerId} onChange={(value) => set("writerId", value)} sheetTitle="Assigned writer" />
+                <Select options={writerOptions} value={accountId(form.writerId, staff)} onChange={(value) => set("writerId", value)} sheetTitle="Assigned writer" />
               </Field>
               <Switch
                 checked={form.referralOnApply}
@@ -454,10 +453,10 @@ export function ListingForm({ listing }: { listing?: Listing }) {
 
           <VettingCheckpoint
             vetted={form.vetted}
-            vettedById={form.vettedById}
+            vettedById={accountId(form.vettedById, staff)}
             vettedOn={form.vettedOn}
-            staff={staff}
-            defaultVetterId={defaultVetterId}
+            staff={people}
+            defaultVetterId={defaultVetterId(staff)}
             onChange={(next) => setForm((current) => ({ ...current, ...next }))}
             errors={{ vettedBy: errors.vettedBy, vettedOn: errors.vettedOn }}
           />

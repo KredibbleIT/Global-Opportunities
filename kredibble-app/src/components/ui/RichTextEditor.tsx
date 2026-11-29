@@ -16,7 +16,8 @@ const ACTIONS: { action: FormatAction; label: string; icon: LucideIcon }[] = [
 // A mark that is in the text but takes no room or colour: tiny and see-through, so the ** and ## are not seen.
 const HIDDEN = { fontSize: 1, color: 'transparent' } as const;
 const DIM = { color: '#B8BBC8' } as const;
-const INLINE = /(\*\*[^\s*](?:[^*]*[^\s*])?\*\*|\*[^\s*](?:[^*]*[^\s*])?\*|\[[^\]\n]+\]\([^)\n]+\))/g;
+// Bold may end in a space here, so the words stay bold while the next one is being typed (lib/rich-text.ts tidyMarks moves it out).
+const INLINE = /(\*\*[^\s*][^*]*\*\*|\*[^\s*](?:[^*]*[^\s*])?\*|\[[^\]\n]+\]\([^)\n]+\))/g;
 
 /**
  * The text as styled pieces, so a format shows on the words the moment it is applied: bold looks bold, italic looks italic, a heading is larger and

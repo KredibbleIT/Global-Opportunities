@@ -34,6 +34,7 @@ interface StaffApiRecord {
   status?: string;
   joinedDate?: string;
   createdAt?: string;
+  userId?: string;
 }
 
 const write = (rows: StaffMember[]) => setMockCollection("staff", rows, { always: true });
@@ -57,6 +58,7 @@ const toStaffMember = (record: StaffApiRecord): StaffMember => ({
   roles: (Array.isArray(record.roles) && record.roles.length > 0 ? record.roles : [record.role || "support"]).slice(0, MAX_STAFF_ROLES) as Role[],
   status: record.status === "suspended" ? "suspended" : "active",
   joinedDate: record.joinedDate || (record.createdAt ? new Date(record.createdAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)),
+  ...(record.userId ? { userId: String(record.userId) } : {}),
 });
 
 /**

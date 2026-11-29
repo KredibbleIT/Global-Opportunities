@@ -19,13 +19,15 @@
  * Props: id (the listing id)
  */
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { Award, Briefcase, CalendarDays, Compass, EyeOff, GraduationCap, HandCoins, HeartHandshake, Pencil, Presentation, Sparkles, type LucideIcon } from "lucide-react";
 import { useRoles, VIEW_ONLY_TOOLTIP } from "@/components/access/RoleProvider";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/breadcrumb-label";
 import type { Listing, ListingMetrics, ListingType } from "@/lib/mock-entities";
 import { loadListing, loadListingMetrics, staffName, subscribeListings, unpublishListing } from "@/lib/services/listings";
+import { isMockMode } from "@/lib/services/mock-mode";
+import { loadStaffRows } from "@/lib/services/staff";
 import { useDetailData } from "@/lib/use-detail-data";
 import { DangerZone } from "@/components/detail/DangerZone";
 import { DetailHeader } from "@/components/detail/DetailHeader";
@@ -75,6 +77,11 @@ export function CuratedListingDetail({ id }: { id: string }) {
   const { confirm, dialog } = useConfirmDialog();
 
   useBreadcrumbLabel(status === "loading" ? undefined : record ? record.listing.title : "Not found");
+
+  // The vetter's and writer's names come from the team. Someone who may not see the team still sees their own name.
+  useEffect(() => {
+    if (!isMockMode()) loadStaffRows().catch(() => {});
+  }, []);
 
   if (status === "loading") return <DetailSkeleton />;
   if (status === "error") return <DetailError message={error ?? "Could not load this listing."} onRetry={retry} />;
