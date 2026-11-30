@@ -4692,9 +4692,11 @@ test.describe('Opportunities: the listing form', () => {
     await page.getByTestId('sidebar-toggle').waitFor();
     await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Save draft' }).click();
-    for (const message of ['Enter a title.', 'Enter a description.', 'Enter the offering organisation.', 'Choose the opportunity type.', 'Choose a country.', 'Choose the application deadline.', 'Enter the official application link.']) {
+    for (const message of ['Enter a title.', 'Enter a description.', 'Enter the offering organisation.', 'Choose the opportunity type.', 'Choose a country.', 'Enter the official application link.']) {
       await expect(page.getByText(message)).toBeVisible();
     }
+    // the application deadline is optional: leaving it empty is not an error
+    await expect(page.getByLabel('Application deadline')).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByLabel('Title', { exact: true })).toBeFocused();
 
     await fillBasics(page, 'Validation Test', '2020-01-01');

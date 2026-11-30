@@ -196,7 +196,9 @@ const apiBody = (fields: ListingFields, status: Listing["status"], publish: bool
   vetted: fields.vetted,
   vettedById: isObjectId(fields.vettedById) ? fields.vettedById : undefined,
   vettedOn: fields.vettedOn,
+  // Both names are sent, so that emptying the (optional) deadline clears it: the API only copies one onto the other when it has a value.
   closesAt: fields.closesAt,
+  deadline: fields.closesAt,
   applyUrl: fields.applyUrl,
   costLabel: fields.costLabel,
   durationLabel: fields.durationLabel,
