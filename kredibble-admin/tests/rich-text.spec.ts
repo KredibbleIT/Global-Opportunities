@@ -9,7 +9,7 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MOCK_RUN, defaultBaseUrl } from './mode';
-import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText } from '../src/lib/rich-text';
+import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText, tidyMarks } from '../src/lib/rich-text';
 import { foldDetailsIntoDescription, hasSeparateDetails } from '../src/lib/listing-description';
 
 const BASE_URL = defaultBaseUrl();
@@ -71,6 +71,32 @@ test.describe('Rich text (no browser)', () => {
     expect(applyFormat(on.value, on.selection, 'bullets').value).toBe('one\ntwo\nthree');
     expect(applyFormat('one\ntwo', { start: 0, end: 7 }, 'numbers').value).toBe('1. one\n2. two');
     expect(applyFormat('Intro\nBody', { start: 8, end: 8 }, 'heading').value).toBe('Intro\n## Body');
+  });
+
+  test('a heading or a list on highlighted words moves only those words onto their own line', () => {
+    const text = 'We need volunteers. Requirements Good skills.';
+    const chosen = { start: 20, end: 33 }; // "Requirements " as a double-click selects it
+    const heading = applyFormat(text, chosen, 'heading');
+    expect(heading.value).toBe('We need volunteers.\n## Requirements\nGood skills.');
+    expect(applyFormat(heading.value, heading.selection, 'heading').value).toBe('We need volunteers.\nRequirements\nGood skills.');
+    expect(applyFormat(text, chosen, 'bullets').value).toBe('We need volunteers.\n- Requirements\nGood skills.');
+    expect(applyFormat('Our **main goals** today', { start: 11, end: 16 }, 'heading').value).toBe('Our\n## **main goals**\ntoday');
+    expect(applyFormat('## Who can apply', { start: 7, end: 10 }, 'heading').value).toBe('Who can apply');
+  });
+
+  test('bold never leaves marks showing: spaces stay outside, lines are marked one by one, and old text with a space inside reads as bold', () => {
+    // a double-click on Windows selects the space after the word too
+    expect(applyFormat('Join our team', { start: 5, end: 9 }, 'bold').value).toBe('Join **our** team');
+    expect(applyFormat('Join our team', { start: 4, end: 5 }, 'bold').value).toBe('Join our team');
+    const text = 'First line\n\n- Second line';
+    const on = applyFormat(text, { start: 0, end: text.length }, 'bold');
+    expect(on.value).toBe('**First line**\n\n- **Second line**');
+    expect(applyFormat(on.value, on.selection, 'bold').value).toBe(text);
+    expect(applyFormat('Join **our** team', { start: 0, end: 17 }, 'bold').value).toBe('**Join our team**');
+    expect(stripRichText('Apply **before **Friday')).toBe('Apply before Friday');
+    expect(tidyMarks('Apply **before **Friday')).toBe('Apply **before** Friday');
+    expect(tidyMarks('**a**b **c**')).toBe('**a**b **c**');
+    expect(tidyMarks('** not bold **')).toBe('** not bold **');
   });
 });
 

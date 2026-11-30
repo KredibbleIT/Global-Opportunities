@@ -425,6 +425,8 @@ export interface StaffMember {
   country?: string;
   /** True for the one person that the signed-in dev user is mapped to. */
   isCurrentUser?: boolean;
+  /** Real mode: the person's account id, which is what a listing stores as its vetter or writer. */
+  userId?: string;
   /** Set for accounts made with "Create account": "user" or "admin". Missing = worked out from the roles (see lib/accounts.ts). */
   accountType?: "user" | "admin";
   /** While the account is Invited: when the invite stops working (ISO). The token itself is never stored. */

@@ -10,6 +10,7 @@ import { askForCompanyDetails, lacksCompanyDetails } from '../../lib/apply-promp
 import { stepRoute } from '../../lib/profile-prompts';
 import { authStore } from '../../constants/authStore';
 import { createOpportunity, updateOpportunity } from '../../lib/api';
+import { tidyMarks } from '../../lib/rich-text';
 import { useToast } from '../../components/ui/ToastProvider';
 import { DateTimePickerModal } from '../../components/ui/DateTimePickerModal';
 import { CREATE_TYPE, OPPORTUNITY_CATEGORIES, categoryOfApiType } from '../../constants/opportunityCategories';
@@ -393,7 +394,7 @@ export default function CreateOpportunityScreen() {
       location: location.trim(),
       logoColor,
       initial,
-      description: description.trim(),
+      description: tidyMarks(description).trim(),
       ...(type === 'jobs' || type === 'internships' ? {
         workType,
         ...(type === 'jobs' ? { salary: finalSalary.trim() } : {}),
@@ -418,8 +419,8 @@ export default function CreateOpportunityScreen() {
       } : isGeneric ? {
         ...(deadline.trim() ? { deadline: deadline.trim() } : {}),
         ...(applyUrl.trim() ? { applyUrl: applyUrl.trim() } : {}),
-        ...(eligibility.trim() ? { eligibility: eligibility.trim() } : {}),
-        ...(benefits.trim() ? { benefits: benefits.trim() } : {}),
+        ...(eligibility.trim() ? { eligibility: tidyMarks(eligibility).trim() } : {}),
+        ...(benefits.trim() ? { benefits: tidyMarks(benefits).trim() } : {}),
       } : {})
     };
 
