@@ -107,6 +107,8 @@ const opportunitySchema = new mongoose.Schema({
     websiteCategory: String,
     websiteCategoryType: String,
     copiedAt: Date,
+    // What the website left out of the last push that went through (a country not on its list); cleared by a clean push.
+    note: String,
   },
   // Competition specific
   competitionCategory: String,
