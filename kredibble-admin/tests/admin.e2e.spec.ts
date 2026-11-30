@@ -4547,7 +4547,7 @@ test.describe('Opportunities: the listing form', () => {
     await expect(publishButton(page)).toBeDisabled();
     await expect(page.getByRole('switch', { name: 'Referral code on apply' })).toBeVisible();
     // required fields carry no "Optional" tag; the optional ones do
-    await expect(page.getByText('Optional', { exact: true })).toHaveCount(6); // logo, cost, location, duration, image, writer (who can apply and what it offers are in the Description since GOD-T101; the event date shows for events only: GOD-T31; the category facts show once a type is chosen)
+    await expect(page.getByText('Optional', { exact: true })).toHaveCount(7); // logo, deadline, cost, location, duration, image, writer (who can apply and what it offers are in the Description since GOD-T101; the event date shows for events only: GOD-T31; the category facts show once a type is chosen)
     // the vetting card is visually distinct: a 2px warning-tinted border
     expect(await vetting.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
   });
@@ -10012,7 +10012,8 @@ test.describe('DatePicker: the popover is placed below the field, or above, neve
     test(`Opportunities form at ${vw}x${vh}: the calendar of the application deadline fits the viewport and does not cover its field`, async ({ page }) => {
       await page.setViewportSize({ width: vw, height: vh });
       await page.goto(`${BASE_URL}/opportunities/new`, { timeout: 30_000 });
-      const field = page.getByLabel('Application deadline', { exact: true });
+      // by the start of its name: the label goes on to say the deadline is optional
+      const field = page.getByRole('combobox', { name: /^Application deadline/ });
       await expect(field).toBeVisible();
       await field.scrollIntoViewIfNeeded();
       const wrapper = field.locator('xpath=..');
