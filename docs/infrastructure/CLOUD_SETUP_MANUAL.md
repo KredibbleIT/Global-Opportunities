@@ -250,7 +250,7 @@ In Atlas -> **Database** -> **Connect** -> **Drivers** (Node.js):
 3. Permissions: **Full Access** or **Sending Access**.
 4. Copy key:
    - `RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxx`
-   - `RESEND_FROM_EMAIL=Global Opportunities <verify@globalopportunitydesk.com>`
+   - `RESEND_FROM_EMAIL=verify@globalopportunitydesk.com` (only the address is used; emails always show "Global Opportunity Desk" as the sender name)
 
 ---
 
@@ -395,7 +395,7 @@ openssl rand -base64 48
 | `STORAGE_ACCESS_KEY` | Backend | Cloudflare R2 -> API Tokens | `Cloudflare R2 Access Key ID` |
 | `STORAGE_SECRET_KEY` | Backend | Cloudflare R2 -> API Tokens | `Cloudflare R2 Secret Access Key` |
 | `RESEND_API_KEY` | Backend | Resend Dashboard -> API Keys | `re_1234567890abcdef` |
-| `RESEND_FROM_EMAIL` | Backend | Verified sending email | `Global Opportunities <verify@globalopportunitydesk.com>` |
+| `RESEND_FROM_EMAIL` | Backend | Verified sending address (a name in front is ignored: the sender name is always "Global Opportunity Desk") | `verify@globalopportunitydesk.com` |
 | `AI_PROVIDER` | Backend | AI Engine selector | `openai` or `anthropic` |
 | `OPENAI_API_KEY` | Backend | OpenAI Platform -> API Keys | `sk-proj-xxxxxxxx` |
 | `OPENAI_MODEL` | Backend | OpenAI Model identifier | `gpt-4.1-mini` |
