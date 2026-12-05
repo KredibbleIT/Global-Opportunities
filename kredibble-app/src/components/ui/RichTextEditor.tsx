@@ -50,7 +50,8 @@ function styledPieces(value: string): React.ReactNode[] {
         pieces.push(
           <Text key={key++} style={HIDDEN}>[</Text>,
           <Text key={key++} style={{ color: Colors.primary, textDecorationLine: 'underline' }}>{text.slice(1, close)}</Text>,
-          <Text key={key++} style={{ ...DIM, fontSize: 11 }}>{text.slice(close)}</Text>,
+          // A link whose words are its address shows the address once.
+          <Text key={key++} style={[text.slice(close + 2, -1).replace(/^https:\/\//, '') === text.slice(1, close).replace(/^https:\/\//, '') ? HIDDEN : { ...DIM, fontSize: 11 }]}>{text.slice(close)}</Text>,
         );
       }
       last = at + text.length;

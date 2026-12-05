@@ -49,7 +49,8 @@ export const parseInline = (source: string): Inline[] => {
     else if (match[3] !== undefined) nodes.push({ kind: 'italic', children: parseInline(match[3]) });
     else {
       const href = safeHref(match[5]);
-      if (href) nodes.push({ kind: 'link', href, children: parseInline(match[4]) });
+      if (/^https?:\/\/$/i.test(match[5])) pushText(match[4]); // a link never given an address: just its words
+      else if (href) nodes.push({ kind: 'link', href, children: parseInline(match[4]) });
       else pushText(match[0]); // not an address that may be opened: shown as typed
     }
   }
@@ -67,10 +68,47 @@ const NUMBERED = /^\s*\d{1,3}[.)]\s+(.*\S)\s*$/;
  * never joined.
  */
 export const tidyMarks = (source: string): string =>
-  source.replace(/\*\*([^\s*][^*\n]*)\*\*/g, (_pair, inner: string) => {
-    const words = inner.trimEnd();
-    return `**${words}**${inner.slice(words.length)}`;
+  tidyLinks(
+    source.replace(/\*\*([^\s*][^*\n]*)\*\*/g, (_pair, inner: string) => {
+      const words = inner.trimEnd();
+      return `**${words}**${inner.slice(words.length)}`;
+    }),
+  );
+
+/** A whole web address, such as "https://example.org/apply" or "www.example.org". */
+const WEB_ADDRESS = /^(?:https?:\/\/|www\.)[^\s[\]<>"]*\.[^\s[\]<>"]+$/i;
+
+/** The address a link to a web address opens: "www." gets "https://", and brackets are encoded so they do not end the link early. */
+const hrefFor = (address: string) => (/^www\./i.test(address) ? `https://${address}` : address).replace(/\(/g, '%28').replace(/\)/g, '%29');
+
+/**
+ * Makes links that work, before text is shown or saved: a web address on its own becomes a link (the website only links marked ones); an
+ * address the Link button took as the words, with "https://" left empty after it, is repaired; and an address typed into a link without
+ * "https://", with it twice, or with spaces round it is put right.
+ */
+const tidyLinks = (source: string): string => {
+  let text = source;
+  for (let before = ''; before !== text; ) {
+    before = text;
+    text = text.replace(/\[+\s*((?:https?:\/\/|www\.)[^\s[\]]+)\s*\]\((?:https?:\/\/)?\)(?:\s*\]\((?:https?:\/\/)?\))*/gi, '$1');
+  }
+  text = text.replace(/\]\(\s*(?:https?:\/\/(?=https?:\/\/))?([^()\s]+)\s*\)/gi, (whole, address: string) => {
+    if (/^(?:https?:|mailto:)/i.test(address)) return `](${address})`;
+    return /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?$/i.test(address) ? `](https://${address})` : whole;
   });
+  // Existing links are matched first, so the address inside one is left alone.
+  return text.replace(/(\[[^[\]\n]*\]\([^)\n]*\))|(^|[\s(*"':>-])((?:https?:\/\/|www\.)[^\s[\]<>"]+)/gim, (whole, link: string, lead: string, found: string) => {
+    if (link) return link;
+    let address = found.replace(/[.,;:!?'*]+$/, '');
+    // a closing bracket that belongs to the sentence, not to the address
+    while (address.endsWith(')') && address.split(')').length > address.split('(').length) address = address.slice(0, -1).replace(/[.,;:!?'*]+$/, '');
+    if (!WEB_ADDRESS.test(address)) return whole;
+    return `${lead}[${address}](${hrefFor(address)})${found.slice(address.length)}`;
+  });
+};
+
+/** True when some words were made a link but no web address was given: the form asks for it before saving. */
+export const hasUnfinishedLink = (source: string): boolean => /\[[^[\]]*\]\((?:https?:\/\/)?\)/i.test(tidyMarks(source));
 
 export const parseRichText = (source: string): Block[] => {
   const lines = tidyMarks((source ?? '').replace(/\r\n?/g, '\n')).split('\n');
@@ -255,17 +293,35 @@ const lineFormat = (value: string, { start, end }: Selection, action: 'heading' 
   return { value: changedValue, selection: start === end ? { start: caret, end: caret } : { start: from, end: caret } };
 };
 
+/**
+ * The Link button. A highlighted web address becomes a link to itself; highlighted words become a link with "https://" selected, ready for the
+ * address to be pasted over it; pressed on a link, it takes the link off.
+ */
+const toggleLink = (value: string, selection: Selection): FormatResult => {
+  let { start, end } = selection;
+  while (start < end && /\s/.test(value[start])) start += 1;
+  while (end > start && /\s/.test(value[end - 1])) end -= 1;
+  for (const link of value.matchAll(/\[([^[\]]*)\]\(([^)\s]*)\)/g)) {
+    const from = link.index ?? 0;
+    const to = from + link[0].length;
+    if (start === end ? start > from && start < to : start < to && end > from) {
+      return { value: value.slice(0, from) + link[1] + value.slice(to), selection: { start: from, end: from + link[1].length } };
+    }
+  }
+  const chosen = value.slice(start, end).replace(/\s+/g, ' ') || 'link text';
+  const isAddress = WEB_ADDRESS.test(chosen);
+  const address = isAddress ? hrefFor(chosen) : 'https://';
+  const inserted = value.slice(0, start) + `[${chosen}](${address})` + value.slice(end);
+  const at = isAddress ? start + 1 : start + chosen.length + 3;
+  return { value: inserted, selection: { start: at, end: at + (isAddress ? chosen.length : address.length) } };
+};
+
 /** What a toolbar button does to the text: wraps or unwraps the selection, or marks the lines it touches (highlighted words get their own line). */
 export const applyFormat = (value: string, selection: Selection, action: FormatAction): FormatResult => {
   const safe: Selection = { start: Math.max(0, Math.min(selection.start, selection.end)), end: Math.min(value.length, Math.max(selection.start, selection.end)) };
   if (action === 'bold') return wrap(value, safe, '**', 'bold text');
   if (action === 'italic') return wrap(value, safe, '*', 'italic text');
-  if (action === 'link') {
-    const chosen = value.slice(safe.start, safe.end) || 'link text';
-    const insert = `[${chosen}](https://)`;
-    const urlStart = safe.start + chosen.length + 3;
-    return { value: value.slice(0, safe.start) + insert + value.slice(safe.end), selection: { start: urlStart, end: urlStart + 'https://'.length } };
-  }
+  if (action === 'link') return toggleLink(value, safe);
   const alone = ownLine(value, safe);
   return lineFormat(alone.value, alone.selection, action);
 };

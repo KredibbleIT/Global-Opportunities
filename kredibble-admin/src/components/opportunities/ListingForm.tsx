@@ -50,7 +50,7 @@ import { useToast } from "@/components/ui/Toast";
 import { VettingCheckpoint } from "./VettingCheckpoint";
 import { BENEFITS_HEADING, ELIGIBILITY_HEADING, foldDetailsIntoDescription, hasSeparateDetails } from "@/lib/listing-description";
 import { websiteSaveProblem } from "@/lib/website-sync";
-import { tidyMarks } from "@/lib/rich-text";
+import { hasUnfinishedLink, tidyMarks } from "@/lib/rich-text";
 
 const LIST_HREF = "/opportunities";
 const NONE = "none";
@@ -195,6 +195,7 @@ export function validateListing(form: FormState, publishing: boolean, today = to
   const errors: Errors = {};
   if (!form.title.trim()) errors.title = "Enter a title.";
   if (!form.description.trim()) errors.description = "Enter a description.";
+  else if (hasUnfinishedLink(form.description)) errors.description = "A link has no web address. Paste the address over \"https://\", or press the Link button on it to remove it.";
   if (!form.organisation.trim()) errors.organisation = "Enter the offering organisation.";
   if (!form.type) errors.type = "Choose the opportunity type.";
   if (!form.country) errors.country = "Choose a country.";

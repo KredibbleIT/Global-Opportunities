@@ -10,7 +10,7 @@ import { askForCompanyDetails, lacksCompanyDetails } from '../../lib/apply-promp
 import { stepRoute } from '../../lib/profile-prompts';
 import { authStore } from '../../constants/authStore';
 import { createOpportunity, updateOpportunity } from '../../lib/api';
-import { tidyMarks } from '../../lib/rich-text';
+import { hasUnfinishedLink, tidyMarks } from '../../lib/rich-text';
 import { useToast } from '../../components/ui/ToastProvider';
 import { DateTimePickerModal } from '../../components/ui/DateTimePickerModal';
 import { CREATE_TYPE, OPPORTUNITY_CATEGORIES, categoryOfApiType } from '../../constants/opportunityCategories';
@@ -335,6 +335,11 @@ export default function CreateOpportunityScreen() {
   const handlePostOpportunity = async () => {
     if (!title.trim() || !location.trim() || !description.trim()) {
       showToast('Please fill out all core fields.', 'info');
+      return;
+    }
+
+    if ([description, eligibility, benefits].some(hasUnfinishedLink)) {
+      showToast('A link has no web address. Paste the address over "https://", or remove the link.', 'info');
       return;
     }
 
