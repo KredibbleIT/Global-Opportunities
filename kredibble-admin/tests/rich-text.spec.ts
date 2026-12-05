@@ -9,7 +9,7 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MOCK_RUN, defaultBaseUrl } from './mode';
-import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText, tidyMarks } from '../src/lib/rich-text';
+import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText, tidyMarks, hasUnfinishedLink } from '../src/lib/rich-text';
 import { foldDetailsIntoDescription, hasSeparateDetails } from '../src/lib/listing-description';
 
 const BASE_URL = defaultBaseUrl();
@@ -82,6 +82,15 @@ test.describe('Rich text (no browser)', () => {
     expect(applyFormat(text, chosen, 'bullets').value).toBe('We need volunteers.\n- Requirements\nGood skills.');
     expect(applyFormat('Our **main goals** today', { start: 11, end: 16 }, 'heading').value).toBe('Our\n## **main goals**\ntoday');
     expect(applyFormat('## Who can apply', { start: 7, end: 10 }, 'heading').value).toBe('Who can apply');
+  });
+
+  test('web addresses become working links, a broken one is repaired, and words with no address are noticed', () => {
+    const apply = 'https://creion.app/events/m-impact-hub-rhlt9';
+    expect(tidyMarks(`Register: ${apply}.`)).toBe(`Register: [${apply}](${apply}).`);
+    expect(tidyMarks(`[[${apply}\n](https://)`)).toBe(`[${apply}](${apply})`);
+    expect(tidyMarks('[Apply](example.org/a)')).toBe('[Apply](https://example.org/a)');
+    expect(hasUnfinishedLink('[Apply here](https://)')).toBe(true);
+    expect(applyFormat(apply, { start: 0, end: apply.length }, 'link').value).toBe(`[${apply}](${apply})`);
   });
 
   test('bold never leaves marks showing: spaces stay outside, lines are marked one by one, and old text with a space inside reads as bold', () => {
