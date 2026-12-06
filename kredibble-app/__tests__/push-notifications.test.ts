@@ -8,6 +8,7 @@ import {
   updatePushPreference,
 } from '../src/lib/api';
 import {
+  createNotificationOpener,
   registerForPushNotificationsAsync,
   setPushRegistrationErrorReporter,
   subscribeToIncomingNotifications,
@@ -154,6 +155,20 @@ describe('registering the push token', () => {
     expect(await SecureStore.getItemAsync('kredibble_app_push_token')).toBeNull();
   });
 
+  test('a token the server refuses is reported too', async () => {
+    await SecureStore.setItemAsync('kredibble_app_token', 'session-token');
+    fetchMock.mockResolvedValue(jsonResponse({ message: 'Invalid push token' }, 400));
+    const report = jest.fn();
+    setPushRegistrationErrorReporter(report);
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await registerForPushNotificationsAsync('android');
+      expect(report).toHaveBeenCalledTimes(1);
+    } finally {
+      setPushRegistrationErrorReporter(null);
+    }
+  });
+
   // GOD-T77: an Android build without Firebase config fails here on every phone. It used to be a console warning nobody saw.
   test('a phone that cannot get a push token is reported, registers nothing and the app carries on', async () => {
     const firebaseMissing = new Error('Default FirebaseApp is not initialized in this process com.kredibble_it.god.');
@@ -173,6 +188,28 @@ describe('registering the push token', () => {
 });
 
 describe('tapping a push', () => {
+  // The launch screen replaces the screen on top once the logo has played, so a list opened before that was lost.
+  test('a tap during launch waits for the launch screen, then opens once', () => {
+    const open = jest.fn();
+    const opener = createNotificationOpener();
+    opener.tapped(open);
+    expect(open).not.toHaveBeenCalled();
+
+    opener.launchFinished(true);
+    expect(open).toHaveBeenCalledTimes(1);
+
+    opener.tapped(open);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  test('a tap during a launch that ends signed out opens nothing', () => {
+    const open = jest.fn();
+    const opener = createNotificationOpener();
+    opener.tapped(open);
+    opener.launchFinished(false);
+    expect(open).not.toHaveBeenCalled();
+  });
+
   test('opens the notification once, including the tap that launched the app', async () => {
     (Notifications.getLastNotificationResponseAsync as jest.Mock).mockResolvedValue(tapResponse('cold-start'));
     const onOpen = jest.fn();

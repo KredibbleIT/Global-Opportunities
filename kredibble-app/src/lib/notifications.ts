@@ -79,8 +79,9 @@ export async function registerForPushNotificationsAsync(
     const authToken = await getMobileToken();
     if (authToken && pushToken) {
       await registerPushToken(pushToken, toPushPlatform(targetPlatform)).catch(err => {
-        // Backend push endpoint is non-blocking
+        // Never blocks the app, but is reported: without the token on the server this phone gets no pushes.
         console.warn('Backend push token registration failed:', err);
+        reportRegistrationError?.(err);
       });
     }
 
@@ -119,6 +120,30 @@ export function subscribeToNotificationTaps(
 
   return () => subscription.remove();
 }
+
+/**
+ * Holds a push tap until the launch screen is done. A tap that opened the app from closed arrives while the logo is still
+ * playing, and the launch screen then replaces the screen on top, so a list opened at once was swapped for Home.
+ * `launchFinished(false)` (signed out, or first launch) drops the held tap.
+ */
+export function createNotificationOpener() {
+  let launched = false;
+  let held: (() => void) | null = null;
+  return {
+    tapped(open: () => void): void {
+      if (launched) open();
+      else held = open;
+    },
+    launchFinished(signedIn: boolean): void {
+      launched = true;
+      if (signedIn) held?.();
+      held = null;
+    },
+  };
+}
+
+/** The app's one opener: the root layout reports taps, the launch screen reports that it is done. */
+export const notificationOpener = createNotificationOpener();
 
 /**
  * Calls `onReceive` when a push arrives while the app is open, so the in-app list can

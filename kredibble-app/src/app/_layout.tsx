@@ -20,6 +20,7 @@ import { initMobileErrorTracking, Sentry } from '../lib/sentry';
 import { setEmailVerificationHandler, setSessionSavedHandler } from '../lib/api';
 import { OfflineBanner } from '../lib/network';
 import {
+  notificationOpener,
   registerForPushNotificationsAsync,
   setPushRegistrationErrorReporter,
   subscribeToIncomingNotifications,
@@ -68,9 +69,10 @@ function RootLayout() {
     setSessionSavedHandler(() => registerForPushNotificationsAsync());
     // GOD-T77: a phone that cannot set up push is reported, so a broken build can't hide behind a console warning again.
     setPushRegistrationErrorReporter((error) => Sentry.captureException(error, { tags: { area: 'push_registration' } }));
-    // Tapping a push opens the list; a push that arrives while the app is open refreshes it.
+    // Tapping a push opens the list (after the launch screen, if the tap opened the app); a push that arrives while the app
+    // is open refreshes it.
     const stopTaps = subscribeToNotificationTaps(() => {
-      router.push('/notifications' as any);
+      notificationOpener.tapped(() => router.push('/notifications' as any));
     });
     const stopIncoming = subscribeToIncomingNotifications(() => {
       syncNotifications();
