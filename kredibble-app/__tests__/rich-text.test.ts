@@ -1,4 +1,4 @@
-import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText, tidyMarks } from '../src/lib/rich-text';
+import { applyFormat, hasRichMarks, parseInline, parseRichText, previewText, safeHref, stripRichText, tidyMarks, hasUnfinishedLink } from '../src/lib/rich-text';
 
 // Formatted listing descriptions: a safe subset of Markdown. ALL DATA IS FAKE.
 
@@ -162,6 +162,42 @@ describe('toolbar', () => {
 
   it('keeps the rest of the text and blank lines when formatting a selection', () => {
     expect(applyFormat('a\n\nb', { start: 0, end: 4 }, 'bullets').value).toBe('- a\n\n- b');
+  });
+});
+
+describe('links', () => {
+  const apply = 'https://creion.app/events/m-impact-hub-rhlt9';
+  const chat = 'https://chat.whatsapp.com/Je83Bsv5?s=cl&p=i&iam=2';
+
+  it('makes a pasted web address a link, leaving the punctuation round it outside', () => {
+    expect(tidyMarks(`Register: ${apply}.`)).toBe(`Register: [${apply}](${apply}).`);
+    expect(tidyMarks('(see www.example.org)')).toBe('(see [www.example.org](https://www.example.org))');
+    expect(tidyMarks(tidyMarks(chat))).toBe(`[${chat}](${chat})`);
+    expect(parseInline(tidyMarks(apply))).toEqual([{ kind: 'link', href: apply, children: [{ kind: 'text', text: apply }] }]);
+  });
+
+  it('repairs an address the Link button took as the words, with the address left empty', () => {
+    expect(tidyMarks(`[[${apply}\n](https://)`)).toBe(`[${apply}](${apply})`);
+    expect(tidyMarks(`[[${chat}](https://)](https://)\nPlease note`)).toBe(`[${chat}](${chat})\nPlease note`);
+  });
+
+  it('puts right an address typed into a link, and leaves other links alone', () => {
+    expect(tidyMarks('[Apply](example.org/a)')).toBe('[Apply](https://example.org/a)');
+    expect(tidyMarks(`[Apply](https://${apply})`)).toBe(`[Apply](${apply})`);
+    expect(tidyMarks('[Mail us](mailto:a@example.org) a@www.example.org')).toBe('[Mail us](mailto:a@example.org) a@www.example.org');
+    expect(parseInline('[click](javascript:alert(1))')).toEqual([{ kind: 'text', text: '[click](javascript:alert(1))' }]);
+  });
+
+  it('notices words made a link with no address, and shows just the words', () => {
+    expect(hasUnfinishedLink('[Apply here](https://)')).toBe(true);
+    expect(hasUnfinishedLink(`[${apply}](https://)`)).toBe(false);
+    expect(stripRichText('[Apply here](https://)')).toBe('Apply here');
+  });
+
+  it('links a highlighted address to itself, and takes a link off when pressed again', () => {
+    const linked = applyFormat(`${apply}\nnext`, { start: 0, end: apply.length + 1 }, 'link');
+    expect(linked.value).toBe(`[${apply}](${apply})\nnext`);
+    expect(applyFormat(linked.value, linked.selection, 'link').value).toBe(`${apply}\nnext`);
   });
 });
 

@@ -200,7 +200,7 @@ export function CuratedListingDetail({ id }: { id: string }) {
                 { label: "Country", value: listing.country },
                 { label: "Format", value: FORMAT_LABEL[listing.format] },
                 { label: "Location", value: listing.location },
-                { label: "Deadline", value: formatDate(listing.closesAt) },
+                { label: "Deadline", value: listing.closesAt ? formatDate(listing.closesAt) : "No deadline" },
                 { label: "Cost or fee", value: listing.costLabel },
                 { label: "Event date", value: listing.eventAt ? formatDateTime(listing.eventAt) : undefined },
                 { label: "Duration", value: listing.durationLabel },

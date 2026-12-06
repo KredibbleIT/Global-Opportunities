@@ -37,7 +37,7 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "
 // A mark that is in the text but takes no room: zero size, so it cannot be seen or take any width.
 const mark = (text: string) => `<span style="font-size:0">${escapeHtml(text)}</span>`;
 // Bold may end in a space here, so the words stay bold while the next one is being typed (lib/rich-text.ts tidyMarks moves it out).
-const INLINE = /(\*\*[^\s*][^*\n]*\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*|\[[^\]\n]+\]\([^)\n]+\))/g;
+const INLINE = /(\*\*[^\s*][^*\n]*\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*|\[[^\]\n]+\]\([^)\n]+\)|https?:\/\/[^\s[\]<>"]+)/g;
 
 function inlineHtml(text: string): string {
   let out = "";
@@ -48,9 +48,16 @@ function inlineHtml(text: string): string {
     out += escapeHtml(text.slice(last, at));
     if (piece.startsWith("**")) out += `${mark("**")}<strong>${escapeHtml(piece.slice(2, -2))}</strong>${mark("**")}`;
     else if (piece.startsWith("*")) out += `${mark("*")}<em>${escapeHtml(piece.slice(1, -1))}</em>${mark("*")}`;
-    else {
+    else if (piece.startsWith("[")) {
       const close = piece.indexOf("](");
-      out += `${mark("[")}<span class="text-purple-700 underline">${escapeHtml(piece.slice(1, close))}</span><span class="text-muted text-xs">${escapeHtml(piece.slice(close))}</span>`;
+      const words = piece.slice(1, close);
+      const address = piece.slice(close + 2, -1);
+      // A link whose words are its address shows the address once.
+      const rest = address === words || address === `https://${words}` ? mark(piece.slice(close)) : `<span class="text-muted text-xs">${escapeHtml(piece.slice(close))}</span>`;
+      out += `${mark("[")}<span class="text-purple-700 underline">${escapeHtml(words)}</span>${rest}`;
+    } else {
+      // A pasted address: it is saved as a link, so it looks like one.
+      out += `<span class="text-purple-700 underline">${escapeHtml(piece)}</span>`;
     }
     last = at + piece.length;
   }
