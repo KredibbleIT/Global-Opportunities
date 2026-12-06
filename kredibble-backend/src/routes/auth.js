@@ -8,7 +8,7 @@ import { Router } from 'express';
 import { requireAuth, requireAdminOrStaffAuth, signToken, signAdminToken, setAdminCookie, clearAdminCookie, setAdminRefreshCookie, clearAdminRefreshCookie, generateRefreshToken, hashRefreshToken, isStaffAccount, STAFF_APP_SIGN_IN_MESSAGE } from '../middleware/auth.js';
 import { resolveStaffRoles } from '../middleware/portal-auth.js';
 import { validate } from '../middleware/validate.js';
-import { loginSchema, registerSchema, refreshSchema, forgotPasswordSchema,
+import { googleSignInSchema, loginSchema, registerSchema, refreshSchema, forgotPasswordSchema,
 resetPasswordSchema, changePasswordSchema, deleteAccountSchema } from '../schemas/auth.js';
 import { acceptInviteSchema } from '../schemas/accounts.js';
 import { ApiError, asyncHandler, itemResponse } from '../utils/http.js';
@@ -22,6 +22,7 @@ import { AccountInvite } from '../models/AdminPortal.js';
 import { ensureAppBeneficiary } from '../lib/app-beneficiaries.js';
 import { SavedItem } from '../models/User.js';
 import { checkDateOfBirth } from '../lib/age.js';
+import { verifyGoogleIdToken } from '../lib/google-auth.js';
 import { profileCompletion } from '../lib/profile-completion.js';
 import { createVerificationCode, hashVerificationCode, sendVerificationEmail, sendPasswordResetEmail } from '../lib/email.js';
 import { env } from '../config/env.js';
@@ -46,7 +47,7 @@ if (!isTest) {
 const publicUser = (user) => {
   if (!user) return null;
   const userObj = user.toJSON ? user.toJSON() : user;
-  const { passwordHash, _id, __v, refreshTokenHash, tokenVersion, emailNormalized, ...safeUser } = userObj;
+  const { passwordHash, googleId, _id, __v, refreshTokenHash, tokenVersion, emailNormalized, ...safeUser } = userObj;
   return { id: _id, ...safeUser };
 };
 
@@ -108,6 +109,56 @@ const issueSession = async (user, req) => {
   return { token: signToken(user), refreshToken };
 };
 
+/**
+ * The seeker or hirer profile of a new account.
+ * @param {import('mongoose').Document} user the saved account
+ * @param {'seeker' | 'hirer'} role
+ * @param {Record<string, any>} details the optional sign-up fields
+ */
+const createRoleProfile = async (user, role, details) => {
+  let profile = null;
+  if (role === 'seeker') {
+    const seeker = new SeekerProfile({
+      userId: user._id,
+      profession: details.profession || 'Opportunity Seeker',
+      university: details.university,
+      country: details.country,
+      city: details.city,
+      phone: details.phone,
+      technicalSkills: Array.isArray(details.technicalSkills)
+        ? JSON.stringify(details.technicalSkills)
+        : '[]',
+    });
+    await seeker.save();
+    profile = seeker;
+    // GOD-T3: the seeker appears in the admin Database as an "App registration". A failure here must not undo a valid
+    // registration: it is logged, and migration 003 (run on every deploy, idempotent) creates the missing record.
+    try {
+      await ensureAppBeneficiary(user, seeker);
+    } catch (error) {
+      logger.error({ err: error, userId: String(user._id) }, 'Could not add the new seeker to the Database; migration 003 will add it');
+    }
+  } else if (role === 'hirer') {
+    const hirer = new HirerAccount({
+      userId: user._id,
+      companyName: details.companyName || user.name,
+      industry: details.industry || 'Not specified',
+      location: details.location || 'Not specified',
+      website: details.website,
+      companySize: details.companySize,
+      companyEmail: details.companyEmail || user.email,
+      recruiterName: user.name,
+      recruiterRole: details.recruiterRole,
+      recruiterEmail: user.email,
+      recruiterPhone: details.recruiterPhone,
+      recruiterLinkedin: details.recruiterLinkedin,
+    });
+    await hirer.save();
+    profile = hirer;
+  }
+  return profile;
+};
+
 authRouter.post(
   '/register',
   registrationLimiter,
@@ -148,46 +199,7 @@ authRouter.post(
 
     await user.save();
 
-    let profile = null;
-    if (role === 'seeker') {
-      const seeker = new SeekerProfile({
-        userId: user._id,
-        profession: req.body.profession || 'Opportunity Seeker',
-        university: req.body.university,
-        country: req.body.country,
-        city: req.body.city,
-        phone: req.body.phone,
-        technicalSkills: Array.isArray(req.body.technicalSkills)
-          ? JSON.stringify(req.body.technicalSkills)
-          : '[]',
-      });
-      await seeker.save();
-      profile = seeker;
-      // GOD-T3: the seeker appears in the admin Database as an "App registration". A failure here must not undo a valid
-      // registration: it is logged, and migration 003 (run on every deploy, idempotent) creates the missing record.
-      try {
-        await ensureAppBeneficiary(user, seeker);
-      } catch (error) {
-        logger.error({ err: error, userId: String(user._id) }, 'Could not add the new seeker to the Database; migration 003 will add it');
-      }
-    } else if (role === 'hirer') {
-      const hirer = new HirerAccount({
-        userId: user._id,
-        companyName: req.body.companyName || name,
-        industry: req.body.industry || 'Not specified',
-        location: req.body.location || 'Not specified',
-        website: req.body.website,
-        companySize: req.body.companySize,
-        companyEmail: req.body.companyEmail || email,
-        recruiterName: name,
-        recruiterRole: req.body.recruiterRole,
-        recruiterEmail: email,
-        recruiterPhone: req.body.recruiterPhone,
-        recruiterLinkedin: req.body.recruiterLinkedin,
-      });
-      await hirer.save();
-      profile = hirer;
-    }
+    const profile = await createRoleProfile(user, role, req.body);
 
     const refreshToken = generateRefreshToken();
     const tokenHash = hashRefreshTokenUtil(refreshToken);
@@ -211,6 +223,99 @@ authRouter.post(
     res.status(201).json({
       data: { user: sessionUser(user, profile), token: signToken(user), refreshToken },
     });
+  }),
+);
+
+// "Continue with Google": signs in the account for a verified Google token, or makes one. A first-time person gets
+// `needsDetails` back (Google does not say whether they are hiring or how old they are) and sends the same token again with
+// both. Creating an account counts against the sign-up limit; signing in does not.
+authRouter.post(
+  '/google',
+  validate(googleSignInSchema),
+  (req, res, next) => (req.body.role ? registrationLimiter(req, res, next) : next()),
+  asyncHandler(async (req, res) => {
+    const google = await verifyGoogleIdToken(req.body.idToken);
+    const refuse = async (status, message, reason, userId) => {
+      await auditReq(req, {
+        action: AUDIT_ACTIONS.LOGIN_FAILURE,
+        resourceType: AUDIT_RESOURCE_TYPES.USER,
+        resourceId: userId,
+        outcome: 'failure',
+        metadata: { reason, provider: 'google' },
+      });
+      throw new ApiError(status, message);
+    };
+
+    let user = await User.findOne({ googleId: google.googleId }).select('+googleId +refreshTokenHash');
+    if (!user) user = await User.findOne({ emailNormalized: google.email }).select('+googleId +refreshTokenHash');
+
+    if (user) {
+      // Staff sign in to the dashboard with their password (SEC-161), never to the app.
+      if (user.role === 'admin' || (await StaffMember.exists({ userId: user._id }))) {
+        await refuse(403, STAFF_APP_SIGN_IN_MESSAGE, 'staff_account_app_sign_in', user._id);
+      }
+      if (!PUBLIC_ROLES.includes(user.role)) await refuse(401, 'Google sign-in failed. Please try again.', 'user_not_found', user._id);
+      if (await isSuspendedAppAccount(user)) await refuse(403, SUSPENDED_MESSAGE, 'account_suspended', user._id);
+
+      if (user.googleId !== google.googleId) {
+        // First Google sign-in to an account made with a password.
+        if (user.googleId || !google.authoritative) {
+          await refuse(409, 'An account with this email already exists. Sign in with your email and password.', 'google_not_linked', user._id);
+        }
+        // Sign-up does not prove an email address belongs to whoever typed it. If it was never verified, someone else may
+        // have made this account to wait for its owner, so their password and sessions end here.
+        if (!user.emailVerified) {
+          user.passwordHash = undefined;
+          await revokeAllSessions(user);
+        }
+        user.googleId = google.googleId;
+        user.emailVerified = true;
+      }
+    } else {
+      const { role, dateOfBirth } = req.body;
+      if (!role || !dateOfBirth) {
+        return itemResponse(res, {
+          needsDetails: true,
+          profile: { email: google.email, firstName: google.firstName, lastName: google.lastName },
+        });
+      }
+      const checked = checkDateOfBirth(dateOfBirth);
+      if (!checked.ok) throw new ApiError(400, checked.message);
+
+      const name = [google.firstName, google.lastName].filter(Boolean).join(' ') || google.email.split('@')[0];
+      user = await User.create({
+        name,
+        firstName: google.firstName || name,
+        lastName: google.lastName || undefined,
+        dateOfBirth: checked.date,
+        email: google.email,
+        emailNormalized: google.email,
+        emailVerified: true,
+        role,
+        googleId: google.googleId,
+      });
+      await createRoleProfile(user, role, {});
+      await auditReq(req, {
+        action: AUDIT_ACTIONS.REGISTER,
+        resourceType: AUDIT_RESOURCE_TYPES.USER,
+        resourceId: user._id,
+        outcome: 'success',
+        metadata: { role, provider: 'google' },
+      });
+    }
+
+    const { token, refreshToken } = await issueSession(user, req);
+    const profile = user.role === 'hirer'
+      ? await HirerAccount.findOne({ userId: user._id })
+      : await SeekerProfile.findOne({ userId: user._id });
+    await auditReq(req, {
+      action: AUDIT_ACTIONS.LOGIN_SUCCESS,
+      resourceType: AUDIT_RESOURCE_TYPES.USER,
+      resourceId: user._id,
+      outcome: 'success',
+      metadata: { role: user.role, provider: 'google' },
+    });
+    return itemResponse(res, { user: sessionUser(user, profile), token, refreshToken });
   }),
 );
 
@@ -909,6 +1014,7 @@ authRouter.post(
   }),
 );
 
+const NO_PASSWORD_MESSAGE = 'Your account has no password yet. Sign out, tap "Forgot password?" to set one, then try again.';
 const PASSWORD_RESET_TTL_MINUTES = 10;
 const PASSWORD_RESET_MAX_ATTEMPTS = 5;
 
@@ -1121,7 +1227,8 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const { currentPassword, newPassword } = req.body;
     const user = await User.findById(req.auth.sub);
-    if (!user?.passwordHash) throw new ApiError(404, 'User not found');
+    if (!user) throw new ApiError(404, 'User not found');
+    if (!user.passwordHash) throw new ApiError(400, NO_PASSWORD_MESSAGE);
 
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
       await auditReq(req, {
@@ -1255,7 +1362,8 @@ authRouter.delete(
 
     const userId = req.auth.sub;
     const user = await User.findById(userId).select('+passwordHash');
-    if (!user?.passwordHash) throw new ApiError(404, 'User not found');
+    if (!user) throw new ApiError(404, 'User not found');
+    if (!user.passwordHash) throw new ApiError(400, NO_PASSWORD_MESSAGE);
 
     // Admin accounts are removed by another admin, not erased from the app.
     if (user.role === 'admin' || req.auth.role === 'admin') {

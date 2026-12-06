@@ -107,7 +107,7 @@ export type AuthUser = {
   notificationPreferences?: { push?: boolean; alerts?: Record<string, boolean> };
 };
 
-type AuthResponse = {
+export type AuthResponse = {
   user: AuthUser;
   token: string;
   refreshToken?: string;
@@ -305,7 +305,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   let payload = await response.json().catch(() => null);
 
   // SEC-080: Handle expired token by refreshing on any 401 for authenticated non-auth requests
-  const isAuthRoute = path.includes('/auth/login') || path.includes('/auth/refresh') || path.includes('/auth/logout');
+  const isAuthRoute = path.includes('/auth/login') || path.includes('/auth/google') || path.includes('/auth/refresh') || path.includes('/auth/logout');
   if (response.status === 401 && token && !isAuthRoute) {
     const refreshToken = await getMobileRefreshToken();
     
@@ -492,6 +492,25 @@ export const loginMobile = async (email: string, password: string, remember = fa
   await saveMobileSession(session);
   await setRememberSession(remember);
   return session;
+};
+
+/** The API's answer to a first-time Google sign-in: the account is made once the role and date of birth are sent too. */
+export interface GoogleNeedsDetails {
+  needsDetails: true;
+  profile: { email: string; firstName: string; lastName: string };
+}
+
+/** "Continue with Google": signs in, or creates the account. A Google sign-in stays signed in, like sign-up (SEC-160). */
+export const googleSignInMobile = async (values: { idToken: string; role?: 'seeker' | 'hirer'; dateOfBirth?: string }) => {
+  const result = await request<AuthResponse | GoogleNeedsDetails>('/auth/google', {
+    method: 'POST',
+    body: JSON.stringify(values),
+  });
+  if (!('needsDetails' in result)) {
+    await saveMobileSession(result);
+    await setRememberSession(true);
+  }
+  return result;
 };
 
 export const signupMobile = async (values: {
