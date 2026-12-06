@@ -11,7 +11,7 @@ describe('API Endpoints', () => {
   it('GET / should return running message', async () => {
     const response = await request(app).get('/');
     expect(response.statusCode).toBe(200);
-    expect(response.body.message).toBe('Kredibble API is running');
+    expect(response.body.message).toBe('Global Opportunity Desk API is running');
   });
   
   it('GET /api/nonexistent should return 404', async () => {

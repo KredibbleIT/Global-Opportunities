@@ -2260,7 +2260,7 @@ adminApiRouter.post('/channels', requireAdminScreen('channels'), validate(create
     visibility: req.body.visibility,
     segments: req.body.segments === undefined ? [GENERAL_SEGMENT] : normalizeSegments(req.body.segments),
     requiresApproval: req.body.visibility === 'private',
-    owner: 'Kredibble',
+    owner: 'Global Opportunity Desk',
     createdBy: req.auth.sub,
   });
   await CommunityMembership.create({ channelId: channel._id, userId: req.auth.sub, role: 'admin', status: 'active', reviewedBy: req.auth.sub, reviewedAt: new Date() });
@@ -5216,7 +5216,7 @@ adminApiRouter.post('/community/channels', requireAdminOrStaffAuth, requireScree
     visibility: req.body.visibility,
     segments: req.body.segments === undefined ? [GENERAL_SEGMENT] : normalizeSegments(req.body.segments),
     requiresApproval: req.body.visibility === 'private',
-    owner: 'Kredibble',
+    owner: 'Global Opportunity Desk',
     createdBy: req.auth.sub,
   });
   await CommunityMembership.create({ channelId: channel._id, userId: req.auth.sub, role: 'admin', status: 'active', reviewedBy: req.auth.sub, reviewedAt: new Date() });
