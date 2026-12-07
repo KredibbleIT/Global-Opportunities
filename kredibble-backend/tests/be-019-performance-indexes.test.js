@@ -186,7 +186,7 @@ describe('BE-019: Performance, Indexes, Pagination, and OpenAPI Specification', 
 
       const content = JSON.parse(fs.readFileSync(swaggerPath, 'utf8'));
       expect(content.openapi).toBe('3.0.0');
-      expect(content.info.title).toBe('Kredibble API');
+      expect(content.info.title).toBe('Global Opportunity Desk API');
       expect(content.components.schemas).toBeDefined();
       expect(content.paths).toBeDefined();
 

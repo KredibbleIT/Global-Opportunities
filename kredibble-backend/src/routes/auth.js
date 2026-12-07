@@ -1344,7 +1344,7 @@ authRouter.get(
     });
 
     res.set('Content-Type', 'application/json');
-    res.set('Content-Disposition', `attachment; filename="kredibble-export-${userId}-${Date.now()}.json"`);
+    res.set('Content-Disposition', `attachment; filename="global-opportunity-desk-export-${userId}-${Date.now()}.json"`);
     res.send(JSON.stringify(exportData, null, 2));
   }),
 );

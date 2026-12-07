@@ -769,7 +769,7 @@ const mountAdminDataRoutes = (router) => {
   // Staff are existing Kredibble accounts; there is no email-invite flow (2026-10-04 decision).
   router.post('/admin/staff/invite', requireAdminScreen('team', { writes: 'super_admin' }), validate(staffInviteSchema), asyncHandler(async (req, res) => {
     const user = await User.findOne({ emailNormalized: req.body.email.trim().toLowerCase(), role: { $ne: 'deleted' } });
-    if (!user) throw new ApiError(404, 'No Kredibble account uses that email. Ask them to sign up first.');
+    if (!user) throw new ApiError(404, 'No Global Opportunity Desk account uses that email. Ask them to sign up first.');
     if (await StaffMember.exists({ userId: user._id })) {
       throw new ApiError(409, 'That account is already on the staff list');
     }

@@ -87,9 +87,9 @@ function sanitizeSchema(obj) {
 const swaggerSpec = {
   openapi: '3.0.0',
   info: {
-    title: 'Kredibble API',
+    title: 'Global Opportunity Desk API',
     version: '1.0.0',
-    description: 'Auto-generated API documentation for Kredibble backend',
+    description: 'Auto-generated API documentation for the Global Opportunity Desk backend',
   },
   servers: [{ url: 'http://localhost:4000/api' }],
   components: {

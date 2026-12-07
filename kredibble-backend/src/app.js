@@ -88,7 +88,7 @@ app.use(auditContext);
 
 // 3. Routes
 app.get('/', (req, res) => {
-  res.json({ message: 'Kredibble API is running' });
+  res.json({ message: 'Global Opportunity Desk API is running' });
 });
 
 // SEC-014: Swagger only in non-production unless explicitly enabled
