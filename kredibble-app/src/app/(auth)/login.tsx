@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { Colors, Radius, Size } from '../../constants/design';
-import { GoogleLogo } from '../../components/ui/GoogleLogo';
+import { GoogleSignInButton } from '../../components/ui/GoogleSignInButton';
 import {
   View,
   Text,
@@ -398,14 +398,7 @@ export default function LoginScreen() {
           </View>
 
           {/* Google Login */}
-          <TouchableOpacity style={{ height: Size.controlHeight, backgroundColor: Colors.primary10, borderRadius: Radius.control, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 12 }}>
-            <View style={{ marginRight: 12 }}>
-              <GoogleLogo size={20} />
-            </View>
-            <Text style={{ fontSize: 14, color: Colors.primary, fontWeight: 'bold' }} className="font-sans">
-              Login with google
-            </Text>
-          </TouchableOpacity>
+          <GoogleSignInButton label="Login with Google" initialRole={role} />
 
           {/* Apple Login */}
           <TouchableOpacity style={{ height: Size.controlHeight, backgroundColor: Colors.primary10, borderRadius: Radius.control, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 14 }}>

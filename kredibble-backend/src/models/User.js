@@ -33,6 +33,9 @@ const userSchema = new mongoose.Schema({
   // community). Moves are audited via user.segment.change.
   segment: { type: String, enum: ['general', 'ambassador'], default: 'general', index: true },
   passwordHash: { type: String },
+  // Google sign-in: Google's permanent id for the person. An account made with Google has no passwordHash until the person
+  // sets one with "Forgot password".
+  googleId: { type: String, select: false, unique: true, sparse: true },
   avatarUrl: { type: String },
   // SEC-009: token version for refresh rotation & forced logout
   tokenVersion: { type: Number, default: 0 },
