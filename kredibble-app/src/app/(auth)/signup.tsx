@@ -28,6 +28,7 @@ import {
   type SignupErrors,
 } from '../../lib/signup-validation';
 import { DateOfBirthField } from '../../components/ui/DateOfBirthField';
+import { GoogleSignInButton } from '../../components/ui/GoogleSignInButton';
 
 // The full "Global Opportunity Desk" logo (the same file as the admin sign-in page, 435x151), in its own 435:151 shape: 150 x 52.
 const LogoSVG = () => (
@@ -304,6 +305,9 @@ export default function SignupScreen() {
               <Text style={{ fontSize: 15, fontWeight: 'bold', color: hasErrors ? Colors.primary : '#FFFFFF' }} className="font-sans">Create account</Text>
             )}
           </TouchableOpacity>
+
+          <Text style={{ marginVertical: 14, fontSize: 13, color: Colors.textBody, fontWeight: 'bold', textAlign: 'center' }} className="font-sans">OR</Text>
+          <GoogleSignInButton label="Sign up with Google" initialRole={role} />
 
           <Text style={{ marginTop: 16, fontSize: 12, color: '#8A8D9F', lineHeight: 18, textAlign: 'center' }} className="font-sans">
             By creating an account you agree to our{' '}

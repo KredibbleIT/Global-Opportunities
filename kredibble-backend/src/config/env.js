@@ -120,6 +120,9 @@ const env = {
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'Global Opportunity Desk <verify@kredibble.com>',
   emailVerificationCodeTtlMinutes: Number(process.env.EMAIL_VERIFICATION_CODE_TTL_MINUTES || 10),
   outboundRequestTimeoutMs: Number(process.env.OUTBOUND_REQUEST_TIMEOUT_MS || 10000),
+  // Google sign-in: the "web" OAuth client ID of the Firebase project. The app asks Google for a token meant for this ID.
+  // A client ID is public (it ships inside the app), not a secret.
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '358582480807-bb898fghqnm0fogptkn4gb4f7gg4da6t.apps.googleusercontent.com',
   // SEC-138: phone push through the Expo push service. On by default outside
   // tests (Expo needs no key); PUSH_ENABLED=false turns it off. The access
   // token is only needed when "enhanced push security" is on in the Expo project.

@@ -138,7 +138,7 @@ export async function purgeUserData(user, { deleteMedia = deleteUserMedia } = {}
     { _id: userId },
     {
       $set: { name: DELETED_NAME, email: placeholder, emailNormalized: placeholder, emailVerified: false, role: 'deleted' },
-      $unset: { passwordHash: '', avatarUrl: '', firstName: '', lastName: '', dateOfBirth: '', gender: '', refreshTokenHash: '', lockUntil: '', lastFailedLogin: '' },
+      $unset: { passwordHash: '', googleId: '', avatarUrl: '', firstName: '', lastName: '', dateOfBirth: '', gender: '', refreshTokenHash: '', lockUntil: '', lastFailedLogin: '' },
     },
   );
 

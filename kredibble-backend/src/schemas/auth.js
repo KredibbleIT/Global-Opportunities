@@ -85,6 +85,15 @@ export const loginSchema = z.object({
   }),
 });
 
+// Google sign-in. `role` and `dateOfBirth` are only needed the first time, to make the account.
+export const googleSignInSchema = z.object({
+  body: z.object({
+    idToken: z.string().min(1, 'Google sign-in failed. Please try again.').max(4096),
+    role: z.enum(PUBLIC_ROLES, { message: `Role must be one of: ${PUBLIC_ROLES.join(', ')}` }).optional(),
+    dateOfBirth: z.string().optional(),
+  }).strict(),
+});
+
 export const refreshSchema = z.object({
   body: z.object({
     refreshToken: z.string().min(1, 'Refresh token is required'),
