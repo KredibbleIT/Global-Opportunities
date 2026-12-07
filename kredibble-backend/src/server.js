@@ -64,7 +64,7 @@ async function startServer() {
   initSocket(server);
 
   server.listen(env.port, () => {
-    logger.info({ port: env.port }, 'Kredibble API listening');
+    logger.info({ port: env.port }, 'Global Opportunity Desk API listening');
     if (!isStorageConfigured()) {
       // Production ran like this until 25 Nov 2026 without anyone knowing: say it where the server log is read.
       logger.error('UPLOAD_BASE_URL is not set: every file upload will answer "File storage is not configured". Add it to api.env (for example https://api.globalopportunitydesk.com/uploads).');
