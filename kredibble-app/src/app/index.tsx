@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import LogoIntro, { LOGO_INTRO_DURATION } from '../components/ui/LogoIntro';
 import { authStore } from '../constants/authStore';
-import { registerForPushNotificationsAsync } from '../lib/notifications';
+import { notificationOpener, registerForPushNotificationsAsync } from '../lib/notifications';
 import { restoreStartupSession } from '../lib/session-restore';
 
 // Let the finished logo rest for a moment before moving on.
@@ -45,7 +45,10 @@ export default function SplashScreen() {
         // Fallback to sign-in if storage fails
       }
       await minimumShown;
-      if (!cancelled) router.replace(target as any);
+      if (cancelled) return;
+      router.replace(target as any);
+      // A push tapped to open the app is shown now, on top of Home.
+      notificationOpener.launchFinished(target === '/(tabs)');
     };
 
     chooseStartScreen();
