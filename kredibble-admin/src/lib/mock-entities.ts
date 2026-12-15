@@ -511,6 +511,8 @@ export interface ShowcaseEntry {
   country?: string;
   /** Who gave the picture and bio, and when ("Sent by Ama on 3 Oct"). A record, not a legal form. */
   providedBy?: string;
+  /** Their own page or website, opened from the card on the app. */
+  websiteUrl?: string;
   /** Shown on the app (true) or hidden (false). Hiding is one click and removes it from the app at once. */
   visible: boolean;
   /** Position inside its category (1 = first). */

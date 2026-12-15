@@ -496,7 +496,7 @@ test.describe('Sidebar: the active group is always open', () => {
       [...document.querySelectorAll('aside nav button[aria-expanded="true"]')].map((el) => el.textContent?.trim()),
     );
 
-  // The reported repro: rail -> Dashboard flyout -> Partners & network flyout -> Partners -> expand.
+  // The reported repro: rail -> Dashboard flyout -> Ambassadors flyout -> Leaderboard -> expand.
   test('rail -> flyouts -> navigate -> expand opens the active group', async ({ page }) => {
     await page.context().addCookies([{ name: 'sidebar', value: 'collapsed', url: BASE_URL }]);
     await signedIn(page);
@@ -504,16 +504,16 @@ test.describe('Sidebar: the active group is always open', () => {
     const aside = page.locator('aside');
 
     await aside.getByRole('button', { name: 'Dashboard' }).click(); // Dashboard flyout open ...
-    await aside.getByRole('button', { name: 'Partners & network' }).click(); // ... then straight to another flyout
-    await page.getByRole('region', { name: 'Partners & network' }).getByRole('link', { name: 'Partners', exact: true }).click();
-    await expect(page).toHaveURL(`${BASE_URL}/partners`);
+    await aside.getByRole('button', { name: 'Ambassadors' }).click(); // ... then straight to another flyout
+    await page.getByRole('region', { name: 'Ambassadors' }).getByRole('link', { name: 'Leaderboard', exact: true }).click();
+    await expect(page).toHaveURL(`${BASE_URL}/leaderboard`);
 
     await page.getByRole('button', { name: 'Expand sidebar' }).click();
     await expect.poll(() => sidebarWidth(page)).toBe(248);
     // Only the active group is open: Dashboard was auto-opened (active) and was never opened by hand,
-    // so it closed when navigation moved to Partners & network.
-    expect(await expandedGroups(page)).toEqual(['Partners & network']);
-    await expect(aside.getByRole('link', { name: 'Partners', exact: true })).toHaveAttribute('aria-current', 'page');
+    // so it closed when navigation moved to Ambassadors.
+    expect(await expandedGroups(page)).toEqual(['Ambassadors']);
+    await expect(aside.getByRole('link', { name: 'Leaderboard', exact: true })).toHaveAttribute('aria-current', 'page');
   });
 
   test('the same repro with Ctrl+B and Esc between flyouts', async ({ page }) => {
@@ -525,12 +525,12 @@ test.describe('Sidebar: the active group is always open', () => {
     const aside = page.locator('aside');
     await aside.getByRole('button', { name: 'Dashboard' }).click();
     await page.keyboard.press('Escape');
-    await aside.getByRole('button', { name: 'Partners & network' }).click();
-    await page.getByRole('region', { name: 'Partners & network' }).getByRole('link', { name: 'Network', exact: true }).click();
+    await aside.getByRole('button', { name: 'Ambassadors' }).click();
+    await page.getByRole('region', { name: 'Ambassadors' }).getByRole('link', { name: 'Ambassadors', exact: true }).click();
     await expect(page).toHaveURL(`${BASE_URL}/network`);
     await page.keyboard.press('Control+b');
     await expect.poll(() => sidebarWidth(page)).toBe(248);
-    expect(await expandedGroups(page)).toEqual(['Partners & network']); // the active group is open after expanding
+    expect(await expandedGroups(page)).toEqual(['Ambassadors']); // the active group is open after expanding
   });
 
   test('groups opened by hand stay open, and the active group is added on each navigation', async ({ page }) => {
@@ -538,11 +538,11 @@ test.describe('Sidebar: the active group is always open', () => {
     await page.goto(`${BASE_URL}/`);
     const aside = page.locator('aside');
     await aside.getByRole('button', { name: 'People' }).click(); // opened by hand
-    await aside.getByRole('button', { name: 'Partners & network' }).click(); // opened by hand
-    await aside.getByRole('link', { name: 'Network', exact: true }).click(); // navigate: Partners & network is now active
+    await aside.getByRole('button', { name: 'Ambassadors' }).click(); // opened by hand
+    await aside.getByRole('link', { name: 'Ambassadors', exact: true }).click(); // navigate: Ambassadors is now active
     await expect(page).toHaveURL(`${BASE_URL}/network`);
-    // Hand-opened groups (People, Partners & network) stay open; Dashboard was only auto-opened, so it closed.
-    expect((await expandedGroups(page)).sort()).toEqual(['Partners & network', 'People']);
+    // Hand-opened groups (People, Ambassadors) stay open; Dashboard was only auto-opened, so it closed.
+    expect((await expandedGroups(page)).sort()).toEqual(['Ambassadors', 'People']);
   });
 
   test('Seekers -> Verification queue leaves only Trust & safety open', async ({ page }) => {
@@ -563,15 +563,15 @@ test.describe('Sidebar: the active group is always open', () => {
     await signedIn(page);
     await page.goto(`${BASE_URL}/seekers`);
     const aside = page.locator('aside');
-    const partnersGroup = aside.getByRole('button', { name: 'Partners & network' });
-    await partnersGroup.click(); // userOpened
-    await expect(partnersGroup).toHaveAttribute('aria-expanded', 'true');
-    await partnersGroup.click(); // closes and removes it from userOpened
-    await expect(partnersGroup).toHaveAttribute('aria-expanded', 'false');
+    const ambassadorsGroup = aside.getByRole('button', { name: 'Ambassadors' });
+    await ambassadorsGroup.click(); // userOpened
+    await expect(ambassadorsGroup).toHaveAttribute('aria-expanded', 'true');
+    await ambassadorsGroup.click(); // closes and removes it from userOpened
+    await expect(ambassadorsGroup).toHaveAttribute('aria-expanded', 'false');
     // Navigating elsewhere (Hirers is in the same group as Seekers) must not bring it back.
     await aside.getByRole('link', { name: 'Hirers' }).click();
     await expect(page).toHaveURL(`${BASE_URL}/hirers`);
-    await expect(partnersGroup).toHaveAttribute('aria-expanded', 'false');
+    await expect(ambassadorsGroup).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('collapsing the active group by hand keeps it collapsed until the next navigation', async ({ page }) => {
@@ -1771,7 +1771,7 @@ test.describe('Sidebar: only the active group stays open', () => {
     const expanded = async () =>
       (
         await Promise.all(
-          ['Dashboard', 'Partners & network', 'People', 'Trust & safety', 'Content', 'Comms & admin'].map(async (name) => ({
+          ['Dashboard', 'Ambassadors', 'People', 'Trust & safety', 'Content', 'Comms & admin'].map(async (name) => ({
             name,
             open: (await aside.getByRole('button', { name, exact: true }).getAttribute('aria-expanded')) === 'true',
           })),
@@ -2816,8 +2816,8 @@ const NAV_ORDER = [
   'Overview', 'Monthly report', 'Scorecard',
   // Events, Grants and Programs are not in the sidebar, so the Opportunities group is the queue and the insights.
   'Opportunities queue', 'Opportunity insights',
-  // GOD-T109: Ambassador applications is the Network section's Applications tab, not a sidebar entry of its own.
-  'Partners', 'Network', 'Leaderboard',
+  // GOD-T109: Ambassador applications is the Ambassadors page's Applications tab, not a sidebar entry of its own.
+  'Partners', 'Ambassadors', 'Leaderboard',
   'Seekers', 'Experts', 'Hirers', 'Channels', 'Database',
   'Verification queue', 'Reports queue',
   'Career resources', 'Reference data', 'Social', 'Testimonials', 'Showcase',
@@ -2832,13 +2832,13 @@ const EXPECTED_NAV: Record<string, string[]> = {
   desk_lead: NAV_ORDER,
   moderator: ['Overview', 'Scorecard', 'Seekers', 'Experts', 'Hirers', 'Channels', 'Verification queue', 'Reports queue', 'Opportunities queue', 'Settings'],
   support: ['Overview', 'Scorecard', 'Seekers', 'Experts', 'Hirers', 'Settings'],
-  partnerships_officer: ['Overview', 'Monthly report', 'Scorecard', 'Partners', 'Network', 'Leaderboard', 'Showcase', 'Settings'],
+  partnerships_officer: ['Overview', 'Monthly report', 'Scorecard', 'Partners', 'Ambassadors', 'Leaderboard', 'Showcase', 'Settings'],
   opportunities_officer: ['Overview', 'Scorecard', 'Opportunities queue', 'Career resources', 'Settings'],
-  training_officer: ['Overview', 'Scorecard', 'Network', 'Settings'],
-  database_officer: ['Overview', 'Scorecard', 'Network', 'Database', 'Settings'],
+  training_officer: ['Overview', 'Scorecard', 'Ambassadors', 'Settings'],
+  database_officer: ['Overview', 'Scorecard', 'Ambassadors', 'Database', 'Settings'],
   communications_officer: ['Overview', 'Monthly report', 'Scorecard', 'Career resources', 'Social', 'Testimonials', 'Showcase', 'Notifications', 'Settings'],
   social_media_manager: ['Overview', 'Scorecard', 'Social', 'Testimonials', 'Settings'],
-  country_lead: ['Overview', 'Scorecard', 'Partners', 'Network', 'Leaderboard', 'Database', 'Showcase', 'Settings'],
+  country_lead: ['Overview', 'Scorecard', 'Partners', 'Ambassadors', 'Leaderboard', 'Database', 'Showcase', 'Settings'],
   admin_support: ['Overview', 'Scorecard', 'Team', 'Settings'],
   'moderator,communications_officer': ['Overview', 'Monthly report', 'Scorecard', 'Seekers', 'Experts', 'Hirers', 'Channels', 'Verification queue', 'Reports queue', 'Career resources', 'Social', 'Testimonials', 'Showcase', 'Notifications', 'Settings', 'Opportunities queue'],
 };
@@ -4075,9 +4075,9 @@ test.describe('Roles fix pass: sidebar open state, direct rows, tagline, account
 
   const CASES: [string, string, string[]][] = [
     ['moderator', '/scorecard', ['nav-group-dashboard']],
-    ['partnerships_officer', '/partners', ['nav-group-partners-network']],
+    ['partnerships_officer', '/network', ['nav-group-ambassadors']],
     ['database_officer', '/scorecard', ['nav-group-dashboard']],
-    ['country_lead', '/partners', ['nav-group-partners-network']],
+    ['country_lead', '/leaderboard', ['nav-group-ambassadors']],
   ];
   for (const [role, route, expected] of CASES) {
     test(`${role} on ${route}: exactly one group is open`, async ({ page, context }) => {
@@ -4094,8 +4094,8 @@ test.describe('Roles fix pass: sidebar open state, direct rows, tagline, account
     await page.goto(`${BASE_URL}/scorecard`, { timeout: 30_000 });
     await page.getByTestId('sidebar-toggle').waitFor();
     await page.waitForTimeout(500);
-    await page.getByTestId('nav-group-partners-network').click(); // now Dashboard (active) and Partners & network are open
-    expect(await openGroups(page)).toEqual(['nav-group-dashboard', 'nav-group-partners-network']);
+    await page.getByTestId('nav-group-ambassadors').click(); // now Dashboard (active) and Ambassadors are open
+    expect(await openGroups(page)).toEqual(['nav-group-dashboard', 'nav-group-ambassadors']);
     await page.getByRole('button', { name: /Account menu/ }).click();
     const menu = page.getByRole('menu', { name: 'Account' });
     await menu.getByRole('menuitemcheckbox', { name: 'Super Admin', exact: true }).click();
@@ -4105,7 +4105,7 @@ test.describe('Roles fix pass: sidebar open state, direct rows, tagline, account
     expect(await openGroups(page)).toEqual(['nav-group-dashboard']);
   });
 
-  test('a group with one visible page is a direct row at the end: Partnerships Officer (Settings) and Database Officer (Network, Database, Settings)', async ({ page, context }) => {
+  test('a group with one visible page is a direct row at the end: Partnerships Officer (Settings) and Database Officer (Ambassadors, Database, Settings)', async ({ page, context }) => {
     await asRoles(context, 'partnerships_officer');
     await page.goto(`${BASE_URL}/`, { timeout: 30_000 });
     const nav = page.locator('aside nav');
@@ -4116,23 +4116,23 @@ test.describe('Roles fix pass: sidebar open state, direct rows, tagline, account
     await asRoles(context, 'database_officer');
     await page.goto(`${BASE_URL}/database`);
     await expect(page.getByTestId('page-title')).toBeVisible();
-    // GOD-T109: Network is the Database Officer's only page in Partners & network now (applications are its tab), so it is a direct row too.
+    // GOD-T109: Ambassadors is the Database Officer's only page in its group (applications are its tab), so it is a direct row too.
     expect(await nav.locator('[data-testid^="nav-group-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['nav-group-dashboard']);
     await expect(nav.getByTestId('nav-item-database')).toHaveAttribute('aria-current', 'page');
-    expect(await nav.locator('a[data-testid^="nav-item-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['nav-item-network', 'nav-item-database', 'nav-item-settings']);
+    expect(await nav.locator('a[data-testid^="nav-item-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['nav-item-ambassadors', 'nav-item-database', 'nav-item-settings']);
     expect(await openGroups(page)).toEqual([]); // the active page is a direct row, so no group opens
   });
 
-  test('GOD-T109: Network has Ambassadors and Applications tabs; the sidebar keeps Network highlighted on both', async ({ page, context }) => {
+  test('GOD-T109: Ambassadors has Ambassadors and Applications tabs; the sidebar keeps Ambassadors highlighted on both', async ({ page, context }) => {
     await asRoles(context, 'super_admin');
     await page.goto(`${BASE_URL}/network`, { timeout: 30_000 });
-    const tabs = page.getByRole('navigation', { name: 'Network' });
+    const tabs = page.getByRole('navigation', { name: 'Ambassadors' });
     await expect(tabs.getByRole('link', { name: 'Ambassadors' })).toHaveAttribute('aria-current', 'page');
     await tabs.getByRole('link', { name: /^Applications/ }).click();
     await expect(page).toHaveURL(/\/ambassador-applications$/);
-    await expect(page.getByRole('navigation', { name: 'Network' }).getByRole('link', { name: /^Applications/ })).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('aside nav').getByTestId('nav-item-network')).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('aside nav').getByTestId('nav-item-ambassadors')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Ambassadors' }).getByRole('link', { name: /^Applications/ })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('aside nav').getByTestId('nav-item-ambassadors')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('aside nav').getByTestId('nav-item-network')).toHaveCount(0);
   });
 
   test('the full logo sits directly on the expanded desktop sidebar (own shape, max 120px) and the collapse button is visible', async ({ page }) => {
@@ -7363,7 +7363,7 @@ test.describe('Network: form, detail and the amplification log', () => {
     expect(seed.ambassadors.some((a) => a.referralCode === code)).toBe(false); // unique among the existing ones
     await expect(page.getByTestId('trained-value')).toContainText('Yes');
     // the list now has 41
-    await page.locator('header.sticky').getByRole('link', { name: 'Network' }).click();
+    await page.locator('header.sticky').getByRole('link', { name: 'Ambassadors' }).click();
     await expect(page.getByTestId('network-size')).toContainText('41');
   });
 
@@ -7454,7 +7454,7 @@ test.describe('Network: form, detail and the amplification log', () => {
     await dialog.getByRole('button', { name: 'Log amplification' }).click();
     await expect(page.getByTestId('impact-shares').locator('.ministat-value')).toHaveText(String(before + 1));
     // client-side to the leaderboard, so the store survives
-    await page.getByTestId('nav-item-leaderboard').click(); // the active group (Partners & network) is already open
+    await page.getByTestId('nav-item-leaderboard').click(); // the active group (Ambassadors) is already open
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leaderboard');
     const row = page.getByTestId('table-row').filter({ hasText: target.name }).first();
     await expect(row.locator('td[data-label="Shares"]')).toHaveText(String(before + 1));
@@ -11115,7 +11115,7 @@ test.describe('Settings: Targets', () => {
     await setTarget(page, 'partners_onboarded', '8'); // 8 x 11 reached / 5 closed = 18 needed
     await save(page).click();
     await expect(page.getByTestId('toast')).toBeVisible();
-    await goViaSidebar(page, 'Partners & network', 'Partners');
+    await page.locator('aside').getByRole('link', { name: 'Partners', exact: true }).click();
     await expect(page.getByTestId('pipeline-headline')).toHaveText('18 deals needed');
     await expect(page.getByRole('region', { name: 'Pipeline health' }).getByRole('meter')).toHaveAttribute('aria-valuetext', '13 open deals, 18 needed, 0.7 times the target, thin');
     await expect(page.getByTestId('partner-summary-target')).toContainText('8');
@@ -11223,7 +11223,7 @@ test.describe('Settings: Pipeline stages', () => {
     await expect(page.getByText('1 change', { exact: true })).toBeVisible();
     await save(page).click();
     await expect(page.getByTestId('toast').filter({ hasText: '1 stage name saved' })).toBeVisible();
-    await goViaSidebar(page, 'Partners & network', 'Partners');
+    await page.locator('aside').getByRole('link', { name: 'Partners', exact: true }).click();
     await expect(page.getByTestId('kanban-column-outreach').locator('h3')).toHaveText('Pitched');
     await expect(page.getByTestId('kanban-column-outreach')).not.toContainText('Outreach');
     // the Move menu names it
@@ -11252,7 +11252,7 @@ test.describe('Settings: Pipeline stages', () => {
     await dialog.getByRole('button', { name: 'Reset to defaults' }).click();
     await expect(input(page, 'mou')).toHaveValue('MOU');
     await expect(page.getByTestId('toast').filter({ hasText: 'reset to their defaults' })).toBeVisible();
-    await goViaSidebar(page, 'Partners & network', 'Partners');
+    await page.locator('aside').getByRole('link', { name: 'Partners', exact: true }).click();
     await expect(page.getByTestId('kanban-column-mou').locator('h3')).toHaveText('MOU');
   });
 });

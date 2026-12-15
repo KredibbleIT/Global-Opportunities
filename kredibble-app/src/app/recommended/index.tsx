@@ -8,21 +8,32 @@ import { useRouter } from 'expo-router';
 import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
 import { getOpportunities } from '../../lib/api';
+import { viewedByLabel } from '../../lib/views';
+import { byMatch, useMatches } from '../../lib/matches';
 
 export default function RecommendedScreen() {
   const router = useRouter();
   const [recommendedJobs, setRecommendedJobs] = useState<Job[]>([]);
   const [recommendedInternships, setRecommendedInternships] = useState<Internship[]>([]);
   const [loading, setLoading] = useState(true);
+  const { status, scores } = useMatches();
+  const matched = status === 'ready' && Object.keys(scores).length > 0;
+  const banner = matched
+    ? 'Listings that match your CV are shown first.'
+    : status === 'ready'
+      ? 'Nothing matches your CV closely yet. Here are recent listings.'
+      : status === 'unreadable'
+        ? 'We could not read your CV. Upload a PDF with selectable text to see match scores.'
+        : 'Upload your CV to see how well each listing matches you. Tap here.';
 
   useEffect(() => {
     let isMounted = true;
     Promise.all([
-      getOpportunities({ type: 'job', limit: 5 }).catch(() => []),
-      getOpportunities({ type: 'internships', limit: 5 }).catch(() => [])
+      getOpportunities({ type: 'job' }).catch(() => []),
+      getOpportunities({ type: 'internships' }).catch(() => [])
     ]).then(([jobs, internships]) => {
       if (!isMounted) return;
-      const mappedJobs: Job[] = (Array.isArray(jobs) ? jobs : []).slice(0, 3).map(j => ({
+      const mappedJobs: Job[] = (Array.isArray(jobs) ? jobs : []).map(j => ({
         id: j.id,
         title: j.title,
         location: j.location || 'Remote',
@@ -30,10 +41,9 @@ export default function RecommendedScreen() {
         logoColor: j.logoColor || Colors.primary,
         initial: (j.company || 'J').charAt(0).toUpperCase(),
         description: j.description || '',
-        applied: `${j.applicantsCount || 0} applied`,
-        match: '95% Match',
+        viewed: viewedByLabel(j.viewersCount),
       }));
-      const mappedInternships: Internship[] = (Array.isArray(internships) ? internships : []).slice(0, 3).map(i => ({
+      const mappedInternships: Internship[] = (Array.isArray(internships) ? internships : []).map(i => ({
         id: i.id,
         title: i.title,
         location: i.location || 'Remote',
@@ -41,8 +51,7 @@ export default function RecommendedScreen() {
         logoColor: i.logoColor || '#34D399',
         initial: (i.company || 'I').charAt(0).toUpperCase(),
         description: i.description || '',
-        applied: `${i.applicantsCount || 0} applied`,
-        match: '92% Match',
+        viewed: viewedByLabel(i.viewersCount),
       }));
       setRecommendedJobs(mappedJobs);
       setRecommendedInternships(mappedInternships);
@@ -70,12 +79,18 @@ export default function RecommendedScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <View style={styles.infoBanner}>
+      <TouchableOpacity
+        style={styles.infoBanner}
+        activeOpacity={0.8}
+        disabled={status === 'ready'}
+        accessibilityRole={status === 'ready' ? undefined : 'button'}
+        onPress={() => router.push({ pathname: '/profile/complete-step', params: { step: 'cv' } } as any)}
+      >
         <Sparkles size={16} color="#16A34A" />
         <Text style={styles.infoText} className="font-sans">
-          These opportunities strongly match your profile and CV data.
+          {banner}
         </Text>
-      </View>
+      </TouchableOpacity>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
@@ -88,7 +103,7 @@ export default function RecommendedScreen() {
             {recommendedJobs.length > 0 && (
               <>
                 <Text style={styles.sectionTitle} className="font-sans">Jobs</Text>
-                {recommendedJobs.map((job) => (
+                {byMatch(recommendedJobs, scores).slice(0, 3).map((job) => (
                   <JobCard 
                     key={job.id} 
                     job={job} 
@@ -101,7 +116,7 @@ export default function RecommendedScreen() {
             {recommendedInternships.length > 0 && (
               <>
                 <Text style={[styles.sectionTitle, { marginTop: 16 }]} className="font-sans">Internships</Text>
-                {recommendedInternships.map((internship) => (
+                {byMatch(recommendedInternships, scores).slice(0, 3).map((internship) => (
                   <InternshipCard 
                     key={internship.id} 
                     item={internship} 

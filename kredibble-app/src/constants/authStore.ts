@@ -31,6 +31,8 @@ export interface Applicant {
 }
 
 export interface PostedOpportunity {
+  costLabel?: string;
+  format?: string;
   id: string;
   title: string;
   /** jobs, internships, events, grants, volunteer, scholarship, fellowship, training or mentorship (any spelling the API stores). */

@@ -933,8 +933,13 @@ export const formatEventDate = (value: unknown): string | undefined => {
  */
 const toEventShape = (item: any) => {
   const when = formatEventDate(item.eventDateTime || item.eventAt);
+  // The dashboard's "Cost or fee" is costLabel; the event screens read price and eventTicketType.
+  const price = item.price ?? (item.costLabel?.trim() || item.eventTicketType || undefined);
   return {
     ...item,
+    price,
+    eventTicketType: item.eventTicketType ?? (price === undefined ? undefined : /free/i.test(String(price)) ? 'Free' : 'Paid'),
+    duration: item.duration || item.durationLabel || undefined,
     eventStyle: item.eventStyle ?? EVENT_STYLE_BY_FORMAT[item.format] ?? undefined,
     organizer: item.organizer ?? item.offeringOrganization ?? item.company,
     eventDateTime: when,

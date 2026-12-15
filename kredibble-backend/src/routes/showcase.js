@@ -50,7 +50,7 @@ const CANNOT_MANAGE = 'Only Super Admin and Desk Lead can change the showcase ca
 const DUPLICATE_KEY = 11000;
 const HISTORY_LIMIT = 100;
 const SORT_BY_PLACE = { order: 1, createdAt: 1, _id: 1 };
-const EDITABLE_TEXT_FIELDS = ['name', 'title', 'bio', 'country', 'providedBy'];
+const EDITABLE_TEXT_FIELDS = ['name', 'title', 'bio', 'country', 'providedBy', 'websiteUrl'];
 const SHOWCASE_AUDIT_ACTIONS = Object.entries(AUDIT_ACTIONS)
   .filter(([name]) => name.startsWith('SHOWCASE_'))
   .map(([, action]) => action);
@@ -177,6 +177,7 @@ showcaseAdminRouter.post('/entries', validate(createShowcaseEntrySchema), asyncH
       country: body.country,
       providedBy: body.providedBy,
       photoUrl: body.photoUrl ?? null,
+      websiteUrl: body.websiteUrl,
       visible: body.visible,
       order: await nextPlace(ShowcaseEntry, { categoryId: category._id }),
       linkedAmbassadorId: body.linkedAmbassadorId ?? null,

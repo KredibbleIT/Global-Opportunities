@@ -5,13 +5,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Bookmark, Calendar, Coins, Globe, Briefcase, Award, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
+import { MatchBadge } from '../../components/ui/MatchBadge';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { getGrantById, Grant } from '../../lib/api';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
+import { recordView } from '../../lib/views';
 
 export default function GrantDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => {
+    if (id) recordView(String(id));
+  }, [id]);
   const [grant, setGrant] = useState<Grant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -149,6 +154,7 @@ export default function GrantDetailScreen() {
           <Text style={styles.sectionTitle} className="font-sans">
             Good to know
           </Text>
+          <MatchBadge id={grant.id} row style={{ marginBottom: 10 }} />
           <View style={styles.infoRow}>
             <Coins size={16} color={Colors.success} style={{ marginRight: 8 }} />
             <Text style={styles.infoText} className="font-sans">

@@ -273,11 +273,14 @@ export default function CreateOpportunityScreen() {
           if (opp.eligibility) setEligibility(opp.eligibility);
           if (opp.benefits) setBenefits(opp.benefits);
         } else if (opp.type === 'events') {
+          if (opp.applyUrl) setApplyUrl(opp.applyUrl);
           if (opp.eventDateTime) setEventDateTime(opp.eventDateTime);
           if (opp.eventRegion) setEventRegion(opp.eventRegion);
           if (opp.eventCategory) setEventCategory(opp.eventCategory);
-          if (opp.eventTicketType) setEventTicketType(opp.eventTicketType);
-          if (opp.eventStyle) setEventStyle(opp.eventStyle);
+          const ticket = opp.eventTicketType || opp.costLabel;
+          if (ticket) setEventTicketType(/free/i.test(ticket) ? 'Free' : 'Paid');
+          const style = opp.eventStyle || ({ online: 'Virtual/Online', 'in-person': 'In-Person', hybrid: 'Hybrid' } as Record<string, string>)[opp.format ?? ''];
+          if (style) setEventStyle(style);
           if (opp.eventBannerUri) setEventBannerUri(opp.eventBannerUri);
         }
       }
@@ -369,6 +372,10 @@ export default function CreateOpportunityScreen() {
         showToast('Please specify the date and time for the event.', 'info');
         return;
       }
+      if (applyUrl.trim() && !/^https?:\/\/\S+$/i.test(applyUrl.trim())) {
+        showToast('The website link must start with https:// or http://.', 'info');
+        return;
+      }
     }
 
     if (isGeneric) {
@@ -415,11 +422,16 @@ export default function CreateOpportunityScreen() {
         grantBudgetRange,
         grantLogoUri: grantLogoUri || undefined,
       } : type === 'events' ? {
+        // Sent empty on an edit, so a removed link is removed.
+        ...(isEditing || applyUrl.trim() ? { applyUrl: applyUrl.trim() } : {}),
         eventDateTime: eventDateTime.trim(),
         eventRegion,
         eventCategory,
         eventTicketType,
         eventStyle,
+        // The server keeps these two, so the event page can show the cost and how to attend.
+        costLabel: eventTicketType,
+        format: eventStyle === 'In-Person' ? 'in-person' : eventStyle === 'Hybrid' ? 'hybrid' : 'online',
         eventBannerUri: eventBannerUri || undefined,
       } : isGeneric ? {
         ...(deadline.trim() ? { deadline: deadline.trim() } : {}),
@@ -973,6 +985,23 @@ export default function CreateOpportunityScreen() {
                   closeAllDropdowns();
                   setShowEventStyleDropdown(nextState);
                 }}
+              />
+            </View>
+          )}
+
+          {type === 'events' && (
+            <View>
+              <Text style={styles.label} className="font-sans">Registration or website link (optional)</Text>
+              <TextInput
+                testID="event-website-url"
+                placeholder="https://"
+                placeholderTextColor="#A1A1AA"
+                value={applyUrl}
+                onChangeText={setApplyUrl}
+                autoCapitalize="none"
+                keyboardType="url"
+                style={styles.input}
+                className="font-sans"
               />
             </View>
           )}

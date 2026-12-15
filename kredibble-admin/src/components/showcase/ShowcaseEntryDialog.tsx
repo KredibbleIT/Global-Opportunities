@@ -4,7 +4,7 @@
  * ShowcaseEntryDialog: the add / edit form for one person or organisation featured on the app.
  *
  * Fields: Category (only the categories this person may edit), "Start from an existing record" (ambassadors and partners that are not
- * featured yet: fills the form so nobody is typed in twice), Name, Role or what they do, Short bio (400 characters), Country, Photo
+ * featured yet: fills the form so nobody is typed in twice), Name, Role or what they do, Short bio (400 characters), Country, Website, Photo
  * (upload, with a preview), "Provided by" (who sent the picture and bio, and when: a record, not a legal form) and a Show-on-the-app
  * switch. Publishing is direct: Visible means it is on the app as soon as it is saved.
  *
@@ -53,6 +53,7 @@ export function ShowcaseEntryDialog({ categories, entry, defaultCategoryId, onCl
     country: entry?.country ?? "",
     providedBy: entry?.providedBy ?? "",
     photoUrl: entry?.photoUrl,
+    websiteUrl: entry?.websiteUrl ?? "",
     visible: entry?.visible ?? true,
   });
   const [links, setLinks] = useState<Links>({});
@@ -175,6 +176,9 @@ export function ShowcaseEntryDialog({ categories, entry, defaultCategoryId, onCl
         </Field>
         <Field label="Country" optional>
           <Input value={form.country} onChange={(event) => set("country", event.target.value)} autoComplete="off" placeholder="e.g. Ghana" />
+        </Field>
+        <Field label="Website or page link" optional error={show("websiteUrl") ? errors.websiteUrl : undefined} helper="People can open it from the card on the app. Must start with https://">
+          <Input type="url" inputMode="url" value={form.websiteUrl ?? ""} onChange={(event) => set("websiteUrl", event.target.value)} onBlur={() => touch("websiteUrl")} autoComplete="off" placeholder="https://" />
         </Field>
         <Field label="Photo" optional helper="A square picture works best. Without one the app shows initials.">
           <FileDrop value={form.photoUrl} onChange={(url) => set("photoUrl", url)} alt={`Photo of ${form.name || "this person"}`} emptyLabel="Click to upload or drag a photo here" />

@@ -141,6 +141,7 @@ export function addEntry(
     photoUrl: form.photoUrl,
     country: normaliseText(form.country) || undefined,
     providedBy: normaliseText(form.providedBy) || undefined,
+    websiteUrl: form.websiteUrl?.trim() || undefined,
     visible: form.visible,
     order: nextEntryOrder(readEntries(), form.categoryId),
     linkedAmbassadorId: links.ambassadorId,
@@ -174,6 +175,7 @@ export function updateEntry(id: string, form: EntryForm, actor: string): ({ ok: 
     photoUrl: form.photoUrl,
     country: normaliseText(form.country) || undefined,
     providedBy: normaliseText(form.providedBy) || undefined,
+    websiteUrl: form.websiteUrl?.trim() || undefined,
     visible: form.visible,
     order: moved ? nextEntryOrder(readEntries(), form.categoryId) : current.order,
     updatedAt: now(),
@@ -387,6 +389,7 @@ export async function saveEntry(
       bio: form.bio,
       country: form.country,
       providedBy: form.providedBy,
+      websiteUrl: (form.websiteUrl ?? "").trim(),
       photoUrl: photoUrl ?? null,
       visible: form.visible,
     };

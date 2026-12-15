@@ -50,7 +50,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
         {items.map((item, index) => {
           const isLast = index === lastIndex;
           return (
-            <li key={item.label} className={cn("flex items-center gap-2", !isLast && "max-sm:hidden")}>
+            <li key={`${index}-${item.label}`} className={cn("flex items-center gap-2", !isLast && "max-sm:hidden")}>
               {index > 0 && (
                 <span aria-hidden="true" className="max-sm:hidden text-line-strong">
                   /

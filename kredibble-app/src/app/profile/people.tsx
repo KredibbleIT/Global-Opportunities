@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Quote, Users } from 'lucide-react-native';
+import { ChevronLeft, Link as LinkIcon, Quote, Users } from 'lucide-react-native';
 import { Colors } from '../../constants/design';
 import { initialsOf, showcaseView, type ShowcaseData, type ShowcaseEntry, type ShowcaseKind } from '../../constants/mockShowcase';
 import { getShowcase } from '../../lib/showcase';
@@ -15,6 +15,7 @@ import { TESTIMONIALS_ID, getApprovedTestimonials, type TestimonialCard } from '
  * - Chips filter by category ("All" shows every category with its heading).
  * - A card shows a photo (initials when there is none; round for people, square for organisations), name, role and country, and the
  *   first lines of the bio. Tap a card to read the whole bio.
+ * - Organisations carry their category as a tag ("Partners"), and anyone with a website has a "Click here to visit website" link.
  * - States: loading, error with "Try again", and empty ("Nobody to show yet"). Without a backend list the empty state shows in release builds.
  * - GOD-T110: a "Testimonials" chip, after the categories, shows the stories approved in the admin's Testimonials page as quote cards
  *   (lib/testimonials.ts). It appears only when there is at least one; under "All" they follow the categories. If testimonials cannot be
@@ -34,15 +35,18 @@ function Avatar({ entry, kind }: { entry: ShowcaseEntry; kind: ShowcaseKind }) {
   );
 }
 
-function PersonCard({ entry, kind }: { entry: ShowcaseEntry; kind: ShowcaseKind }) {
+function PersonCard({ entry, kind, tag }: { entry: ShowcaseEntry; kind: ShowcaseKind; tag?: string }) {
   const [open, setOpen] = useState(false);
   const meta = [entry.title, entry.country].filter(Boolean).join(' · ');
   const hasBio = entry.bio.trim().length > 0;
+  const website = entry.websiteUrl && /^https?:\/\//i.test(entry.websiteUrl) ? entry.websiteUrl : null;
   return (
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.8}
       onPress={() => hasBio && setOpen((value) => !value)}
+      // With a link inside, the card is not one block to a screen reader, so the link can be reached.
+      accessible={website ? false : undefined}
       accessibilityRole={hasBio ? 'button' : 'text'}
       accessibilityLabel={`${entry.name}. ${meta}.`}
       accessibilityHint={hasBio ? (open ? 'Shows less of the bio' : 'Shows the whole bio') : undefined}
@@ -51,12 +55,31 @@ function PersonCard({ entry, kind }: { entry: ShowcaseEntry; kind: ShowcaseKind 
     >
       <Avatar entry={entry} kind={kind} />
       <View style={styles.cardBody}>
-        <Text style={styles.name} className="font-sans">{entry.name}</Text>
+        <View style={styles.nameRow}>
+          <Text style={[styles.name, styles.nameText]} className="font-sans">{entry.name}</Text>
+          {!!tag && (
+            <View style={styles.tag} testID="showcase-tag">
+              <Text style={styles.tagText} className="font-sans">{tag}</Text>
+            </View>
+          )}
+        </View>
         {meta !== '' && <Text style={styles.meta} className="font-sans">{meta}</Text>}
         {hasBio && (
           <Text style={styles.bio} className="font-sans" numberOfLines={open ? undefined : 3}>
             {entry.bio}
           </Text>
+        )}
+        {website && (
+          <TouchableOpacity
+            style={styles.website}
+            onPress={() => Linking.openURL(website).catch(() => Alert.alert('Visit website', 'Could not open the website link.'))}
+            accessibilityRole="link"
+            accessibilityLabel={`Visit the website of ${entry.name}`}
+            testID="showcase-website"
+          >
+            <LinkIcon size={14} color={Colors.primary} />
+            <Text style={styles.websiteText} className="font-sans">Click here to visit website</Text>
+          </TouchableOpacity>
         )}
       </View>
     </TouchableOpacity>
@@ -193,7 +216,7 @@ export default function MeetOurPeopleScreen() {
                   <Text style={styles.sectionTitle} className="font-sans" accessibilityRole="header">{group.category.name}</Text>
                 )}
                 {group.entries.map((entry) => (
-                  <PersonCard key={entry.id} entry={entry} kind={group.category.kind} />
+                  <PersonCard key={entry.id} entry={entry} kind={group.category.kind} tag={group.category.kind === 'organisation' ? group.category.name : undefined} />
                 ))}
               </View>
             ))}
@@ -236,6 +259,12 @@ const styles = StyleSheet.create({
   avatarInitials: { backgroundColor: Colors.primaryTransparent, justifyContent: 'center', alignItems: 'center' },
   avatarText: { fontSize: 18, fontWeight: '700', color: Colors.primaryDark },
   cardBody: { flex: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  nameText: { flex: 1 },
+  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: Colors.primaryTransparent },
+  tagText: { fontSize: 11, fontWeight: '600', color: Colors.primaryDark },
+  website: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, marginTop: 6 },
+  websiteText: { fontSize: 13, fontWeight: '600', color: Colors.primary, textDecorationLine: 'underline' },
   name: { fontSize: 15, fontWeight: '600', color: Colors.textDefault },
   meta: { fontSize: 13, color: Colors.textMuted, marginTop: 2 },
   bio: { fontSize: 13, lineHeight: 19, color: Colors.textBody, marginTop: 6 },

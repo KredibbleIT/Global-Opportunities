@@ -65,7 +65,8 @@ function buildCrumbs(pathname: string, counts: NavCounts, entityLabel: string | 
   // Only pages the current roles can view.
   const siblings = group.children.filter((page) => canView(page.screen)).map((page) => ({ label: page.label, href: page.href, icon: page.icon, current: page.href === child.href }));
   const count = child.countKey ? counts[child.countKey] : undefined;
-  const groupCrumb: Crumb = { label: group.group, menu: siblings };
+  // A flat group is not a level of its own, so it adds no segment (Home / Partners).
+  const groupCrumbs: Crumb[] = group.flat ? [] : [{ label: group.group, menu: siblings }];
 
   // The Overview group's only landing page would repeat itself ("Overview / Overview").
   if (child.href === "/") return [{ label: "Home", href: "/" }, { label: "Overview" }];
@@ -75,13 +76,13 @@ function buildCrumbs(pathname: string, counts: NavCounts, entityLabel: string | 
   if (extra.length > 0) {
     const word = wordLabel(extra[0]);
     const last: Crumb = word ? { label: word } : entityLabel ? { label: entityLabel } : { label: "Loading", loading: true };
-    return [{ label: "Home", href: "/" }, groupCrumb, { label: child.label, href: child.href }, last];
+    return [{ label: "Home", href: "/" }, ...groupCrumbs, { label: child.label, href: child.href }, last];
   }
 
   // Normal page: Home / Group / Current page [count]
   return [
     { label: "Home", href: "/" },
-    groupCrumb,
+    ...groupCrumbs,
     { label: child.label, count: count !== undefined && count > 0 ? count : undefined },
   ];
 }

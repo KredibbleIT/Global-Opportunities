@@ -42,6 +42,21 @@ describe('GOD-T63: events and grants posted from the admin dashboard reach the a
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/opportunities?type=event&q=fair'))).toBe(true);
   });
 
+  test('an event shows the dashboard cost and length, and no cost when none was given', async () => {
+    mockApi({
+      '/opportunities?type=event': {
+        status: 200,
+        body: { data: [{ id: 'opp-1', title: 'Paid', costLabel: 'USD 20', durationLabel: '1 day' }, { id: 'opp-2', title: 'No cost' }] },
+      },
+      '/events': { status: 200, body: { data: [] } },
+    });
+
+    const [paid, none] = await getEvents();
+
+    expect(paid).toMatchObject({ price: 'USD 20', eventTicketType: 'Paid', duration: '1 day' });
+    expect((none as { price?: unknown }).price).toBeUndefined();
+  });
+
   test('one source failing still shows the other', async () => {
     mockApi({
       '/opportunities?type=event': { status: 200, body: { data: [{ id: 'opp-1', title: 'Career Fair' }] } },

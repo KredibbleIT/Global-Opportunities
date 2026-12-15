@@ -19,6 +19,7 @@ export const NAME_MAX = 80;
 export const TITLE_MAX = 100;
 export const BIO_MAX = 400;
 export const PROVIDED_MAX = 120;
+export const WEBSITE_MAX = 500;
 export const CATEGORY_NAME_MAX = 40;
 
 export const KIND_LABEL: Record<ShowcaseKind, string> = { person: "People (round photo)", organisation: "Organisations (logo)" };
@@ -33,10 +34,11 @@ export interface EntryForm {
   country: string;
   providedBy: string;
   photoUrl?: string;
+  websiteUrl?: string;
   visible: boolean;
 }
 
-export type EntryErrors = Partial<Record<"categoryId" | "name" | "title" | "bio" | "providedBy", string>>;
+export type EntryErrors = Partial<Record<"categoryId" | "name" | "title" | "bio" | "providedBy" | "websiteUrl", string>>;
 
 /** The error for each wrong field (none = valid). Messages say what to do, in one sentence. */
 export function validateEntry(form: EntryForm, categories: readonly Pick<ShowcaseCategory, "id">[]): EntryErrors {
@@ -49,6 +51,9 @@ export function validateEntry(form: EntryForm, categories: readonly Pick<Showcas
   else if (normaliseText(form.title).length > TITLE_MAX) errors.title = `Keep this to ${TITLE_MAX} characters or fewer.`;
   if (form.bio.trim().length > BIO_MAX) errors.bio = `The bio is ${form.bio.trim().length} characters. The limit is ${BIO_MAX}.`;
   if (normaliseText(form.providedBy).length > PROVIDED_MAX) errors.providedBy = `Keep this to ${PROVIDED_MAX} characters or fewer.`;
+  const website = (form.websiteUrl ?? "").trim();
+  if (website !== "" && !/^https?:\/\/[^\s"'<>]+$/i.test(website)) errors.websiteUrl = "Enter a full web address, starting with https://";
+  else if (website.length > WEBSITE_MAX) errors.websiteUrl = `Keep the link to ${WEBSITE_MAX} characters or fewer.`;
   return errors;
 }
 

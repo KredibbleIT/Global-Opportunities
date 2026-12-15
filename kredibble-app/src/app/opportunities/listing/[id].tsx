@@ -3,7 +3,7 @@ import { hasRichMarks } from '../../../lib/rich-text';
 import { RichText } from '../../../components/ui/RichText';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, CalendarClock, MapPin, Wallet, Timer, Laptop, Layers, Tag, BadgeCheck } from 'lucide-react-native';
+import { ChevronLeft, CalendarClock, MapPin, Wallet, Timer, Laptop, Layers, Tag, BadgeCheck, Bookmark } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Radius } from '../../../constants/design';
 import { getOpportunityCategory } from '../../../constants/opportunityCategories';
@@ -12,7 +12,10 @@ import { applicationBody, asksForReferralCode } from '../../../lib/referral';
 import { askForCv, lacksCv } from '../../../lib/apply-prompt';
 import { stepRoute } from '../../../lib/profile-prompts';
 import { useToast } from '../../../components/ui/ToastProvider';
+import { useSaved } from '../../../lib/useSaved';
 import { applyUrlOf, deadlineBadge, formatDeadline, formatLabel, fundingOf, isClosed, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
+import { recordView } from '../../../lib/views';
+import { MatchBadge } from '../../../components/ui/MatchBadge';
 
 // One listing of a category without a screen of its own (volunteering, scholarships, fellowships, training, mentorship): the organisation, the key
 // facts, the description, who can apply and what it offers, and Apply. Apply opens the listing's own application link when it has one; otherwise
@@ -64,8 +67,12 @@ function Section({ title, lines, text }: { title: string; lines: string[]; text?
 export default function OpportunityListingScreen() {
   const router = useRouter();
   const { id, key } = useLocalSearchParams<{ id: string; key?: string }>();
+  useEffect(() => {
+    if (id) recordView(String(id));
+  }, [id]);
   const category = getOpportunityCategory(key);
   const { showToast } = useToast();
+  const [isSaved, toggleSave] = useSaved(id ? String(id) : undefined, 'jobs');
   const [item, setItem] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +170,14 @@ export default function OpportunityListingScreen() {
         <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600', color: '#1A1A1A', paddingHorizontal: 8 }} className="font-sans">
           {category?.title ?? 'Opportunity'}
         </Text>
-        <View style={{ width: 38 }} />
+        <TouchableOpacity
+          onPress={toggleSave}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
+          style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2', backgroundColor: isSaved ? Colors.primary : '#FFFFFF', justifyContent: 'center', alignItems: 'center' }}
+        >
+          <Bookmark size={18} color={isSaved ? '#FFFFFF' : '#8A8D9F'} fill={isSaved ? '#FFFFFF' : 'transparent'} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
@@ -183,6 +197,7 @@ export default function OpportunityListingScreen() {
               {badge.text}
             </Text>
           </View>
+          <MatchBadge id={String(item.id)} style={{ marginTop: 8 }} />
         </View>
 
         {/* Key facts */}

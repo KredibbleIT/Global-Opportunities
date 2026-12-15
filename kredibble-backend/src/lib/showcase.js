@@ -154,6 +154,7 @@ export const toAdminEntryObject = (entry) => ({
   photoUrl: entry.photoUrl || undefined,
   country: entry.country || undefined,
   providedBy: entry.providedBy || undefined,
+  websiteUrl: entry.websiteUrl || undefined,
   visible: entry.visible,
   order: entry.order,
   linkedAmbassadorId: entry.linkedAmbassadorId ? String(entry.linkedAmbassadorId) : undefined,
@@ -174,6 +175,7 @@ export const toAppEntryObject = (entry) => ({
   bio: entry.bio ?? '',
   photoUrl: deliveryUrl(entry.photoUrl),
   country: entry.country || undefined,
+  websiteUrl: entry.websiteUrl || undefined,
   visible: true,
   order: entry.order,
 });

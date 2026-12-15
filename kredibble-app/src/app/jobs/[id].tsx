@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CollapsibleRichText } from '../../components/ui/RichText';
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Bookmark, Sparkles, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronLeft, Bookmark, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { getOpportunityById, applyForOpportunity } from '../../lib/api';
@@ -11,10 +11,15 @@ import { stepRoute } from '../../lib/profile-prompts';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { useToast } from '../../components/ui/ToastProvider';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
+import { recordView } from '../../lib/views';
+import { MatchBadge } from '../../components/ui/MatchBadge';
 
 export default function JobDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => {
+    if (id) recordView(String(id));
+  }, [id]);
   const [job, setJob] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -183,16 +188,11 @@ export default function JobDetailScreen() {
           <Text style={styles.sectionTitle} className="font-sans">
             Good to know
           </Text>
-          <View style={styles.infoRow}>
-            <Sparkles size={16} color={Colors.success} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              {job.match}
-            </Text>
-          </View>
+          <MatchBadge id={job.id} row style={{ marginBottom: 10 }} />
           <View style={[styles.infoRow, { marginTop: 10 }]}>
             <Users size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
             <Text style={styles.infoText} className="font-sans">
-              {job.applied}
+              {job.viewed}
             </Text>
           </View>
           <View style={[styles.infoRow, { marginTop: 10 }]}>

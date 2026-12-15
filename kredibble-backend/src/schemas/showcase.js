@@ -32,6 +32,11 @@ const entryPhotoUrl = z.string().trim().max(SHOWCASE_LIMITS.photoUrl)
   .refine(isAcceptablePicture, 'Upload the picture with the Showcase form; links to other sites are not accepted.')
   .nullable();
 
+// Optional; an empty string removes it. Only web addresses, so the app never opens anything else.
+const entryWebsiteUrl = z.string().trim()
+  .max(SHOWCASE_LIMITS.websiteUrl, `Keep the website link to ${SHOWCASE_LIMITS.websiteUrl} characters or fewer.`)
+  .regex(/^(https?:\/\/[^\s"'<>]+)?$/i, 'The website link must start with https:// or http://.');
+
 const categoryName = requiredText(
   SHOWCASE_LIMITS.categoryName,
   'Enter a name for the category.',
@@ -52,6 +57,7 @@ export const createShowcaseEntrySchema = z.object({
     country: entryCountry.default(''),
     providedBy: entryProvidedBy.default(''),
     photoUrl: entryPhotoUrl.optional(),
+    websiteUrl: entryWebsiteUrl.default(''),
     visible: z.boolean().default(true),
     linkedAmbassadorId: objectId.nullable().optional(),
     linkedPartnerId: objectId.nullable().optional(),
@@ -68,6 +74,7 @@ export const updateShowcaseEntrySchema = z.object({
     country: entryCountry.optional(),
     providedBy: entryProvidedBy.optional(),
     photoUrl: entryPhotoUrl.optional(),
+    websiteUrl: entryWebsiteUrl.optional(),
     visible: z.boolean().optional(),
   }).strict().refine(atLeastOneField, 'Nothing to change'),
 });

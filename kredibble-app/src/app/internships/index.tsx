@@ -2,12 +2,14 @@ import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, SlidersHorizontal, Search, Bookmark, Sparkles } from 'lucide-react-native';
+import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { profileStore } from '../../constants/mockProfile';
 import { useToast } from '../../components/ui/ToastProvider';
 import { getOpportunities } from '../../lib/api';
+import { viewedByLabel } from '../../lib/views';
+import { MatchBadge } from '../../components/ui/MatchBadge';
 
 // ─── Shared internship data ───────────────────────────────────────────────────
 
@@ -19,30 +21,10 @@ export type Internship = {
   logoColor?: string;
   initial?: string;
   description: string;
-  applied?: string;
-  match?: string;
+  viewed?: string;
 };
 
 // ─── Components ───────────────────────────────────────────────────────────────
-
-const AVATAR_COLORS = ['#F87171', '#60A5FA', '#34D399'];
-
-const AvatarStack = () => (
-  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-    {AVATAR_COLORS.map((color, i) => (
-      <View
-        key={i}
-        style={{
-          width: 24, height: 24, borderRadius: 12,
-          backgroundColor: color,
-          borderWidth: 2, borderColor: '#F7F7F9',
-          marginLeft: i === 0 ? 0 : -8,
-          zIndex: AVATAR_COLORS.length - i,
-        }}
-      />
-    ))}
-  </View>
-);
 
 export const InternshipCard = ({ item, onPress }: { item: Internship; onPress: () => void }) => {
   const { showToast } = useToast();
@@ -120,19 +102,9 @@ export const InternshipCard = ({ item, onPress }: { item: Internship; onPress: (
 
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <AvatarStack />
-        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{item.applied}</Text>
+        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{item.viewed}</Text>
       </View>
-      <View style={{
-        flexDirection: 'row', alignItems: 'center', gap: 4,
-        backgroundColor: '#DCFCE7', borderRadius: 9999,
-        paddingHorizontal: 12, paddingVertical: 5,
-      }}>
-        <Sparkles size={13} color="#16A34A" />
-        <Text style={{ fontSize: 10, color: '#16A34A', fontWeight: '500' }} className="font-sans">
-          {item.match}
-        </Text>
-      </View>
+      <MatchBadge id={item.id} />
       </View>
     </TouchableOpacity>
   );
@@ -174,8 +146,7 @@ export default function InternshipsScreen() {
     logoColor: j.logoColor || '#34D399',
     initial: (j.company || 'I').charAt(0).toUpperCase(),
     description: j.description || '',
-    applied: `${j.applicantsCount || 0} applied`,
-    match: '92% Match',
+    viewed: viewedByLabel(j.viewersCount),
   }));
 
   return (

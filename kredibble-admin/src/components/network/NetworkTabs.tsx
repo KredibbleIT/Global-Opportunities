@@ -29,7 +29,7 @@ export function NetworkTabs({ value }: { value: NetworkTab }) {
 
   return (
     <Tabs
-      ariaLabel="Network"
+      ariaLabel="Ambassadors"
       idPrefix="network"
       value={value}
       onChange={() => undefined}

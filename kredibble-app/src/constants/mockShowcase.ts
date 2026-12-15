@@ -28,6 +28,8 @@ export interface ShowcaseEntry {
   /** An https picture URL from the server. Without one the screen shows initials. */
   photoUrl?: string;
   country?: string;
+  /** Their own page or website. */
+  websiteUrl?: string;
   visible: boolean;
   order: number;
 }

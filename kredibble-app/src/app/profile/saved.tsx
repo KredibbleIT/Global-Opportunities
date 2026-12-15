@@ -5,15 +5,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, Bookmark } from 'lucide-react-native';
 import { profileStore } from '../../constants/mockProfile';
-import { getSavedItems, getOpportunities, getEvents, getGrants } from '../../lib/api';
+import { getOpportunities, getOpportunityById, getEvents, getGrants } from '../../lib/api';
+import { OPPORTUNITY_CATEGORIES } from '../../constants/opportunityCategories';
+import { cardChips, type Listing } from '../../lib/opportunityListing';
+import { ListingCard } from '../opportunities/category';
 
 // Import components and types
 import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
 import { EventCard, EventItem } from '../events/index';
 import { GrantCard } from '../grants/index';
+import { viewedByLabel } from '../../lib/views';
 
-type CategoryType = 'jobs' | 'internships' | 'events' | 'grants';
+type CategoryType = 'jobs' | 'internships' | 'programmes' | 'events' | 'grants';
+
+/** The category of a listing that has no list of its own (volunteering, scholarships, programmes, training, mentorship). */
+const programmeCategoryOf = (type: unknown) => {
+  const value = String(type ?? '').toLowerCase();
+  return OPPORTUNITY_CATEGORIES.find(
+    (category) => !['events', 'funding', 'jobs'].includes(category.key) && category.apiTypes.some((t) => value === t || value === `${t}s`),
+  );
+};
 
 export default function SavedOpportunitiesScreen() {
   const router = useRouter();
@@ -23,6 +35,7 @@ export default function SavedOpportunitiesScreen() {
 
   const [allJobs, setAllJobs] = useState<Job[]>([]);
   const [allInternships, setAllInternships] = useState<Internship[]>([]);
+  const [allProgrammes, setAllProgrammes] = useState<Listing[]>([]);
   const [allEvents, setAllEvents] = useState<EventItem[]>([]);
   const [allGrants, setAllGrants] = useState<any[]>([]);
 
@@ -31,33 +44,35 @@ export default function SavedOpportunitiesScreen() {
     const fetchSavedAndCatalog = async () => {
       setLoading(true);
       try {
-        const [apiSaved, oppsData, eventsData, grantsData] = await Promise.all([
-          getSavedItems().catch(() => []),
+        const [, listed, eventsData, grantsData] = await Promise.all([
+          profileStore.loadSaved(),
           getOpportunities().catch(() => []),
           getEvents().catch(() => []),
           getGrants().catch(() => []),
         ]);
 
+        // A saved listing that is not on the first page of the catalogue is read by its id.
+        const known = new Set([listed, eventsData, grantsData].flatMap((list: any) => (Array.isArray(list) ? list : [])).map((o: any) => String(o.id || o._id)));
+        const extra = await Promise.all(
+          profileStore.saved.filter((item) => item.type === 'jobs' && !known.has(item.id)).map((item) => getOpportunityById(item.id).catch(() => null)),
+        );
+        const oppsData = [...(Array.isArray(listed) ? listed : []), ...extra.filter(Boolean)];
+
         if (!isMounted) return;
-
-        // Map backend itemType to frontend type
-        const mappedSaved = (Array.isArray(apiSaved) ? apiSaved : []).map((item: any) => {
-          let mappedType: CategoryType = 'jobs';
-          if (item.itemType === 'internships') mappedType = 'internships';
-          else if (item.itemType === 'events') mappedType = 'events';
-          else if (item.itemType === 'grants') mappedType = 'grants';
-          return { id: String(item.itemId || item._id), type: mappedType };
-        });
-
-        profileStore.saved = mappedSaved;
-        setSavedItems(mappedSaved);
-        profileStore.notify();
+        setSavedItems([...profileStore.saved]);
 
         // Map opportunities to jobs and internships
         const jobsList: Job[] = [];
         const internshipsList: Internship[] = [];
+        const programmesList: Listing[] = [];
 
-        (Array.isArray(oppsData) ? oppsData : []).forEach((o: any) => {
+        oppsData.forEach((o: any) => {
+          if (programmeCategoryOf(o.type)) {
+            programmesList.push({ ...o, id: String(o.id || o._id) });
+            return;
+          }
+          // Events and funding have their own tabs.
+          if (/^(event|competition|grant)s?$/i.test(String(o.type ?? ''))) return;
           const isIntern = String(o.type || '').toLowerCase().includes('intern');
           const mapped = {
             id: String(o.id || o._id),
@@ -67,8 +82,7 @@ export default function SavedOpportunitiesScreen() {
             logoColor: o.logoColor || (isIntern ? '#34D399' : Colors.primary),
             initial: (o.company || 'C').charAt(0).toUpperCase(),
             description: o.description || '',
-            applied: `${o.applicantsCount || 0} applied`,
-            match: '92% Match',
+            viewed: viewedByLabel(o.viewersCount),
           };
           if (isIntern) {
             internshipsList.push(mapped);
@@ -79,6 +93,7 @@ export default function SavedOpportunitiesScreen() {
 
         setAllJobs(jobsList);
         setAllInternships(internshipsList);
+        setAllProgrammes(programmesList);
 
         // Map events
         const mappedEvents: EventItem[] = (Array.isArray(eventsData) ? eventsData : []).map((e: any) => ({
@@ -93,7 +108,7 @@ export default function SavedOpportunitiesScreen() {
           duration: e.duration || '',
           type: e.eventStyle || 'In-person event',
           organizer: e.organizer || e.company || '',
-          price: e.eventTicketType === 'Paid' ? 'Paid' : 'Free',
+          price: e.price !== undefined ? String(e.price) : '',
           priceNum: Number(e.priceNum) || 0,
           logoColor: Colors.primary,
         }));
@@ -107,7 +122,7 @@ export default function SavedOpportunitiesScreen() {
           logoColor: g.logoColor || Colors.purple700,
           initial: (g.org || g.funder || 'G').charAt(0).toUpperCase(),
           description: g.description || '',
-          applied: `${g.applicantsCount || 0} applied`,
+          viewed: viewedByLabel(g.viewersCount),
           status: g.status,
           deadline: g.deadline,
         }));
@@ -133,11 +148,14 @@ export default function SavedOpportunitiesScreen() {
 
   // Filter items matching active tab and saved item IDs
   const getFilteredData = () => {
-    const savedIds = new Set(savedItems.filter(item => item.type === activeTab).map(item => String(item.id)));
+    // By id only: each list already holds one kind of thing.
+    const savedIds = new Set(savedItems.map(item => String(item.id)));
     if (activeTab === 'jobs') {
       return allJobs.filter(job => savedIds.has(String(job.id)));
     } else if (activeTab === 'internships') {
       return allInternships.filter(intern => savedIds.has(String(intern.id)));
+    } else if (activeTab === 'programmes') {
+      return allProgrammes.filter(item => savedIds.has(String(item.id)));
     } else if (activeTab === 'events') {
       return allEvents.filter(ev => savedIds.has(String(ev.id)));
     } else {
@@ -164,14 +182,14 @@ export default function SavedOpportunitiesScreen() {
 
       {/* Tabs */}
       <View style={styles.tabsContainer}>
-        {(['jobs', 'internships', 'events', 'grants'] as CategoryType[]).map((tab) => (
+        {(['jobs', 'internships', 'programmes', 'events', 'grants'] as CategoryType[]).map((tab) => (
           <TouchableOpacity
             key={tab}
             style={[styles.tabButton, activeTab === tab && styles.activeTabButton]}
             onPress={() => setActiveTab(tab)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.tabButtonText, activeTab === tab && styles.activeTabButtonText]} className="font-sans">
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabButtonText, activeTab === tab && styles.activeTabButtonText]} className="font-sans">
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
             </Text>
           </TouchableOpacity>
@@ -206,6 +224,16 @@ export default function SavedOpportunitiesScreen() {
                   key={item.id} 
                   item={item} 
                   onPress={() => router.push({ pathname: '/internships/[id]', params: { id: item.id } })} 
+                />
+              );
+            } else if (activeTab === 'programmes') {
+              const category = programmeCategoryOf(item.type);
+              return (
+                <ListingCard
+                  key={item.id}
+                  item={item}
+                  chips={cardChips(item, category?.list.chips ?? ['format', 'duration', 'cost', 'place'])}
+                  onPress={() => router.push({ pathname: '/opportunities/listing/[id]', params: { id: item.id, key: category?.key } } as any)}
                 />
               );
             } else if (activeTab === 'events') {

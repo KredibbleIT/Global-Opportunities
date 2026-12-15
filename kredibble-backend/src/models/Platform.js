@@ -85,6 +85,8 @@ const opportunitySchema = new mongoose.Schema({
     website: { type: Number, default: 0 },
     app: { type: Number, default: 0 },
   },
+  // How many different people have opened the listing (views above counts every opening).
+  viewersCount: { type: Number, default: 0 },
   applications: {
     website: { type: Number, default: 0 },
     app: { type: Number, default: 0 },
