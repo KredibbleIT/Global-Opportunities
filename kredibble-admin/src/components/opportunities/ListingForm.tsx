@@ -115,6 +115,7 @@ interface FormState {
   imageUrl: string | undefined;
   writerId: string;
   referralOnApply: boolean;
+  inAppApply: boolean;
   vetted: boolean;
   vettedById: string;
   vettedOn: string;
@@ -143,6 +144,7 @@ const EMPTY: FormState = {
   imageUrl: undefined,
   writerId: NONE,
   referralOnApply: false,
+  inAppApply: false,
   vetted: false,
   vettedById: "",
   vettedOn: "",
@@ -173,6 +175,7 @@ const fromListing = (listing: Listing): FormState => ({
   imageUrl: listing.imageUrl,
   writerId: listing.writerId ?? NONE,
   referralOnApply: listing.referralOnApply,
+  inAppApply: Boolean(listing.inAppApply),
   vetted: listing.vetted,
   vettedById: listing.vettedById ?? "",
   vettedOn: listing.vettedOn ?? "",
@@ -292,6 +295,7 @@ export function ListingForm({ listing }: { listing?: Listing }) {
       imageUrl: form.imageUrl,
       writerId: form.writerId === NONE ? undefined : accountId(form.writerId, staff),
       referralOnApply: form.referralOnApply,
+      inAppApply: form.inAppApply,
       vetted: form.vetted,
       vettedById: form.vetted ? accountId(form.vettedById, staff) : undefined,
       vettedOn: form.vetted ? form.vettedOn : undefined,
@@ -379,6 +383,13 @@ export function ListingForm({ listing }: { listing?: Listing }) {
               <Field label="Official application link" error={show("applyUrl") ? errors.applyUrl : undefined} helper="Where people apply. Must start with https://">
                 <Input type="url" inputMode="url" value={form.applyUrl} onChange={(e) => set("applyUrl", e.target.value)} onBlur={() => touch("applyUrl")} placeholder="https://" autoComplete="off" />
               </Field>
+              <Switch
+                checked={form.inAppApply}
+                onChange={(checked) => set("inAppApply", checked)}
+                label="Also accept applications in the app"
+                statusText={form.inAppApply ? "On" : "Off"}
+                description="When on, the app shows “Apply in the app” under “Apply on the website”. People send their profile, CV and a short note to the Desk."
+              />
               <Field label="Cost or fee" optional helper={'Shown to seekers, for example "Free" or "USD 20".'}>
                 <Input value={form.costLabel} onChange={(e) => set("costLabel", e.target.value)} placeholder="Free" autoComplete="off" />
               </Field>

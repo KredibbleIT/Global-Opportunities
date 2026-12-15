@@ -20,4 +20,10 @@ describe('GOD-T105: referral codes on applications', () => {
     expect(applicationBody('Applied via the app', 'god-ab12cd')).toEqual({ coverLetter: 'Applied via the app', referralCode: 'GOD-AB12CD' });
     expect(applicationBody('Applied via the app', '')).toEqual({ coverLetter: 'Applied via the app' });
   });
+
+  it('leaves the note out when the person wrote none', () => {
+    expect(applicationBody('   ', 'god-ab12cd')).toEqual({ referralCode: 'GOD-AB12CD' });
+    expect(applicationBody('', '')).toEqual({});
+    expect(applicationBody('  I would love to join.  ')).toEqual({ coverLetter: 'I would love to join.' });
+  });
 });

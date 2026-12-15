@@ -1,5 +1,5 @@
 import {
-  applyUrlOf, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
+  applyUrlOf, offersInAppApply, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
 } from '../src/lib/opportunityListing';
 
 // The helpers behind the category list and the listing screen. ALL DATA IS FAKE.
@@ -65,6 +65,14 @@ describe('apply and text blocks', () => {
     expect(applyUrlOf({ applyUrl: 'javascript:alert(1)' })).toBeNull();
     expect(applyUrlOf({ applyUrl: 'mailto:a@example.com' })).toBeNull();
     expect(applyUrlOf({})).toBeNull();
+  });
+
+  it('offers the in-app application without a link, and beside a link only when staff turned it on', () => {
+    expect(offersInAppApply({})).toBe(true);
+    expect(offersInAppApply({ applyUrl: 'https://example.com/apply' })).toBe(false);
+    expect(offersInAppApply({ applyUrl: 'https://example.com/apply', inAppApply: false })).toBe(false);
+    expect(offersInAppApply({ applyUrl: 'https://example.com/apply', inAppApply: true })).toBe(true);
+    expect(offersInAppApply({ applyUrl: 'javascript:alert(1)' })).toBe(true); // an unusable link counts as none
   });
 
   it('splits a text block into bullet lines', () => {

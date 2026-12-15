@@ -211,6 +211,7 @@ export function CuratedListingDetail({ id }: { id: string }) {
                 { label: "Writer", value: staffName(listing.writerId) },
                 { label: "Referral code on apply", value: listing.referralOnApply ? "On" : "Off" },
                 { label: "Apply link", value: listing.applyUrl },
+                { label: "Apply in the app", value: listing.inAppApply ? "On" : "Off" },
                 { label: "Created", value: formatDate(listing.createdAt) },
                 { label: "Published", value: listing.publishedAt ? formatDate(listing.publishedAt) : undefined },
               ]}

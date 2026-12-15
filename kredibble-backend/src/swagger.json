@@ -485,6 +485,9 @@
           "referralCodeOnApply": {
             "type": "boolean"
           },
+          "inAppApply": {
+            "type": "boolean"
+          },
           "vetted": {
             "type": "boolean"
           },
@@ -633,6 +636,9 @@
             "type": "string"
           },
           "resumeUrl": {
+            "type": "string"
+          },
+          "coverLetter": {
             "type": "string"
           },
           "referralCode": {
