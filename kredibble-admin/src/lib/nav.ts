@@ -3,7 +3,8 @@
  * command palette and the breadcrumbs.
  *
  * Two levels: groups (parents) contain pages (children). Only children have
- * routes. A group is "active" when any of its children is.
+ * routes. A group is "active" when any of its children is. A `flat` group has no
+ * dropdown: its pages are plain rows where the group would be.
  *
  * Every child has a `screen` key (src/config/permissions.ts). What a person sees is the full list filtered
  * by `visibleNavGroups(can)`: a page appears only where they can at least view its screen and it is not hidden, and a group with
@@ -44,6 +45,8 @@ export interface NavGroup {
   group: string;
   icon: LucideIcon;
   children: NavChild[];
+  /** No dropdown and no breadcrumb segment: the pages are plain rows at the group's place. */
+  flat?: boolean;
 }
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -70,12 +73,17 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    group: "Partners & network",
+    group: "Partners",
     icon: Handshake,
+    flat: true,
+    children: [{ label: "Partners", href: "/partners", icon: Handshake, screen: "partners", accent: "purple" }],
+  },
+  {
+    group: "Ambassadors",
+    icon: Network,
     children: [
-      { label: "Partners", href: "/partners", icon: Handshake, screen: "partners", accent: "purple" },
-      // GOD-T109: one Network section. Its Ambassadors and Applications tabs (NetworkTabs) are two routes; the pill counts applications waiting.
-      { label: "Network", href: "/network", icon: Network, screen: "network", accent: "purple", match: ["/ambassador-applications"], countKey: "pendingAmbassadorRequests" },
+      // GOD-T109: one Ambassadors page. Its Ambassadors and Applications tabs (NetworkTabs) are two routes; the pill counts applications waiting.
+      { label: "Ambassadors", href: "/network", icon: Network, screen: "network", accent: "purple", match: ["/ambassador-applications"], countKey: "pendingAmbassadorRequests" },
       { label: "Leaderboard", href: "/leaderboard", icon: Trophy, screen: "leaderboard" },
     ],
   },
@@ -137,12 +145,12 @@ export function visibleNavGroups(can: (screen: Screen, level: AccessLevel) => bo
 /**
  * Splits the visible groups: a group with TWO or more visible pages stays a group; a group left with exactly ONE
  * visible page is not shown as a group (a lone page under a parent is just a click for nothing). That page becomes a
- * direct row, listed after the groups, in the order of the groups it came from.
+ * direct row, listed after the groups, in the order of the groups it came from. A `flat` group stays where it is.
  */
 export function splitNav(groups: NavGroup[]): { groups: NavGroup[]; direct: NavChild[] } {
   return {
-    groups: groups.filter((group) => group.children.length > 1),
-    direct: groups.filter((group) => group.children.length === 1).map((group) => group.children[0]),
+    groups: groups.filter((group) => group.flat || group.children.length > 1),
+    direct: groups.filter((group) => !group.flat && group.children.length === 1).map((group) => group.children[0]),
   };
 }
 

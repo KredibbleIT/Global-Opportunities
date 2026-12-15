@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { profileStore } from '../constants/mockProfile';
 import { useToast } from '../components/ui/ToastProvider';
 
@@ -7,12 +7,9 @@ type SavedType = 'jobs' | 'internships' | 'events' | 'grants';
 /** Bookmark state for one item, shared with the saved list through profileStore. */
 export function useSaved(id: string | undefined, type: SavedType) {
   const { showToast } = useToast();
-  const [saved, setSaved] = useState(id ? profileStore.isSaved(id, type) : false);
-
-  useEffect(() => {
-    if (!id) return;
-    return profileStore.subscribe(() => setSaved(profileStore.isSaved(id, type)));
-  }, [id, type]);
+  const subscribe = useCallback((changed: () => void) => profileStore.subscribe(changed), []);
+  const read = () => (id ? profileStore.isSaved(id, type) : false);
+  const saved = useSyncExternalStore(subscribe, read, read);
 
   const toggle = useCallback(() => {
     if (!id) return;

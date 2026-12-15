@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { previewText } from '../../lib/rich-text';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { Bookmark, ChevronLeft, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Radius } from '../../constants/design';
+import { useSaved } from '../../lib/useSaved';
+import { MatchBadge } from '../../components/ui/MatchBadge';
 import { getOpportunityCategory } from '../../constants/opportunityCategories';
 import { getOpportunitiesOfTypes } from '../../lib/api';
 import { categoryFilterCount, categoryFilters, EMPTY_CATEGORY_FILTERS, type CategoryFilterState } from '../../lib/categoryFilterStore';
@@ -52,7 +54,8 @@ const matchesQuery = (item: Listing, query: string): boolean => {
   return [item.title, orgOf(item), item.description, item.location, item.country].some((value) => String(value ?? '').toLowerCase().includes(term));
 };
 
-function ListingCard({ item, chips, onPress }: { item: Listing; chips: string[]; onPress: () => void }) {
+export function ListingCard({ item, chips, onPress }: { item: Listing; chips: string[]; onPress: () => void }) {
+  const [isSaved, toggleSave] = useSaved(String(item.id), 'jobs');
   const badge = deadlineBadge(item);
   const colors = BADGE[badge.tone];
   const org = orgOf(item);
@@ -77,6 +80,14 @@ function ListingCard({ item, chips, onPress }: { item: Listing; chips: string[];
             </Text>
           )}
         </View>
+        <TouchableOpacity
+          onPress={toggleSave}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
+          style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2', backgroundColor: isSaved ? Colors.primary : 'transparent', justifyContent: 'center', alignItems: 'center' }}
+        >
+          <Bookmark size={16} color={isSaved ? '#FFFFFF' : '#8A8D9F'} fill={isSaved ? '#FFFFFF' : 'transparent'} />
+        </TouchableOpacity>
       </View>
 
       {!!item.description && (
@@ -95,10 +106,11 @@ function ListingCard({ item, chips, onPress }: { item: Listing; chips: string[];
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', marginTop: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
         <View style={{ backgroundColor: colors.bg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
           <Text style={{ fontSize: 11, color: colors.fg, fontWeight: '600' }} className="font-sans">{badge.text}</Text>
         </View>
+        <MatchBadge id={String(item.id)} />
       </View>
     </TouchableOpacity>
   );

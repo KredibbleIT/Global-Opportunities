@@ -15,6 +15,7 @@
  *   (nested routes count: a detail page highlights its parent list) is the violet
  *   pill and is open. Other groups can be opened too, several at once; switching role resets them.
  *   A group with exactly one visible page is shown as a direct row at the end of the nav (splitNav).
+ *   A flat group (Partners) is a direct row at its own place in the list.
  * - Sticky, 100dvh: the nav list scrolls inside; brand and user blocks stay put.
  * - The sidebar itself has square corners and sits flush to the viewport. The curve of the
  *   design reference belongs to the CONTENT panel's top-left corner (see TopBar and the
@@ -262,6 +263,13 @@ export function Sidebar({ collapsed, onToggleCollapsed, drawerOpen, onCloseDrawe
         <nav aria-label="Main" className={cn("relative min-h-0 flex-1 overflow-y-auto py-2", rail ? "px-0" : "px-3")}>
           <ul className={cn(rail ? "flex flex-col items-center gap-1" : "space-y-1")}>
             {navGroups.map((group) => {
+              if (group.flat) {
+                return group.children.map((child) => (
+                  <li key={child.href} className={rail ? "flex w-full justify-center" : undefined}>
+                    <NavDirectItem child={child} pathname={pathname} counts={counts} rail={rail} onNavigate={onCloseDrawer} />
+                  </li>
+                ));
+              }
               return (
                 <li key={group.group} className={rail ? "flex w-full justify-center" : undefined}>
                   {rail ? (

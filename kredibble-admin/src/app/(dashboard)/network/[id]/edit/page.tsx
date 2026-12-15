@@ -26,7 +26,7 @@ export default function EditAmbassadorPage() {
       ) : status === "error" ? (
         <DetailError message={error ?? "Could not load this ambassador."} onRetry={retry} />
       ) : !record ? (
-        <DetailNotFound noun="Ambassador" listLabel="Network" listHref="/network" />
+        <DetailNotFound noun="Ambassador" listLabel="Ambassadors" listHref="/network" />
       ) : (
         // key: a different ambassador starts a fresh form
         <AmbassadorForm key={record.ambassador.id} ambassador={record.ambassador} />

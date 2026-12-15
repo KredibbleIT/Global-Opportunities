@@ -8,29 +8,12 @@ import { useEffect, useState } from 'react';
 import { profileStore } from '../../constants/mockProfile';
 import { useToast } from '../../components/ui/ToastProvider';
 import { getGrants } from '../../lib/api';
+import { viewedByLabel } from '../../lib/views';
+import { MatchBadge } from '../../components/ui/MatchBadge';
 
 // ─── Shared grant data ────────────────────────────────────────────────────────
 
 // ─── Components ───────────────────────────────────────────────────────────────
-
-const AVATAR_COLORS = ['#F87171', '#60A5FA', '#34D399'];
-
-const AvatarStack = () => (
-  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-    {AVATAR_COLORS.map((color, i) => (
-      <View
-        key={i}
-        style={{
-          width: 24, height: 24, borderRadius: 12,
-          backgroundColor: color,
-          borderWidth: 2, borderColor: '#F7F7F9',
-          marginLeft: i === 0 ? 0 : -8,
-          zIndex: AVATAR_COLORS.length - i,
-        }}
-      />
-    ))}
-  </View>
-);
 
 export type GrantCardData = {
   id: string;
@@ -39,7 +22,7 @@ export type GrantCardData = {
   logoColor?: string;
   initial?: string;
   description: string;
-  applied?: string;
+  viewed?: string;
   status?: 'ended' | 'deadline';
   deadline?: string;
 };
@@ -147,8 +130,8 @@ export const GrantCard = ({ grant, onPress }: { grant: GrantCardData; onPress: (
 
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <AvatarStack />
-        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{grant.applied}</Text>
+        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{grant.viewed}</Text>
+        <MatchBadge id={grant.id} />
       </View>
       <StatusBadge grant={grant} />
       </View>
@@ -190,7 +173,7 @@ export default function GrantsScreen() {
     logoColor: j.logoColor || Colors.purple700,
     initial: (j.org || j.company || j.funder || 'G').charAt(0).toUpperCase(),
     description: j.description || '',
-    applied: `${j.applicantsCount || 0} applied`,
+    viewed: viewedByLabel(j.viewersCount),
     status: j.status && j.status !== 'open' ? 'ended' : 'deadline',
     deadline: j.deadline,
   }));

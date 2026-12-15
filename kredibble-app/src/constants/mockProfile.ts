@@ -1,6 +1,6 @@
 import type { Expert } from './mockExperts';
 import { authStore } from './authStore';
-import { toggleSavedItem } from '../lib/api';
+import { getSavedItems, toggleSavedItem } from '../lib/api';
 
 export interface SavedOpportunity {
   id: string;
@@ -137,30 +137,44 @@ class ProfileStateStore {
     this.notify();
   }
 
-  toggleSaved(id: string, type: 'jobs' | 'internships' | 'events' | 'grants') {
-    const exists = this.saved.some(item => item.id === id && item.type === type);
-    if (exists) {
-      this.saved = this.saved.filter(item => !(item.id === id && item.type === type));
-    } else {
-      this.saved.push({ id, type });
-    }
-    this.notify();
-
+  /** Reads the saved list from the account, so every bookmark is right from the start, on any phone. */
+  async loadSaved() {
+    const owner = authStore.user?.id;
+    if (!owner) return;
     try {
-      const userId = authStore.user?.id;
-      if (userId) {
-        const itemType = type === 'jobs' ? 'opportunities' : type;
-        toggleSavedItem({ itemId: id, itemType }).catch((_err: any) => {
-          console.warn('Failed to persist bookmark to server');
-        });
-      }
+      const rows = await getSavedItems();
+      if (authStore.user?.id !== owner || !Array.isArray(rows)) return;
+      this.saved = rows.map((row: any) => ({
+        id: String(row.itemId),
+        type: row.itemType === 'opportunities' ? 'jobs' : row.itemType,
+      }));
+      this.notify();
     } catch {
-      console.warn('Could not load auth store for saving item');
+      // Keep what is shown; the Saved screen loads the list again when it opens.
     }
   }
 
-  isSaved(id: string, type: 'jobs' | 'internships' | 'events' | 'grants'): boolean {
-    return this.saved.some(item => item.id === id && item.type === type);
+  toggleSaved(id: string, type: 'jobs' | 'internships' | 'events' | 'grants') {
+    // One item has one id wherever it is shown, so it is matched by id and removed under the name it was saved with.
+    const existing = this.saved.filter(item => item.id === id);
+    const before = this.saved;
+    const added = { id, type };
+    this.saved = existing.length > 0 ? this.saved.filter(item => item.id !== id) : [...this.saved, added];
+    this.notify();
+
+    if (!authStore.user?.id) return;
+    const changes = existing.length > 0 ? existing : [added];
+    Promise.all(changes.map(item => toggleSavedItem({ itemId: id, itemType: item.type === 'jobs' ? 'opportunities' : item.type })))
+      .catch(() => {
+        console.warn('Failed to persist bookmark to server');
+        // Show what the account really holds, not what was tapped.
+        this.saved = before;
+        this.notify();
+      });
+  }
+
+  isSaved(id: string, _type?: 'jobs' | 'internships' | 'events' | 'grants'): boolean {
+    return this.saved.some(item => item.id === id);
   }
 
   deleteAccount() {
@@ -177,4 +191,17 @@ export const profileStore = new ProfileStateStore();
 
 // Follow the signed-in person: sign-in, a refreshed profile, a new picture and sign-out all update the profile screens.
 authStore.subscribe(() => profileStore.syncFromAuth());
+
+// The saved list belongs to one account: load it when someone signs in, forget it when they leave.
+let savedFor: string | undefined;
+const syncSaved = () => {
+  const owner = authStore.user?.id;
+  if (owner === savedFor) return;
+  savedFor = owner;
+  profileStore.saved = [];
+  profileStore.notify();
+  void profileStore.loadSaved();
+};
+authStore.subscribe(syncSaved);
+syncSaved();
 profileStore.syncFromAuth();

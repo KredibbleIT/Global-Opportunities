@@ -94,7 +94,7 @@ export default function NetworkPage() {
 
   return (
     <ListPage
-      title="Network"
+      title="Ambassadors"
       // SEC-150: "Applicant" here is the registry's first stage, not a request from the app (those are on the Applications tab, GOD-T109).
       subtitle="Ambassadors who amplify listings with their referral code. Applicant is the first stage here; requests from the app are on the Applications tab."
       action={can("network", "edit") ? { label: "New ambassador", href: "/network/new", icon: Plus } : undefined}

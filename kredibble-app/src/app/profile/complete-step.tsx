@@ -281,7 +281,7 @@ function CvStep({ seeker }: { seeker: Profile }) {
   const choose = async () => {
     try {
       setError('');
-      const picked = await pickDocument();
+      const picked = await pickDocument({ type: ['application/pdf'] });
       if (picked) setFile(picked);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not choose that file');
@@ -291,7 +291,7 @@ function CvStep({ seeker }: { seeker: Profile }) {
   return (
     <StepShell
       title="Your CV"
-      subtitle="Employers ask for it when you apply. A PDF or Word document, up to 5MB."
+      subtitle="Employers ask for it when you apply. A PDF, up to 5MB. We use it to show how well each listing matches you."
       saving={saving}
       error={error}
       canSave={Boolean(file)}

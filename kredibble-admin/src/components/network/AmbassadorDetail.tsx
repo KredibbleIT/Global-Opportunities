@@ -64,7 +64,7 @@ export function AmbassadorDetail({ id }: { id: string }) {
 
   if (status === "loading") return <DetailSkeleton />;
   if (status === "error") return <DetailError message={error ?? "Could not load this ambassador."} onRetry={retry} />;
-  if (!record) return <DetailNotFound noun="Ambassador" listLabel="Network" listHref="/network" />;
+  if (!record) return <DetailNotFound noun="Ambassador" listLabel="Ambassadors" listHref="/network" />;
 
   const { ambassador, leadName, linkedSeekerName, logs, stats } = record;
 

@@ -1042,7 +1042,7 @@ export const JobLock = mongoose.model('JobLock', jobLockSchema);
 export const SHOWCASE_BUILT_IN_KEYS = Object.freeze(['ambassadors', 'team', 'partners', 'stakeholders']);
 export const SHOWCASE_CATEGORY_KEYS = Object.freeze([...SHOWCASE_BUILT_IN_KEYS, 'custom']);
 export const SHOWCASE_KINDS = Object.freeze(['person', 'organisation']);
-export const SHOWCASE_LIMITS = Object.freeze({ name: 80, title: 100, bio: 400, providedBy: 120, country: 80, categoryName: 40, photoUrl: 1000 });
+export const SHOWCASE_LIMITS = Object.freeze({ name: 80, title: 100, bio: 400, providedBy: 120, country: 80, categoryName: 40, photoUrl: 1000, websiteUrl: 500 });
 
 const showcaseCategorySchema = new mongoose.Schema(
   {
@@ -1066,6 +1066,8 @@ const showcaseEntrySchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true, maxlength: SHOWCASE_LIMITS.title },
     bio: { type: String, trim: true, maxlength: SHOWCASE_LIMITS.bio, default: '' },
     photoUrl: { type: String, trim: true, maxlength: SHOWCASE_LIMITS.photoUrl, default: null },
+    // Their own page or website, opened from the card on the app.
+    websiteUrl: { type: String, trim: true, maxlength: SHOWCASE_LIMITS.websiteUrl, default: '' },
     country: { type: String, trim: true, maxlength: SHOWCASE_LIMITS.country, default: '' },
     // Staff-only note of who sent the photo and bio. Never sent to the app.
     providedBy: { type: String, trim: true, maxlength: SHOWCASE_LIMITS.providedBy, default: '' },

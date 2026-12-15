@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { CollapsibleRichText } from '../../components/ui/RichText';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Clipboard, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Clipboard, Alert, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Bookmark, Clock, MapPin, Copy, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronLeft, Bookmark, Clock, MapPin, Copy, ChevronDown, ChevronUp, Globe } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { getEventById, EventItem } from '../../lib/api';
+import { applyUrlOf, type Listing } from '../../lib/opportunityListing';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
+import { recordView } from '../../lib/views';
 
 export default function EventDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => {
+    if (id) recordView(String(id));
+  }, [id]);
   const [event, setEvent] = useState<EventItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +82,15 @@ export default function EventDetailScreen() {
     );
   }
 
+  const websiteUrl = applyUrlOf(event as unknown as Listing);
+  const { format, eventStyle } = event as { format?: string; eventStyle?: string };
+  const style = format === 'hybrid' ? 'Hybrid' : eventStyle;
+  const hasPrice = event.price !== undefined && event.price !== '';
+  const openWebsite = () => {
+    if (!websiteUrl) return;
+    Linking.openURL(websiteUrl).catch(() => Alert.alert('Visit website', 'Could not open the website link.'));
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Floating Header */}
@@ -118,11 +132,13 @@ export default function EventDetailScreen() {
               {event.date}
             </Text>
           </View>
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceText} className="font-sans">
-              {event.price}
-            </Text>
-          </View>
+          {hasPrice && (
+            <View style={styles.priceBadge}>
+              <Text style={styles.priceText} className="font-sans">
+                {event.price}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Overview Section */}
@@ -142,24 +158,40 @@ export default function EventDetailScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Good to know Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} className="font-sans">
-            Good to know
-          </Text>
-          <View style={styles.infoRow}>
-            <Clock size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              {event.duration}
+        {/* Good to know Section: only the rows that have something to say */}
+        {!!(event.duration || style || websiteUrl) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle} className="font-sans">
+              Good to know
             </Text>
+            <View style={{ gap: 10 }}>
+              {!!event.duration && (
+                <View style={styles.infoRow}>
+                  <Clock size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
+                  <Text style={styles.infoText} className="font-sans">
+                    {event.duration}
+                  </Text>
+                </View>
+              )}
+              {!!style && (
+                <View style={styles.infoRow}>
+                  <MapPin size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
+                  <Text style={styles.infoText} className="font-sans">
+                    {style}
+                  </Text>
+                </View>
+              )}
+              {websiteUrl && (
+                <TouchableOpacity testID="event-website-link" accessibilityRole="link" onPress={openWebsite} style={styles.infoRow}>
+                  <Globe size={16} color={Colors.primary} style={{ marginRight: 8 }} />
+                  <Text style={[styles.infoText, { color: Colors.primary, textDecorationLine: 'underline' }]} className="font-sans">
+                    Visit website
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <MapPin size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              {event.type}
-            </Text>
-          </View>
-        </View>
+        )}
 
         {/* Location Section */}
         <View style={styles.section}>

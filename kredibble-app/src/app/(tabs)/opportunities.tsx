@@ -3,12 +3,15 @@ import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { View, Text, TouchableOpacity, ScrollView, Image, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bookmark, Sparkles, Plus, Briefcase } from 'lucide-react-native';
+import { Bookmark, Plus, Briefcase } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { authStore } from '../../constants/authStore';
 import { getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory, type OpportunityCategory } from '../../constants/opportunityCategories';
 import { useSaved } from '../../lib/useSaved';
+import { viewedByLabel } from '../../lib/views';
+import { MatchBadge } from '../../components/ui/MatchBadge';
+import { byMatch, useMatches } from '../../lib/matches';
 
 // ─── Logo ─────────────────────────────────────────────────────────────────────
 
@@ -52,28 +55,6 @@ const CategoryCard = ({ category, count, onPress }: { category: OpportunityCateg
 
 // ─── Job cards ────────────────────────────────────────────────────────────────
 
-const AVATAR_COLORS = ['#F87171', '#60A5FA', '#34D399'];
-
-const AvatarStack = () => (
-  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-    {AVATAR_COLORS.map((color, i) => (
-      <View
-        key={i}
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          backgroundColor: color,
-          borderWidth: 2,
-          borderColor: '#F7F7F9',
-          marginLeft: i === 0 ? 0 : -8,
-          zIndex: AVATAR_COLORS.length - i,
-        }}
-      />
-    ))}
-  </View>
-);
-
 type Job = {
   id: string;
   title: string;
@@ -82,8 +63,7 @@ type Job = {
   logoColor: string;
   initial: string;
   description: string;
-  applied: string;
-  match: string;
+  viewed: string;
 };
 
 // Real listings from the API, so saved ids match the Saved opportunities list.
@@ -95,8 +75,7 @@ const toJob = (o: any): Job => ({
   logoColor: o.logoColor || Colors.primary,
   initial: (o.company || 'J').charAt(0).toUpperCase(),
   description: o.description || '',
-  applied: `${o.applicantsCount || 0} applied`,
-  match: '92% Match',
+  viewed: viewedByLabel(o.viewersCount),
 });
 
 const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => {
@@ -179,28 +158,12 @@ const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <AvatarStack />
         <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">
-          {job.applied}
+          {job.viewed}
         </Text>
       </View>
 
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 4,
-          backgroundColor: '#DCFCE7',
-          borderRadius: 9999,
-          paddingHorizontal: 12,
-          paddingVertical: 5,
-        }}
-      >
-        <Sparkles size={13} color="#16A34A" />
-        <Text style={{ fontSize: 10, color: '#16A34A', fontWeight: '500' }} className="font-sans">
-          {job.match}
-        </Text>
-      </View>
+      <MatchBadge id={job.id} />
     </View>
   </TouchableOpacity>
   );
@@ -216,6 +179,7 @@ export default function OpportunitiesScreen() {
   const [opps, setOpps] = useState(authStore.opportunities);
   const [recommended, setRecommended] = useState<Job[]>([]);
   const [recommendedLoading, setRecommendedLoading] = useState(true);
+  const { scores } = useMatches();
   const [counts, setCounts] = useState<Record<string, number> | undefined>(undefined);
   // The hirer's Active Posts are grouped in the same eight categories as the admin's Opportunities queue.
   const [recruiterActiveKey, setRecruiterActiveKey] = useState<string>('all');
@@ -274,7 +238,7 @@ export default function OpportunitiesScreen() {
   useEffect(() => {
     let active = true;
     getOpportunities({ type: 'jobs' })
-      .then((data: any) => { if (active) setRecommended((Array.isArray(data) ? data : []).slice(0, 5).map(toJob)); })
+      .then((data: any) => { if (active) setRecommended((Array.isArray(data) ? data : []).map(toJob)); })
       .catch(() => {})
       .finally(() => { if (active) setRecommendedLoading(false); });
     return () => { active = false; };
@@ -466,22 +430,8 @@ export default function OpportunitiesScreen() {
                     {/* Footer */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                          {['#F87171', '#60A5FA', '#34D399'].map((color, i) => (
-                            <View
-                              key={i}
-                              style={{
-                                width: 24, height: 24, borderRadius: 12,
-                                backgroundColor: color,
-                                borderWidth: 2, borderColor: '#F7F7F9',
-                                marginLeft: i === 0 ? 0 : -8,
-                                zIndex: 3 - i,
-                              }}
-                            />
-                          ))}
-                        </View>
                         <Text style={{ fontSize: 12, color: '#8A8D9F' }} className="font-sans">
-                          {opp.applicants.length > 0 ? `${opp.applicants.length} applied` : '0 applied'}
+                          {viewedByLabel((opp as { viewersCount?: number }).viewersCount)}
                         </Text>
                       </View>
 
@@ -593,7 +543,7 @@ export default function OpportunitiesScreen() {
             No recommended jobs yet.
           </Text>
         )}
-        {recommended.map(job => (
+        {byMatch(recommended, scores).slice(0, 5).map(job => (
           <JobCard
             key={job.id}
             job={job}

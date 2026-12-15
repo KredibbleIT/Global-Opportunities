@@ -2625,6 +2625,7 @@ export interface ShowcaseEntryWriteInput {
   bio: string;
   country: string;
   providedBy: string;
+  websiteUrl: string;
   photoUrl: string | null;
   visible: boolean;
   linkedAmbassadorId?: string;

@@ -52,7 +52,7 @@ export default function AmbassadorApplicationsPage() {
 
   return (
     <ListPage
-      title="Network"
+      title="Ambassadors"
       // SEC-150: the Ambassadors tab has its own "Applicant" stage (people staff added to the registry), which these requests from the app are not.
       subtitle="Requests from the app to become a Global Opportunity Desk ambassador. Approving adds the person to the Ambassadors tab and, if you choose, a channel. People staff add themselves start there as Applicant and are not listed here."
       toolbar={

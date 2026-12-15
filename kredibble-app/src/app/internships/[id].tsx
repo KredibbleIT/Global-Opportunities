@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CollapsibleRichText } from '../../components/ui/RichText';
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Bookmark, Sparkles, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronLeft, Bookmark, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontWeight, FontSize, Radius } from '../../constants/design';
@@ -11,6 +11,8 @@ import { getOpportunityById, applyForOpportunity } from '../../lib/api';
 import { askForCv, lacksCv } from '../../lib/apply-prompt';
 import { stepRoute } from '../../lib/profile-prompts';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
+import { recordView, viewedByLabel } from '../../lib/views';
+import { MatchBadge } from '../../components/ui/MatchBadge';
 
 const DEFAULT_RESPONSIBILITIES = [
   "Assist team members in executing key initiatives and workflows.",
@@ -22,6 +24,9 @@ const DEFAULT_RESPONSIBILITIES = [
 export default function InternshipDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => {
+    if (id) recordView(String(id));
+  }, [id]);
   const [internship, setInternship] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -190,16 +195,11 @@ export default function InternshipDetailScreen() {
           <Text style={styles.sectionTitle} className="font-sans">
             Good to know
           </Text>
-          <View style={styles.infoRow}>
-            <Sparkles size={16} color={Colors.success} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              92% Match
-            </Text>
-          </View>
+          <MatchBadge id={internship.id} row style={{ marginBottom: 10 }} />
           <View style={[styles.infoRow, { marginTop: 10 }]}>
             <Users size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
             <Text style={styles.infoText} className="font-sans">
-              {internship.applicantsCount || 0} applied
+              {viewedByLabel((internship as { viewersCount?: number }).viewersCount)}
             </Text>
           </View>
           <View style={[styles.infoRow, { marginTop: 10 }]}>

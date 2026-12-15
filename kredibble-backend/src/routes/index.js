@@ -15,6 +15,8 @@ import { env } from '../config/env.js';
 import { validate } from '../middleware/validate.js';
 import { staffInviteSchema, grantApplicationDecisionSchema } from '../schemas/admin.js';
 import { pushTokenSchema, notificationPreferencesSchema, alertPreferencesSchema, avatarSchema, profileUpdateSchema, SEEKER_PROFILE_FIELDS, HIRER_PROFILE_FIELDS } from '../schemas/auth.js';
+import { scoreListing } from '../lib/cv-match.js';
+import { readCv } from '../lib/cv-text.js';
 import { checkDateOfBirth } from '../lib/age.js';
 import { syncAppBeneficiary } from '../lib/app-beneficiaries.js';
 import { deleteImage, isStorageConfigured, storedFileExists, storedPathFromUrl } from '../lib/storage.js';
@@ -363,6 +365,9 @@ const collectionRoutes = ({
       // SEC-007: unknown keys are dropped, admin-only keys only for admins.
       const allowed = buildUpdatePayload(policy, req.body, req.auth?.role);
       const data = normalizeIn ? normalizeIn(allowed) : allowed;
+      // The link is stored under two names and findByIdAndUpdate skips the hook that keeps them in step: without
+      // this a removed link came back from the other name.
+      if (resourceName === 'Opportunity' && data.applyUrl !== undefined) data.applicationUrl = data.applyUrl;
       // SEC-151: a hirer editing a posting the Desk turned down sends it back for review, and the old reason goes.
       // (findByIdAndUpdate skips the model's save hooks, so this is spelled out here.)
       if (resourceName === 'Opportunity' && req.auth?.role !== ADMIN && existing.moderationStatus === 'rejected') {
@@ -1195,6 +1200,12 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     if (!opportunity) throw notFound('Opportunity');
     const { referralCode, ambassador } = await findReferringAmbassador(req.body.referralCode);
     const source = req.body.source === 'website' ? 'website' : 'app';
+    const visitorId = String(req.body.visitorId || '').trim() || undefined;
+    // A person is counted once, by account or else by the site's visitor id; the poster looking at their own listing is not.
+    const who = req.auth?.sub ? { userId: req.auth.sub } : visitorId ? { visitorId } : null;
+    const isNewViewer = Boolean(who)
+      && !(await OpportunityEngagement.exists({ opportunityId: opportunity._id, event: 'view', ...who }))
+      && !(req.auth?.sub && (await HirerAccount.exists({ _id: opportunity.hirerId, userId: req.auth.sub })));
     await OpportunityEngagement.create({
       opportunityId: opportunity._id,
       event: 'view',
@@ -1202,9 +1213,9 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
       userId: req.auth?.sub,
       ambassadorId: ambassador?._id,
       referralCode,
-      visitorId: String(req.body.visitorId || '').trim() || undefined,
+      visitorId,
     });
-    await Opportunity.findByIdAndUpdate(opportunity._id, { $inc: { [`views.${source}`]: 1 } });
+    await Opportunity.findByIdAndUpdate(opportunity._id, { $inc: { [`views.${source}`]: 1, ...(isNewViewer ? { viewersCount: 1 } : {}) } });
     res.status(202).json({ data: { recorded: true } });
   }));
 
@@ -2083,6 +2094,26 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
   /**
    * SEC-072: Seekers can list their own applications populated with opportunity summary.
    */
+  // How well the caller's CV fits each published listing. Events are not scored. Only a score of 50 or more is listed.
+  router.get('/users/me/matches', requireAuth, asyncHandler(async (req, res) => {
+    const profile = req.auth.role === 'seeker' ? await SeekerProfile.findOne({ userId: req.auth.sub }).select('resumeUrl').lean() : null;
+    if (!profile?.resumeUrl) return itemResponse(res, { status: 'no_cv', scores: {} });
+    const cv = await readCv(profile.resumeUrl);
+    if (!cv) return itemResponse(res, { status: 'unreadable', scores: {} });
+
+    const [listings, grants] = await Promise.all([
+      Opportunity.find({ ...publicOpportunityFilter(), type: { $nin: ['event', 'events', 'competition', 'competitions'] } })
+        .select('title description eligibility focusArea level country').sort({ createdAt: -1 }).limit(500).lean(),
+      Grant.find({ status: 'open' }).select('title sector').limit(200).lean(),
+    ]);
+    const scores = {};
+    for (const listing of [...listings, ...grants]) {
+      const score = scoreListing(cv, listing);
+      if (score !== null) scores[String(listing._id)] = score;
+    }
+    return itemResponse(res, { status: 'ready', scores });
+  }));
+
   router.get('/users/me/applications', requireAuth, asyncHandler(async (req, res) => {
     const { page, limit, skip } = parsePagination(req.query);
     const filter = { seekerId: req.auth.sub };

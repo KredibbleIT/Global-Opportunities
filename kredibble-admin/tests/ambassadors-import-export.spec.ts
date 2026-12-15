@@ -264,7 +264,7 @@ const asRoles = (context: BrowserContext, roles: string) => context.addCookies([
 const openNetwork = async (page: Page, context: BrowserContext, roles = 'super_admin') => {
   await asRoles(context, roles);
   await page.goto(`${BASE_URL}/network`, { timeout: 30_000 });
-  await expect(page.getByTestId('page-title')).toHaveText('Network');
+  await expect(page.getByTestId('page-title')).toHaveText('Ambassadors');
   await expect(page.locator('main tbody tr').first()).toBeVisible();
 };
 
@@ -762,7 +762,7 @@ test.describe('Ambassadors: access, history and accessibility (mock mode)', () =
         await expect(page.getByTestId('import-open')).toHaveCount(0);
         return;
       }
-      await expect(page.getByTestId('page-title')).toHaveText('Network');
+      await expect(page.getByTestId('page-title')).toHaveText('Ambassadors');
       await expect(page.getByRole('button', { name: /^Export/ })).toHaveCount(0);
       await expect(page.getByTestId('import-open')).toHaveCount(0);
       await expect(page.getByTestId('history-open')).toHaveCount(0);
@@ -876,7 +876,7 @@ const writeCsv = (name: string, lines: string[]): string => {
 
 const openLiveNetwork = async (page: Page) => {
   await page.goto(`${BASE_URL}/network`, { timeout: 30_000 });
-  await expect(page.getByTestId('page-title')).toHaveText('Network');
+  await expect(page.getByTestId('page-title')).toHaveText('Ambassadors');
   await expect(page.getByTestId('import-open')).toBeVisible();
   await expect(page.getByTestId('not-connected-notice')).toHaveCount(0);
 };

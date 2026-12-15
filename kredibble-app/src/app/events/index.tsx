@@ -98,11 +98,13 @@ export const EventCard = ({ event, onPress }: { event: EventItem; onPress: () =>
 
         {/* Footer row containing cost badge */}
         <View style={styles.cardFooter}>
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceText} className="font-sans">
-              {event.price}
-            </Text>
-          </View>
+          {!!event.price && (
+            <View style={styles.priceBadge}>
+              <Text style={styles.priceText} className="font-sans">
+                {event.price}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>
@@ -166,7 +168,7 @@ export default function EventsScreen() {
     venueName: j.venueName || j.location || '',
     venueAddress: j.venueAddress || j.location || '',
     date: j.eventDateTime || 'Upcoming',
-    price: j.eventTicketType === 'Paid' ? 'Paid' : 'Free',
+    price: j.price !== undefined ? String(j.price) : '',
     priceNum: Number(j.priceNum) || 0,
     theme: j.theme || j.title,
     duration: j.duration || '',
