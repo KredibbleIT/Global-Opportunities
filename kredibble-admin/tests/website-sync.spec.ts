@@ -59,6 +59,13 @@ test.describe('Website status (no browser)', () => {
     expect(websiteSummary({ state: 'pending' }, true)).toBe('Not sent to the website yet.');
   });
 
+  test('a note on a listing the website took (a country not on its list) shows only while it is synced', () => {
+    const note = 'The website does not know the country "Albania", so the listing was sent without a country.';
+    expect(websiteStatusOf({ wordpressSync: { status: 'synced', wordpressId: '9001', note } })?.note).toBe(note);
+    expect(websiteStatusOf({ wordpressSync: { status: 'failed', lastError: 'x', note } })?.note).toBeUndefined();
+    expect(websiteSaveProblem('Albania listing', websiteStatusOf({ wordpressSync: { status: 'synced', note } }))).toBeUndefined(); // saved and live: not an error
+  });
+
   test('synced says whether the website shows it; no status, or one the admin does not know, shows nothing', () => {
     const synced: ListingWebsiteStatus = { state: 'synced', wordpressId: '8539' };
     expect(websiteSummary(synced, true)).toBe('The website has the latest changes.');

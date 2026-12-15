@@ -19,6 +19,8 @@ export interface WordpressSyncRecord {
   status?: string;
   lastAttemptAt?: string;
   lastError?: string;
+  /** What the website left out of the last push that went through (a country not on its list). */
+  note?: string;
   media?: { logoId?: number; coverId?: number; lastError?: string };
 }
 
@@ -39,6 +41,8 @@ export interface ListingWebsiteStatus {
   reason?: string;
   /** Why the website refused the logo or the featured image. The listing itself may still have been sent. */
   pictureError?: string;
+  /** What the website left out of a listing it took (a country not on its list); only for a synced listing. */
+  note?: string;
   /** When the API last tried to send it (an ISO date and time). */
   lastAttemptAt?: string;
 }
@@ -75,6 +79,7 @@ export function websiteStatusOf(record: { wordpressSync?: WordpressSyncRecord | 
     wordpressId: filled(stored?.wordpressId) ?? filled(record.sync?.wordpressId),
     reason: websiteState === "synced" ? undefined : filled(record.sync?.error) ?? filled(stored?.lastError),
     pictureError: websiteState === "pending" ? undefined : pictureOrUndefined(filled(stored?.media?.lastError)),
+    note: websiteState === "synced" ? filled(stored?.note) : undefined,
     lastAttemptAt: filled(stored?.lastAttemptAt),
   };
 }

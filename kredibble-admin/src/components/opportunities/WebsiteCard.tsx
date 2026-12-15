@@ -10,7 +10,7 @@
  *
  * Props: status (the listing's website status), published (the listing's own status here)
  */
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Info } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 import { websiteSummary, type ListingWebsiteStatus } from "@/lib/website-sync";
 import { InfoCard } from "@/components/detail/InfoCard";
@@ -36,6 +36,13 @@ export function WebsiteCard({ status, published }: { status: ListingWebsiteStatu
       {status.state === "failed" && status.reason && <Problem testId="website-error">{`The website said: ${status.reason}`}</Problem>}
       {status.pictureError && (
         <Problem testId="website-picture-error">{`The picture was not sent: ${status.pictureError} Save the listing again to try again.`}</Problem>
+      )}
+      {/* The website took the listing but left something out (a country not on its list): worth knowing, not an error. */}
+      {status.note && (
+        <p data-testid="website-note" className="body-sm mt-3 flex min-w-0 items-start gap-2 text-ink">
+          <Info size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />
+          <span className="min-w-0 break-words">{status.note}</span>
+        </p>
       )}
       {hasFacts && (
         <div className="mt-4">
