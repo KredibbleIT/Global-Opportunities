@@ -76,6 +76,8 @@ const opportunitySchema = new mongoose.Schema({
   assignedWriterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   referralOnApply: { type: Boolean, default: false },
   referralCodeOnApply: { type: Boolean, default: false },
+  // A listing with its own application link can also take applications in the app (the profile and CV go to the Desk), when staff turn this on.
+  inAppApply: { type: Boolean, default: false },
   vetted: { type: Boolean, default: false, index: true },
   vettedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   vettedAt: Date,
@@ -282,6 +284,8 @@ const applicantSchema = new mongoose.Schema({
   status: { type: String, default: 'Applied' },
   skills: { type: String, default: '[]' },
   resumeUrl: String,
+  // The applicant's own note, typed in the app's apply sheet.
+  coverLetter: { type: String, trim: true, maxlength: 2000 },
   referralCode: String,
   ambassadorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Ambassador', index: true },
 }, { timestamps: true });

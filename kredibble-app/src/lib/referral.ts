@@ -18,8 +18,12 @@ export function normalizeReferralCode(text: string | null | undefined): string |
   return code ? code : undefined;
 }
 
-/** The application body: the usual note, plus the code when one was typed. */
-export function applicationBody(note: string, typedCode?: string | null): { coverLetter: string; referralCode?: string } {
+/** The application body: the person's note when they wrote one, plus the code when one was typed. */
+export function applicationBody(note: string, typedCode?: string | null): { coverLetter?: string; referralCode?: string } {
   const referralCode = normalizeReferralCode(typedCode);
-  return referralCode ? { coverLetter: note, referralCode } : { coverLetter: note };
+  const coverLetter = note.trim();
+  return {
+    ...(coverLetter ? { coverLetter } : {}),
+    ...(referralCode ? { referralCode } : {}),
+  };
 }

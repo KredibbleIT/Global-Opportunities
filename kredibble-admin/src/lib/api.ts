@@ -284,6 +284,7 @@ export type OpportunityRecord = {
   writerName?: string;
   referralOnApply?: boolean;
   referralCodeOnApply?: boolean;
+  inAppApply?: boolean;
   views?: { website: number; app: number };
   applications?: { website: number; app: number };
   /** SEC-151: set only while the posting is rejected. The code is one of REJECTION_REASONS; the label is what the hirer reads. */
