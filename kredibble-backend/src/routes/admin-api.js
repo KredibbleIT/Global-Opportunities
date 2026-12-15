@@ -413,7 +413,7 @@ const OPPORTUNITY_ALLOWED_FIELDS = [
   'vetted', 'vettedById', 'vettedBy', 'vettedOn', 'publishedAt', 'closesAt', 'deadline',
   'url', 'applyUrl', 'applicationUrl', 'applicationLink', 'costLabel', 'durationLabel',
   'format', 'country', 'logoUrl', 'organizationLogo', 'imageUrl', 'coverImage', 'images',
-  'writerId', 'assignedWriterId', 'referralOnApply', 'referralCodeOnApply', 'category', 'publish',
+  'writerId', 'assignedWriterId', 'referralOnApply', 'referralCodeOnApply', 'inAppApply', 'category', 'publish',
   'eligibility', 'benefits', 'fundingType', 'level', 'focusArea', 'certificateOffered',
 ];
 
@@ -480,6 +480,7 @@ export const toOpportunityAdminObject = (record) => {
     coverImage: raw.imageUrl || raw.coverImage,
     referralOnApply: Boolean(raw.referralOnApply || raw.referralCodeOnApply),
     referralCodeOnApply: Boolean(raw.referralOnApply || raw.referralCodeOnApply),
+    inAppApply: Boolean(raw.inAppApply),
     rejectionReasonLabel: rejectionReasonLabel(raw.rejectionReason) ?? undefined,
     rejectedAt: raw.rejectedAt ? new Date(raw.rejectedAt).toISOString() : undefined,
     views,

@@ -1,26 +1,27 @@
 import { useEffect, useState } from 'react';
 import { hasRichMarks } from '../../../lib/rich-text';
 import { RichText } from '../../../components/ui/RichText';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Image } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, CalendarClock, MapPin, Wallet, Timer, Laptop, Layers, Tag, BadgeCheck, Bookmark } from 'lucide-react-native';
+import { ChevronLeft, CalendarClock, MapPin, Wallet, Timer, Laptop, Layers, Tag, BadgeCheck, Bookmark, ExternalLink, Send, Check } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Radius } from '../../../constants/design';
 import { getOpportunityCategory } from '../../../constants/opportunityCategories';
 import { applyForOpportunity, getOpportunityById } from '../../../lib/api';
 import { applicationBody, asksForReferralCode } from '../../../lib/referral';
-import { askForCv, lacksCv } from '../../../lib/apply-prompt';
 import { stepRoute } from '../../../lib/profile-prompts';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { useSaved } from '../../../lib/useSaved';
-import { applyUrlOf, deadlineBadge, formatDeadline, formatLabel, fundingOf, isClosed, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
+import { applyUrlOf, deadlineBadge, formatDeadline, formatLabel, fundingOf, isClosed, offersInAppApply, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
+import { ApplyInAppSheet } from '../../../components/opportunities/ApplyInAppSheet';
 import { recordView } from '../../../lib/views';
 import { MatchBadge } from '../../../components/ui/MatchBadge';
 
 // One listing of a category without a screen of its own (volunteering, scholarships, fellowships, training, mentorship): the organisation, the key
-// facts, the description, who can apply and what it offers, and Apply. Apply opens the listing's own application link when it has one; otherwise
-// the application is sent through the app. When the listing asks for an ambassador's referral code (GOD-T105), an optional field
-// above Apply takes it and it goes with the application, so the ambassador who sent the person is credited.
+// facts, the description, who can apply and what it offers, and Apply. "Apply on the website" opens the listing's own application link;
+// "Apply in the app" opens a sheet that sends the person's profile, CV and an optional note to the Desk. A listing without a link only has the
+// in-app application; a listing with one has both when staff turned on in-app applications for it. When the listing asks for an
+// ambassador's referral code (GOD-T105), the sheet takes it and it goes with the application, so the ambassador is credited.
 
 function Fact({ icon: Icon, label, value }: { icon: typeof MapPin; label: string; value: string }) {
   return (
@@ -78,7 +79,7 @@ export default function OpportunityListingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState(false);
-  const [referralCode, setReferralCode] = useState('');
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -92,29 +93,34 @@ export default function OpportunityListingScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/opportunities' as any));
 
-  const apply = async () => {
+  const openWebsite = () => {
+    const url = item ? applyUrlOf(item) : null;
+    if (!url) return;
+    Linking.openURL(url).catch(() => showToast('Could not open the application link.'));
+  };
+
+  const openSheet = () => {
     if (!item || applying || applied) return;
-    const url = applyUrlOf(item);
-    if (url) {
-      Linking.openURL(url).catch(() => showToast('Could not open the application link.'));
-      return;
-    }
-        if (lacksCv()) {
-      const choice = await askForCv();
-      if (choice === 'cancel') return;
-      if (choice === 'add') {
-        router.push(stepRoute('cv') as never);
-        return;
-      }
-    }
+    setSheetOpen(true);
+  };
+
+  const addCv = () => {
+    setSheetOpen(false);
+    router.push(stepRoute('cv') as never);
+  };
+
+  const sendApplication = async (note: string, referralCode: string) => {
+    if (!item || applying || applied) return;
     setApplying(true);
     try {
-      await applyForOpportunity(String(id), applicationBody('Applied via the Global Opportunity Desk app', asksForReferralCode(item) ? referralCode : ''));
+      await applyForOpportunity(String(id), applicationBody(note, asksForReferralCode(item) ? referralCode : ''));
       setApplied(true);
+      setSheetOpen(false);
       showToast(`Your application to ${item.title} was sent.`);
     } catch (err: any) {
       if (err?.status === 409 || err?.message?.includes('already applied')) {
         setApplied(true);
+        setSheetOpen(false);
         showToast('You have already applied for this opportunity.');
       } else if (err?.message?.includes('Invalid referral code')) {
         showToast('That referral code was not found. Check it with the ambassador, or clear it to apply without one.');
@@ -155,6 +161,7 @@ export default function OpportunityListingScreen() {
   const format = formatLabel(item);
   const logo = item.organizationLogo || item.logoUrl;
   const external = !!applyUrlOf(item);
+  const inApp = offersInAppApply(item);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
@@ -218,41 +225,58 @@ export default function OpportunityListingScreen() {
         <Section title="What it offers" lines={toLines(item.benefits)} text={item.benefits} />
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
-        {asksForReferralCode(item) && !external && !closed && !applied && (
-          <View style={{ marginBottom: 10 }}>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.textBody, marginBottom: 6 }} className="font-sans" nativeID="referral-label">
-              Ambassador referral code (optional)
-            </Text>
-            <TextInput
-              value={referralCode}
-              onChangeText={setReferralCode}
-              placeholder="e.g. GOD-AB12CD"
-              placeholderTextColor={Colors.textMuted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              accessibilityLabelledBy="referral-label"
-              accessibilityHint="The code of the ambassador who told you about this opportunity"
-              testID="referral-code-input"
-              style={{ height: 48, borderRadius: 12, borderWidth: 1, borderColor: Colors.borderDefault, backgroundColor: Colors.bgCard, paddingHorizontal: 14, fontSize: 15, color: Colors.textDefault }}
-            />
+      <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 10 }}>
+        {closed ? (
+          <View style={{ height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C9CAD6' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} className="font-sans">Applications closed</Text>
           </View>
+        ) : (
+          <>
+            {external && (
+              <TouchableOpacity
+                onPress={openWebsite}
+                accessibilityRole="link"
+                accessibilityHint="Opens the organisation's own application page"
+                testID="apply-website"
+                style={{ height: 52, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} className="font-sans">Apply on the website</Text>
+                <ExternalLink size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+            {inApp && (
+              <TouchableOpacity
+                onPress={openSheet}
+                disabled={applying || applied}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: applying || applied }}
+                accessibilityHint="Sends your profile and CV to the Global Opportunity Desk"
+                testID="apply-in-app"
+                // With a website button above it, this is the secondary choice (white, outlined); alone it is the main button.
+                style={external
+                  ? { height: 52, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: applied ? '#F3F4F8' : '#FFFFFF', borderWidth: 1.5, borderColor: applied ? '#E5E6F2' : Colors.primary }
+                  : { height: 52, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: applied ? '#C9CAD6' : Colors.primary }}
+              >
+                {applied ? <Check size={16} color={external ? Colors.textMuted : '#FFFFFF'} /> : <Send size={16} color={external ? Colors.primary : '#FFFFFF'} />}
+                <Text style={{ color: external ? (applied ? Colors.textMuted : Colors.primary) : '#FFFFFF', fontSize: 15, fontWeight: '700' }} className="font-sans">
+                  {applied ? 'Applied in the app' : external ? 'Apply in the app' : 'Apply now'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </>
         )}
-        <TouchableOpacity
-          onPress={apply}
-          disabled={closed || applying || applied}
-          accessibilityRole="button"
-          style={{ height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: closed || applied ? '#C9CAD6' : Colors.primary }}
-        >
-          {applying ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} className="font-sans">
-              {closed ? 'Applications closed' : applied ? 'Applied' : external ? 'Apply on the website' : 'Apply now'}
-            </Text>
-          )}
-        </TouchableOpacity>
       </View>
+
+      <ApplyInAppSheet
+        visible={sheetOpen}
+        title={String(item.title ?? '')}
+        organisation={org || undefined}
+        asksForReferralCode={asksForReferralCode(item)}
+        sending={applying}
+        onClose={() => setSheetOpen(false)}
+        onAddCv={addCv}
+        onSend={sendApplication}
+      />
     </SafeAreaView>
   );
 }

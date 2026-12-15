@@ -109,6 +109,12 @@ export const applyUrlOf = (item: Listing): string | null => {
   return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null;
 };
 
+/**
+ * True when the listing takes applications in the app: always when it has no application link of its own, and beside the link when staff
+ * turned on in-app applications for it (`inAppApply`).
+ */
+export const offersInAppApply = (item: Listing): boolean => !applyUrlOf(item) || item.inAppApply === true;
+
 /** A text block as bullet lines ("- a", "• a" or one per line); one line stays a paragraph. */
 export const toLines = (value: unknown): string[] =>
   typeof value === 'string'

@@ -62,6 +62,8 @@ export interface Listing {
   writerId?: string;
   /** Adds the ambassador's referral code to the apply link. */
   referralOnApply: boolean;
+  /** Also takes applications in the app (profile, CV and a note), beside the application link. */
+  inAppApply?: boolean;
   /** Who can apply and what it offers (one point a line). */
   eligibility?: string;
   benefits?: string;

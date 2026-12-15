@@ -184,7 +184,7 @@ export const RESOURCE_POLICIES = {
     create: [SEEKER, HIRER, ADMIN],
     update: [HIRER, ADMIN],
     delete: [HIRER, ADMIN],
-    createFields: ['opportunityId', 'seekerId', 'name', 'skills', 'resumeUrl'],
+    createFields: ['opportunityId', 'seekerId', 'name', 'skills', 'resumeUrl', 'coverLetter'],
     updateFields: ['status'],
   },
   'grant-applications': {
