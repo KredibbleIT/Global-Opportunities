@@ -119,8 +119,34 @@ const channelMessageSchema = new mongoose.Schema({
   // null = an announcement; otherwise the announcement this message replies to.
   parentId: { type: mongoose.Schema.Types.ObjectId, ref: 'ChannelMessage', default: null, index: true },
   allowReplies: { type: Boolean, default: false },
+  // Kept on the message so the channel shows it without counting. Each member counts once; the sender's own views do not count.
+  viewCount: { type: Number, default: 0 },
 }, { timestamps: true });
 channelMessageSchema.index({ channelId: 1, createdAt: -1 });
+
+// What members do with a channel announcement, as on a WhatsApp channel: one reaction and one view per person per message.
+const channelMessageReactionSchema = new mongoose.Schema({
+  messageId: { type: mongoose.Schema.Types.ObjectId, ref: 'ChannelMessage', required: true },
+  channelId: { type: mongoose.Schema.Types.ObjectId, ref: 'Channel', required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  emoji: { type: String, required: true },
+}, { timestamps: true });
+channelMessageReactionSchema.index({ messageId: 1, userId: 1 }, { unique: true });
+
+const channelMessageViewSchema = new mongoose.Schema({
+  messageId: { type: mongoose.Schema.Types.ObjectId, ref: 'ChannelMessage', required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+}, { timestamps: true });
+channelMessageViewSchema.index({ messageId: 1, userId: 1 }, { unique: true });
+
+// A deleted message takes its reactions and views with it.
+channelMessageSchema.post('findOneAndDelete', async (message) => {
+  if (!message) return;
+  await Promise.all([
+    mongoose.model('ChannelMessageReaction').deleteMany({ messageId: message._id }),
+    mongoose.model('ChannelMessageView').deleteMany({ messageId: message._id }),
+  ]);
+});
 
 const reportSchema = new mongoose.Schema({
   targetType: { type: String, required: true, index: true }, // e.g. post, profile
@@ -142,5 +168,7 @@ export const ChannelPostReaction = mongoose.model('ChannelPostReaction', channel
 export const ChannelPostView = mongoose.model('ChannelPostView', channelPostViewSchema);
 export const ChannelPostResponse = mongoose.model('ChannelPostResponse', channelPostResponseSchema);
 export const ChannelMessage = mongoose.model('ChannelMessage', channelMessageSchema);
+export const ChannelMessageReaction = mongoose.model('ChannelMessageReaction', channelMessageReactionSchema);
+export const ChannelMessageView = mongoose.model('ChannelMessageView', channelMessageViewSchema);
 export const CommunityMembership = mongoose.model('CommunityMembership', communityMembershipSchema);
 export const Report = mongoose.model('Report', reportSchema);

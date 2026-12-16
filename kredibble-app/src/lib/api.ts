@@ -1237,6 +1237,11 @@ export interface ChatMessage {
   senderRole: 'seeker' | 'hirer' | 'admin';
   body: string;
   createdAt: string;
+  /** Announcements only: how many members saw it (each once; the sender's own views do not count). */
+  viewCount?: number;
+  /** Announcements only: reaction totals, most first, and the caller's own reaction. */
+  reactions?: { emoji: string; count: number }[];
+  myReaction?: string | null;
 }
 
 /** Announcements of a channel. `canPost` is true only for people who can post (channel admins). */
@@ -1255,6 +1260,22 @@ export const sendChannelMessage = async (channelId: string, body: string, option
     body: JSON.stringify({ body, ...options }),
   });
 };
+
+const channelMessage = (channelId: string, messageId: string, rest = '') =>
+  `/community/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}${rest}`;
+
+/** Sets the caller's reaction on an announcement (one per person), or removes it with `null`. Returns the new totals. */
+export const setChannelMessageReaction = (channelId: string, messageId: string, emoji: string | null) =>
+  request<{ reactions: { emoji: string; count: number }[]; myReaction: string | null }>(channelMessage(channelId, messageId, '/reaction'), emoji
+    ? { method: 'PUT', body: JSON.stringify({ emoji }) }
+    : { method: 'DELETE' });
+
+/** Counts the caller as a viewer of these announcements (each person once per announcement). */
+export const recordChannelMessageViews = (channelId: string, messageIds: string[]) =>
+  request<{ counted: number }>(`/community/channels/${encodeURIComponent(channelId)}/messages/views`, {
+    method: 'POST',
+    body: JSON.stringify({ messageIds }),
+  });
 
 /** Follow (join) a channel. Public channels are joined straight away; others wait for an admin to accept. */
 export const joinChannel = async (channelId: string) => {

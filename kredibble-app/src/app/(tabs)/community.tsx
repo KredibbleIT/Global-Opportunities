@@ -9,6 +9,7 @@ import { getChannels, createChannel, joinChannel, uploadFile } from '../../lib/a
 import { pickImage } from '../../lib/file-picker';
 import { useToast } from '../../components/ui/ToastProvider';
 import { useChannelRemoved } from '../../lib/useChannelRemoved';
+import { ChannelAvatar } from '../../components/community/ChannelAvatar';
 
 // ─── Logo ─────────────────────────────────────────────────────────────────────
 const LogoSVG = () => (
@@ -21,24 +22,6 @@ const LogoSVG = () => (
 
 // ─── Channel picture ──────────────────────────────────────────────────────────
 // The picture the channel's creator added; a channel without one shows a coloured circle with its first letter.
-const ChannelAvatar = ({ uri, name, size, marginRight = 12 }: { uri?: string; name?: string; size: number; marginRight?: number }) => {
-  const [failed, setFailed] = useState(false);
-  if (uri && !failed) {
-    return (
-      <Image
-        source={{ uri }}
-        onError={() => setFailed(true)}
-        style={{ width: size, height: size, borderRadius: size / 2, marginRight, backgroundColor: Colors.bgAlt }}
-      />
-    );
-  }
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, marginRight, backgroundColor: Colors.primaryTransparent, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: size * 0.4, fontWeight: '700', color: Colors.primary }}>{(name || '?').trim().charAt(0).toUpperCase()}</Text>
-    </View>
-  );
-};
-
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export default function CommunityScreen() {
   const router = useRouter();
