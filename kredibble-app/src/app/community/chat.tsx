@@ -1,23 +1,34 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveRemovedChannel } from '../../lib/useChannelRemoved';
 import {
-  View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Switch,
+  View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Switch, Pressable,
+  type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { MessageCircle, MessageCircleOff, Send } from 'lucide-react-native';
-import { Colors, Radius } from '../../constants/design';
-import { Header } from '../../components/ui/Header';
+import { ChevronDown, ChevronLeft, Megaphone, Send } from 'lucide-react-native';
+import { Colors } from '../../constants/design';
 import { useToast } from '../../components/ui/ToastProvider';
 import { socketService } from '../../lib/socket';
-import { getChannelMessages, sendChannelMessage, type ChatMessage } from '../../lib/api';
+import {
+  getChannel, getChannelMessages, sendChannelMessage, setChannelMessageReaction, type ChatMessage,
+} from '../../lib/api';
+import { CHANNEL_VIEWABILITY, useChannelViews } from '../../lib/useChannelViews';
+import { followersLabel, nextChannelReaction, withDayDividers, withMyReaction, type ChannelRow } from '../../lib/channel-chat';
+import { ChannelAvatar } from '../../components/community/ChannelAvatar';
+import { ChannelPattern } from '../../components/community/ChannelPattern';
+import { ChannelPostBubble } from '../../components/community/ChannelPostBubble';
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+/** How far from the newest post the reader has scrolled before the "back to latest" button shows. */
+const SHOW_LATEST_AFTER = 260;
+/** The announcement id of a list row, or null for a date divider (only announcements count views). */
+const postIdOfRow = (item: unknown): string | null => ((item as ChannelRow)?.kind === 'post' ? (item as Extract<ChannelRow, { kind: 'post' }>).post.id : null);
 
 /**
- * A channel works like a WhatsApp channel: admins post, everyone reads, and each post says whether members may reply.
- * Members open a post to read its replies and, when replies are on, add their own. Admins also choose "Allow replies"
- * when they write a post. New posts, reply counts and the replies setting update live over the socket.
+ * A channel works like a WhatsApp channel: admins post, everyone reads, and each post says whether members may reply. The screen has
+ * the channel's picture, name and followers at the top, a doodle wallpaper, date dividers, and announcements as bubbles with their view
+ * count, reactions (hold a post or tap the smiley; one per person) and replies. New posts, reply counts, reactions and the replies
+ * setting update live over the socket. Each post a member sees counts once as a view.
  */
 export default function ChannelChatScreen() {
   const router = useRouter();
@@ -27,12 +38,16 @@ export default function ChannelChatScreen() {
   const { showToast } = useToast();
 
   const [posts, setPosts] = useState<ChatMessage[] | null>(null);
+  const [channel, setChannel] = useState<{ name?: string; avatar?: string; memberCount?: number } | null>(null);
   const [canPost, setCanPost] = useState(false);
   const [draft, setDraft] = useState('');
   const [allowReplies, setAllowReplies] = useState(true);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [showLatest, setShowLatest] = useState(false);
+  const listRef = useRef<FlatList<ChannelRow>>(null);
+  const nearBottom = useRef(true);
 
   useEffect(() => {
     if (!channelId) return;
@@ -44,10 +59,12 @@ export default function ChannelChatScreen() {
         setCanPost(result.canPost);
       })
       .catch(err => { if (!cancelled) setFailed(err instanceof Error ? err.message : 'Could not load the channel.'); });
+    // The header's picture and follower count; the screen works without them.
+    getChannel(channelId).then(found => { if (!cancelled) setChannel(found); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [channelId]);
 
-  // Live updates: a new post, a reply (bumps the count), or a changed replies setting.
+  // Live updates: a new post, a reply (bumps the count), a changed replies setting, or new reaction totals.
   useEffect(() => {
     if (!channelId) return;
     let cancelled = false;
@@ -65,6 +82,10 @@ export default function ChannelChatScreen() {
       if (message?.channelId !== channelId) return;
       setPosts(prev => prev?.map(p => (p.id === message.id ? { ...p, allowReplies: message.allowReplies } : p)) ?? prev);
     };
+    const onReactions = (update: { channelId: string; messageId: string; reactions: ChatMessage['reactions'] }) => {
+      if (update?.channelId !== channelId) return;
+      setPosts(prev => prev?.map(p => (p.id === update.messageId ? { ...p, reactions: update.reactions ?? [] } : p)) ?? prev);
+    };
 
     socketService
       .connect()
@@ -74,6 +95,7 @@ export default function ChannelChatScreen() {
         attached.emit('join_channel', channelId);
         attached.on('chat_message', onMessage);
         attached.on('chat_message_updated', onUpdated);
+        attached.on('chat_message_reactions', onReactions);
       })
       .catch(() => {
         // Realtime is an enhancement; the posts above still load.
@@ -83,9 +105,13 @@ export default function ChannelChatScreen() {
       if (attached) {
         attached.off('chat_message', onMessage);
         attached.off('chat_message_updated', onUpdated);
+        attached.off('chat_message_reactions', onReactions);
       }
     };
   }, [channelId]);
+
+  // Views: posts that come on screen are counted once, in small batches.
+  const onViewableItemsChanged = useChannelViews(channelId, postIdOfRow);
 
   const send = async () => {
     const body = draft.trim();
@@ -95,6 +121,7 @@ export default function ChannelChatScreen() {
       const saved = await sendChannelMessage(channelId, body, { allowReplies });
       setPosts(prev => (prev && prev.some(p => p.id === saved.id) ? prev : [...(prev ?? []), saved]));
       setDraft('');
+      nearBottom.current = true;
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Your post could not be sent.', 'error');
     } finally {
@@ -102,72 +129,134 @@ export default function ChannelChatScreen() {
     }
   };
 
-  const openThread = (post: ChatMessage) =>
-    router.push({ pathname: '/community/thread', params: { channelId, messageId: post.id, name: params.name ? String(params.name) : '' } } as any);
+  const openThread = useCallback((post: ChatMessage) =>
+    router.push({ pathname: '/community/thread', params: { channelId, messageId: post.id, name: params.name ? String(params.name) : '' } } as any),
+  [router, channelId, params.name]);
+
+  const openPicker = useCallback((post: ChatMessage) => setPickerFor(current => (current === post.id ? null : post.id)), []);
+
+  // Reactions change on screen straight away; the server's totals replace them, and a failure puts the post back as it was.
+  const react = useCallback(async (post: ChatMessage, emoji: string) => {
+    setPickerFor(null);
+    const next = nextChannelReaction(post, emoji);
+    setPosts(prev => prev?.map(p => (p.id === post.id ? withMyReaction(p, next) : p)) ?? prev);
+    try {
+      const saved = await setChannelMessageReaction(channelId, post.id, next);
+      setPosts(prev => prev?.map(p => (p.id === post.id ? { ...p, reactions: saved.reactions, myReaction: saved.myReaction } : p)) ?? prev);
+    } catch (err) {
+      setPosts(prev => prev?.map(p => (p.id === post.id ? { ...p, reactions: post.reactions, myReaction: post.myReaction } : p)) ?? prev);
+      showToast(err instanceof Error ? err.message : 'Your reaction could not be saved.', 'error');
+    }
+  }, [channelId, showToast]);
+
+  const rows = useMemo(() => withDayDividers(posts ?? []), [posts]);
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const fromBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+    nearBottom.current = fromBottom < 80;
+    setShowLatest(fromBottom > SHOW_LATEST_AFTER);
+  };
+
+  const title = channel?.name || (params.name ? String(params.name) : 'Channel');
+  const followers = followersLabel(channel?.memberCount);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.white }} edges={['top', 'left', 'right', 'bottom']}>
-      <Header title={params.name ? String(params.name) : 'Channel'} showBack />
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Colors.bgScreen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {posts === null && !failed ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={Colors.primary} />
-          </View>
-        ) : failed ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-            <Text style={{ color: Colors.textMuted, textAlign: 'center' }} className="font-sans">{failed}</Text>
-          </View>
-        ) : (
-          <FlatList
-            ref={listRef}
-            data={posts ?? []}
-            keyExtractor={p => p.id}
-            contentContainerStyle={{ padding: 16, flexGrow: 1 }}
-            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-            ListEmptyComponent={
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: Colors.textMuted, textAlign: 'center' }} className="font-sans">
-                  {canPost ? 'No posts yet. Write the first one below.' : 'No posts yet. Updates from the Global Opportunity Desk team will appear here.'}
-                </Text>
-              </View>
-            }
-            renderItem={({ item }) => (
-              <View style={{ marginBottom: 14 }}>
-                <View
-                  style={{
-                    alignSelf: 'flex-start', maxWidth: '92%', backgroundColor: Colors.bgCard, borderWidth: 1,
-                    borderColor: Colors.borderDefault, borderRadius: Radius.card, paddingHorizontal: 14, paddingVertical: 12,
-                  }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: Colors.accent700, marginBottom: 4 }} className="font-sans">
-                    {item.senderName}{item.senderRole === 'admin' ? '  ·  Global Opportunity Desk' : ''}
-                  </Text>
-                  <Text style={{ fontSize: 15, lineHeight: 22, color: Colors.textBody }} className="font-sans">{item.body}</Text>
-                  <Text style={{ fontSize: 10, marginTop: 6, alignSelf: 'flex-end', color: Colors.textMuted }} className="font-sans">{timeOf(item.createdAt)}</Text>
-                </View>
+      {/* Header: back, the channel's picture, name and followers */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EEEDF5', backgroundColor: Colors.white }}>
+        <TouchableOpacity
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/community' as any))}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+          style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <ChevronLeft size={24} color={Colors.textBody} />
+        </TouchableOpacity>
+        <ChannelAvatar uri={channel?.avatar} name={title} size={38} marginRight={10} />
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={{ fontSize: 16, color: Colors.textBody }} className="font-sans font-bold" accessibilityRole="header">{title}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 1 }} className="font-sans">
+            {followers ? `Channel · ${followers}` : 'Channel'}
+          </Text>
+        </View>
+      </View>
 
-                <TouchableOpacity
-                  onPress={() => openThread(item)}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.allowReplies ? 'Open replies' : 'Replies are off'}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, marginLeft: 4, alignSelf: 'flex-start' }}
-                >
-                  {item.allowReplies ? <MessageCircle size={16} color={Colors.primary} /> : <MessageCircleOff size={16} color={Colors.textMuted} />}
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: item.allowReplies ? Colors.primary : Colors.textMuted }} className="font-sans">
-                    {item.allowReplies
-                      ? item.replyCount === 0 ? 'Reply' : `${item.replyCount} ${item.replyCount === 1 ? 'reply' : 'replies'}`
-                      : item.replyCount > 0 ? `Replies off · ${item.replyCount}` : 'Replies are off'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          />
-        )}
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Colors.bgScreen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ flex: 1 }}>
+          <ChannelPattern />
+          {posts === null && !failed ? (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <ActivityIndicator color={Colors.primary} />
+            </View>
+          ) : failed ? (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+              <Text style={{ color: Colors.textMuted, textAlign: 'center' }} className="font-sans">{failed}</Text>
+            </View>
+          ) : (
+            <Pressable style={{ flex: 1 }} onPress={() => setPickerFor(null)} accessible={false}>
+              <FlatList
+                ref={listRef}
+                data={rows}
+                keyExtractor={row => row.key}
+                extraData={pickerFor}
+                contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 16, flexGrow: 1 }}
+                onContentSizeChange={() => { if (nearBottom.current) listRef.current?.scrollToEnd({ animated: false }); }}
+                onScroll={onScroll}
+                scrollEventThrottle={64}
+                onScrollBeginDrag={() => setPickerFor(null)}
+                onViewableItemsChanged={onViewableItemsChanged}
+                viewabilityConfig={CHANNEL_VIEWABILITY}
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+                    <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                      <Megaphone size={24} color={Colors.primary} />
+                    </View>
+                    <Text style={{ color: Colors.textMuted, textAlign: 'center', lineHeight: 20 }} className="font-sans">
+                      {canPost ? 'No posts yet. Write the first one below.' : 'No posts yet. Updates from the Global Opportunity Desk team will appear here.'}
+                    </Text>
+                  </View>
+                }
+                renderItem={({ item }) => (item.kind === 'day' ? (
+                  <View style={{ alignItems: 'center', marginVertical: 10 }} accessibilityRole="header">
+                    <View style={{ backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 1, borderColor: '#ECEAF5' }}>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.textMuted }} className="font-sans">{item.label}</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <ChannelPostBubble
+                    post={item.post}
+                    pickerOpen={pickerFor === item.post.id}
+                    onOpenPicker={openPicker}
+                    onReact={react}
+                    onOpenThread={openThread}
+                  />
+                ))}
+              />
+            </Pressable>
+          )}
+
+          {showLatest && (
+            <TouchableOpacity
+              onPress={() => listRef.current?.scrollToEnd({ animated: true })}
+              accessibilityRole="button"
+              accessibilityLabel="Go to the latest post"
+              style={{
+                position: 'absolute', right: 14, bottom: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.white,
+                alignItems: 'center', justifyContent: 'center', shadowColor: '#1F1147', shadowOpacity: 0.15, shadowRadius: 8,
+                shadowOffset: { width: 0, height: 3 }, elevation: 4,
+              }}
+            >
+              <ChevronDown size={22} color={Colors.primary} />
+            </TouchableOpacity>
+          )}
+        </View>
 
         {canPost ? (
-          <View style={{ padding: 12, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: Colors.borderDefault, gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+          <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 8, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: '#EEEDF5', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
@@ -176,8 +265,8 @@ export default function ChannelChatScreen() {
                 multiline
                 maxLength={2000}
                 style={{
-                  flex: 1, maxHeight: 110, minHeight: 48, borderRadius: Radius.control, borderWidth: 1, borderColor: Colors.borderInput,
-                  paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: Colors.textBody, backgroundColor: Colors.bgCard,
+                  flex: 1, maxHeight: 120, minHeight: 44, borderRadius: 22, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12,
+                  fontSize: 15, color: Colors.textBody, backgroundColor: '#F3F2F8',
                 }}
               />
               <TouchableOpacity
@@ -186,14 +275,14 @@ export default function ChannelChatScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Send post"
                 style={{
-                  width: 48, height: 48, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center',
+                  width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: !draft.trim() || sending ? Colors.primary10 : Colors.primary,
                 }}
               >
-                {sending ? <ActivityIndicator color={Colors.primary} /> : <Send size={20} color={!draft.trim() ? Colors.primary : Colors.white} />}
+                {sending ? <ActivityIndicator color={Colors.primary} /> : <Send size={19} color={!draft.trim() ? Colors.primary : Colors.white} />}
               </TouchableOpacity>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
               <Text style={{ fontSize: 13, color: Colors.textBody }} className="font-sans">Allow members to reply</Text>
               <Switch
                 value={allowReplies}
@@ -205,9 +294,10 @@ export default function ChannelChatScreen() {
             </View>
           </View>
         ) : (
-          <View style={{ padding: 14, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: Colors.borderDefault }}>
-            <Text style={{ fontSize: 12, color: Colors.textBody, fontWeight: '300', textAlign: 'center' }} className="font-sans">
-              Only admins can post here. You can reply to posts that allow replies.
+          <View style={{ paddingVertical: 12, paddingHorizontal: 16, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: '#EEEDF5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Megaphone size={15} color={Colors.textMuted} />
+            <Text style={{ fontSize: 12.5, color: Colors.textMuted, textAlign: 'center', flexShrink: 1 }} className="font-sans">
+              Only admins post here. Hold a post to react, or reply where replies are on.
             </Text>
           </View>
         )}

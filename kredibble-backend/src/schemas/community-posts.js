@@ -54,6 +54,23 @@ export const postReactionSchema = z.object({
 
 export const postParamsSchema = z.object({ body: z.any(), query: z.any(), params: postParams });
 
+// Reactions and views on channel announcements (the WhatsApp-style channel screen); the same six reactions as feed posts.
+const messageParams = z.object({ channelId: objectId, messageId: objectId });
+
+export const messageReactionSchema = z.object({
+  body: z.object({ emoji: z.enum(POST_REACTIONS) }).strict(),
+  query: z.any(),
+  params: messageParams,
+});
+
+export const messageParamsSchema = z.object({ body: z.any(), query: z.any(), params: messageParams });
+
+export const messageViewsSchema = z.object({
+  body: z.object({ messageIds: z.array(objectId).min(1).max(50) }).strict(),
+  query: z.any(),
+  params: z.object({ channelId: objectId }),
+});
+
 export const createPostResponseSchema = z.object({
   body: z.object({ body: z.string().trim().min(1, 'Write a response first').max(1000) }).strict(),
   query: z.any(),

@@ -50,8 +50,10 @@ import { postChannelMessage, listChannelMessages, getThread, findPost } from '..
 import { evictFromChannelRoom } from '../socket.js';
 import { chatMessageSchema } from '../schemas/ambassador.js';
 import {
-  createChannelPostSchema, createPostResponseSchema, postParamsSchema, postReactionSchema, postResponseParamsSchema, postViewsSchema,
+  createChannelPostSchema, createPostResponseSchema, messageParamsSchema, messageReactionSchema, messageViewsSchema, postParamsSchema,
+  postReactionSchema, postResponseParamsSchema, postViewsSchema,
 } from '../schemas/community-posts.js';
+import { findAnnouncement, recordMessageViews, setMessageReaction } from '../lib/channel-message-engagement.js';
 import { getReferenceDataGroups, getReferenceDataList, addReferenceDataItem, addReferenceDataAlias, toPublicReferenceList } from '../lib/reference-data.js';
 import { callerSegments, channelSegments, normalizeSegments, resolveSegments, segmentsClause, sharesSegment, GENERAL_SEGMENT } from '../lib/segments.js';
 
@@ -1303,7 +1305,9 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const channel = await getChannelOrThrow(req.params.channelId);
     assertChannelVisible(channel, req.auth);
     if (!await canAccessChannel(channel, req.auth)) throw new ApiError(403, 'You do not have access to this private group');
-    itemResponse(res, toClientObject(channel));
+    // The channel screen's header shows how many people follow it (active members), as a WhatsApp channel does.
+    const memberCount = await CommunityMembership.countDocuments({ channelId: channel._id, status: 'active' });
+    itemResponse(res, { ...toClientObject(channel), memberCount });
   }));
 
   router.patch('/community/channels/:channelId', requireAuth, asyncHandler(async (req, res) => {
@@ -1419,7 +1423,7 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const channel = await getChannelOrThrow(req.params.channelId);
     await assertCanChat(channel, req.auth);
     const [posts, canPost] = await Promise.all([
-      listChannelMessages(channel._id, { before: req.query.before, limit: req.query.limit }),
+      listChannelMessages(channel._id, { before: req.query.before, limit: req.query.limit, userId: req.auth.sub }),
       canManageChannel(channel, req.auth),
     ]);
     itemResponse(res, { posts, canPost });
@@ -1429,7 +1433,7 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const channel = await getChannelOrThrow(req.params.channelId);
     await assertCanChat(channel, req.auth);
     if (!mongoose.isValidObjectId(req.params.messageId)) throw notFound('Message');
-    const thread = await getThread(channel._id, req.params.messageId);
+    const thread = await getThread(channel._id, req.params.messageId, req.auth.sub);
     if (!thread) throw notFound('Message');
     const isManager = await canManageChannel(channel, req.auth);
     itemResponse(res, { ...thread, canReply: isManager || thread.post.allowReplies, canManage: isManager });
@@ -1450,6 +1454,33 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const sender = await User.findById(req.auth.sub).select('name role');
     const message = await postChannelMessage({ channel, sender, body: req.body.body, parentId, allowReplies: req.body.allowReplies });
     res.status(201).json({ data: message });
+  }));
+
+  // Reactions and views on announcements, as on a WhatsApp channel: anyone who can read the channel (and is not banned) can react
+  // and is counted once as a viewer. Totals are visible to everyone; nobody sees who reacted.
+  router.post('/community/channels/:channelId/messages/views', requireAuth, validate(messageViewsSchema), asyncHandler(async (req, res) => {
+    const channel = await getChannelOrThrow(req.params.channelId);
+    await assertCanChat(channel, req.auth);
+    const counted = await recordMessageViews({ channelId: channel._id, messageIds: req.body.messageIds, userId: req.auth.sub });
+    itemResponse(res, { counted });
+  }));
+
+  const getAnnouncement = async (req) => {
+    const channel = await getChannelOrThrow(req.params.channelId);
+    await assertCanChat(channel, req.auth);
+    const message = await findAnnouncement(channel._id, req.params.messageId);
+    if (!message) throw notFound('Message');
+    return message;
+  };
+
+  router.put('/community/channels/:channelId/messages/:messageId/reaction', requireAuth, validate(messageReactionSchema), asyncHandler(async (req, res) => {
+    const message = await getAnnouncement(req);
+    itemResponse(res, await setMessageReaction({ message, userId: req.auth.sub, emoji: req.body.emoji }));
+  }));
+
+  router.delete('/community/channels/:channelId/messages/:messageId/reaction', requireAuth, validate(messageParamsSchema), asyncHandler(async (req, res) => {
+    const message = await getAnnouncement(req);
+    itemResponse(res, await setMessageReaction({ message, userId: req.auth.sub, emoji: null }));
   }));
 
   router.get('/community/channels/:channelId/posts', optionalAuth, asyncHandler(async (req, res) => {

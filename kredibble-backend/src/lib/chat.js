@@ -1,5 +1,6 @@
 import { ChannelMessage } from '../models/Community.js';
 import { emitToRoom } from '../socket.js';
+import { withMessageEngagement } from './channel-message-engagement.js';
 
 /**
  * Channel messages work like WhatsApp Channels:
@@ -17,6 +18,9 @@ export const toChatMessage = (message, replyCount = 0) => ({
   body: message.body,
   allowReplies: Boolean(message.allowReplies),
   replyCount,
+  viewCount: message.viewCount ?? 0,
+  reactions: [],
+  myReaction: null,
   createdAt: message.createdAt,
 });
 
@@ -46,8 +50,11 @@ const countReplies = async (ids) => {
   return new Map(rows.map((row) => [String(row._id), row.count]));
 };
 
-/** Newest page of announcements (top-level messages), returned oldest-first, each with its reply count. */
-export const listChannelMessages = async (channelId, { before, limit = 50 } = {}) => {
+/**
+ * Newest page of announcements (top-level messages), returned oldest-first, each with its reply count, view count, reaction totals
+ * and the caller's own reaction (`userId`).
+ */
+export const listChannelMessages = async (channelId, { before, limit = 50, userId } = {}) => {
   const filter = { channelId, parentId: null };
   if (before) {
     const date = new Date(before);
@@ -55,15 +62,19 @@ export const listChannelMessages = async (channelId, { before, limit = 50 } = {}
   }
   const rows = await ChannelMessage.find(filter).sort({ createdAt: -1 }).limit(Math.min(Math.max(Number(limit) || 50, 1), 100)).lean();
   const counts = await countReplies(rows.map((row) => row._id));
-  return rows.reverse().map((row) => toChatMessage(row, counts.get(String(row._id)) || 0));
+  return withMessageEngagement(rows.reverse().map((row) => toChatMessage(row, counts.get(String(row._id)) || 0)), userId);
 };
 
-/** One announcement and the replies under it (oldest first). Null when the message is not a top-level post of this channel. */
-export const getThread = async (channelId, messageId) => {
+/**
+ * One announcement (with its reactions and the caller's own, `userId`) and the replies under it (oldest first). Null when the message
+ * is not a top-level post of this channel.
+ */
+export const getThread = async (channelId, messageId, userId) => {
   const post = await ChannelMessage.findOne({ _id: messageId, channelId, parentId: null }).lean();
   if (!post) return null;
   const replies = await ChannelMessage.find({ channelId, parentId: post._id }).sort({ createdAt: 1 }).limit(500).lean();
-  return { post: toChatMessage(post, replies.length), replies: replies.map((row) => toChatMessage(row)) };
+  const [withEngagement] = await withMessageEngagement([toChatMessage(post, replies.length)], userId);
+  return { post: withEngagement, replies: replies.map((row) => toChatMessage(row)) };
 };
 
 /** Finds a top-level message of a channel (the parent of a reply, or the target of a setting change). */
