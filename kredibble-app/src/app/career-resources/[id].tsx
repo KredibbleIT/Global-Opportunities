@@ -1,29 +1,21 @@
-import { View, Text, TouchableOpacity, ScrollView, Share } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, Share, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Clock, Share2 } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../../constants/design';
 import { getCareerArticle, useCareerArticles } from '../../constants/careerResources';
+import { guideBannerOf, toGuideBlocks } from '../../lib/career-guide';
 
-// One career guide, in the same layout as a News article: a purple hero (category pill, title, read time) and a white sheet with the text.
-
-/** Splits a guide's text into blocks: a short first line without a full stop (for example "1. Keep it Concise") is a heading. */
-const toBlocks = (content: string) =>
-  content
-    .split('\n\n')
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map((block) => {
-      const [first, ...rest] = block.split('\n');
-      const isHeading = rest.length > 0 && first.length <= 48 && !/[.:]$/.test(first);
-      return isHeading ? { heading: first.replace(/^•\s*/, ''), text: rest.join('\n') } : { heading: null, text: block };
-    });
+// One career guide, in the same layout as a News article: a purple hero (the guide's banner picture, category pill, title, read time) and a
+// white sheet with the text. A banner that fails to load is left out, so the hero never shows an empty box.
 
 export default function CareerGuideScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   useCareerArticles(); // makes sure the latest list is loaded when the screen is opened directly
   const article = getCareerArticle(String(id));
+  const [bannerFailed, setBannerFailed] = useState(false);
 
   if (!article) {
     return (
@@ -36,7 +28,9 @@ export default function CareerGuideScreen() {
     );
   }
 
-  const [lead, ...rest] = toBlocks(article.content);
+  const [lead, ...rest] = toGuideBlocks(article.content);
+  const banner = bannerFailed ? null : guideBannerOf(article);
+  const duration = String(article.duration ?? '').trim();
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.primary }}>
@@ -65,16 +59,30 @@ export default function CareerGuideScreen() {
         {/* Hero */}
         <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 44, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', right: -60, top: -30, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+          {banner && (
+            <Image
+              source={{ uri: banner }}
+              onError={() => setBannerFailed(true)}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              accessible
+              accessibilityLabel={`Banner for ${article.title}`}
+              testID="guide-banner"
+              style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.12)', marginBottom: 18 }}
+            />
+          )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
             <View style={{ backgroundColor: Colors.accent600, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Text style={{ color: Colors.white, fontSize: 11, fontWeight: '700' }}>{article.category}</Text>
             </View>
           </View>
           <Text style={{ color: Colors.white, fontSize: 26, lineHeight: 34 }} className="font-heading font-extrabold">{article.title}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 18 }}>
-            <Clock size={13} color="rgba(255,255,255,0.8)" />
-            <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{article.duration}</Text>
-          </View>
+          {!!duration && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 18 }}>
+              <Clock size={13} color="rgba(255,255,255,0.8)" />
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{duration}</Text>
+            </View>
+          )}
         </View>
 
         {/* Guide sheet */}
@@ -86,8 +94,12 @@ export default function CareerGuideScreen() {
           )}
           {rest.map((block, i) => (
             <View key={i} style={{ marginBottom: 18 }}>
-              {block.heading && <Text style={{ fontSize: 16, lineHeight: 24, color: Colors.textBody, fontWeight: '700', marginBottom: 4 }}>{block.heading}</Text>}
-              <Text style={{ fontSize: 16, lineHeight: 27, color: Colors.textBody }}>{block.text}</Text>
+              {block.heading && (
+                <Text style={{ fontSize: 18, lineHeight: 26, color: Colors.textBody, marginTop: 6, marginBottom: 6 }} className="font-heading font-bold" accessibilityRole="header">
+                  {block.heading}
+                </Text>
+              )}
+              {!!block.text && <Text style={{ fontSize: 16, lineHeight: 27, color: Colors.textBody }}>{block.text}</Text>}
             </View>
           ))}
         </View>
