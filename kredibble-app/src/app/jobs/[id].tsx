@@ -5,13 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Bookmark, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
-import { getOpportunityById, applyForOpportunity } from '../../lib/api';
-import { askForCv, lacksCv } from '../../lib/apply-prompt';
-import { stepRoute } from '../../lib/profile-prompts';
+import { getOpportunityById } from '../../lib/api';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { detailPictureOf } from '../../lib/listing-image';
-import { useToast } from '../../components/ui/ToastProvider';
+import { hasTwoApplyButtons } from '../../lib/opportunityListing';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
 import { MatchBadge } from '../../components/ui/MatchBadge';
@@ -28,9 +27,6 @@ export default function JobDetailScreen() {
 
   const [bookmarked, toggleBookmark] = useSaved(id, 'jobs');
   const [expanded, setExpanded] = useState(false);
-  const [applied, setApplied] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const { showToast } = useToast();
 
   useEffect(() => {
     let isMounted = true;
@@ -52,33 +48,6 @@ export default function JobDetailScreen() {
       isMounted = false;
     };
   }, [id]);
-
-  const handleApply = async () => {
-    if (applied || applying || !id) return;
-        if (lacksCv()) {
-      const choice = await askForCv();
-      if (choice === 'cancel') return;
-      if (choice === 'add') {
-        router.push(stepRoute('cv') as never);
-        return;
-      }
-    }
-    setApplying(true);
-    try {
-      await applyForOpportunity(id, { coverLetter: 'Applied via the Global Opportunity Desk app' });
-      setApplied(true);
-      showToast(`You have successfully applied for the ${job?.title || 'role'} at ${job?.company || 'Company'}!`);
-    } catch (err: any) {
-      if (err.status === 409 || err.message?.includes('already applied')) {
-        setApplied(true);
-        showToast('You have already applied for this opportunity.');
-      } else {
-        showToast(err.message || 'Application failed. Please try again.');
-      }
-    } finally {
-      setApplying(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -138,7 +107,7 @@ export default function JobDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoApplyButtons(job) && styles.scrollContentTwoButtons]} showsVerticalScrollIndicator={false}>
         {/* Company Logo Header Section (Centered) */}
         <View style={styles.logoHeaderContainer}>
           <ListingTile uri={picture.uri} fit={picture.fit} initial={initial} color={job.logoColor} size={74} radius={37} fontSize={24} style={{ marginBottom: 16 }} />
@@ -223,16 +192,7 @@ export default function JobDetailScreen() {
 
       {/* Sticky Footer Apply CTA */}
       <BottomSafeBar style={styles.footer}>
-        <TouchableOpacity
-          onPress={handleApply}
-          style={[styles.applyButton, applied && styles.applyButtonInactive]}
-          disabled={applied}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.applyButtonText, applied && styles.applyButtonTextInactive]} className="font-sans">
-            {applied ? 'Applied' : 'Apply now'}
-          </Text>
-        </TouchableOpacity>
+        <ApplyActions item={job} />
       </BottomSafeBar>
     </SafeAreaView>
   );
@@ -263,6 +223,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 100,
+  },
+  scrollContentTwoButtons: {
+    paddingBottom: 170,
   },
   logoHeaderContainer: {
     alignItems: 'center',
@@ -382,23 +345,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderTopWidth: 1,
     borderTopColor: Colors.borderDefault,
-  },
-  applyButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: 8,
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  applyButtonText: {
-    color: Colors.white,
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-  applyButtonInactive: {
-    backgroundColor: Colors.borderDefault,
-  },
-  applyButtonTextInactive: {
-    color: Colors.textMuted,
   },
 });

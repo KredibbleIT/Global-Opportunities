@@ -125,6 +125,9 @@ export const applyUrlOf = (item: Listing): string | null => {
  */
 export const offersInAppApply = (item: Listing): boolean => !applyUrlOf(item) || item.inAppApply === true;
 
+/** True when a listing shows both the website and the in-app button, so a page with a pinned footer needs more room below its text. */
+export const hasTwoApplyButtons = (item: Listing): boolean => !!applyUrlOf(item) && offersInAppApply(item);
+
 /**
  * True when a listing uses the app's own ticket or grant form: only one from the older events and grants collections (those have no
  * `moderationStatus`) without a link of its own. The endpoints behind those forms do not know listings posted from the dashboard, which take
