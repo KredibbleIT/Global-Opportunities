@@ -14,6 +14,7 @@ import { Channel, CommunityMembership, Report, ChannelPost } from '../models/Com
 import { Notification, NotificationRead } from '../models/Content.js';
 import { announceBroadcast } from '../lib/user-notify.js';
 import { ADMIN_CHANNEL_IMAGE_FOLDER, assertChannelImage } from '../lib/channel-image.js';
+import { settleVisibilitySwitch, switchVisibility } from '../lib/channel-visibility.js';
 import { NewsItem, OWN_NEWS_SOURCE } from '../models/Content.js';
 import { SeekerProfile, HirerAccount } from '../models/Profiles.js';
 import {
@@ -5309,15 +5310,17 @@ adminApiRouter.patch('/community/channels/:id', requireAdminOrStaffAuth, require
   if (req.body.avatar !== undefined) channel.avatar = await assertChannelImage(req.body.avatar, ADMIN_CHANNEL_IMAGE_FOLDER) || '';
   // BE-023: staff can move a channel between stakeholder segments.
   if (req.body.segments !== undefined) channel.segments = normalizeSegments(req.body.segments);
+  const visibilitySwitch = switchVisibility(channel, req.body.visibility);
 
   await channel.save();
+  if (visibilitySwitch) await settleVisibilitySwitch(channel, req.auth.sub);
 
   await auditReq(req, {
     action: 'channel.moderate',
     resourceType: 'Channel',
     resourceId: channel._id,
     outcome: 'success',
-    metadata: { previousStatus, newStatus: channel.status, segments: channel.segments },
+    metadata: { previousStatus, newStatus: channel.status, segments: channel.segments, ...(visibilitySwitch ? { visibility: visibilitySwitch } : {}) },
   });
 
   itemResponse(res, toClientObject(channel));

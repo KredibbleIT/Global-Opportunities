@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * EditChannelDialog: change what an admin may change on a channel: its name, description, category and (where the image can be
- * stored) its profile image. The owner, platform, handle and follower figures are NOT editable here: they are read-only facts
+ * EditChannelDialog: change what an admin may change on a channel: its name, description, category, whether it is public or private
+ * (with what saving that change does, said under the field) and (where the image can be stored) its profile image. The owner, platform, handle and follower figures are NOT editable here: they are read-only facts
  * about the channel, shown on the detail page.
  *
  * Validation (shown as text under the field, never colour alone): the name is required (2 to 80 characters), the category is
@@ -10,7 +10,7 @@
  * Saving calls onSave(values) -> a promise of { ok: true } (the dialog closes) or { ok: false, reason } (it stays open and says why).
  * The caller updates the list at once (the mock store, or a reload after the PATCH), so the new details show in the list right away.
  *
- * Props: channel { name, bio?, category, avatar? }, categories (the choices; the channel's own is always included), allowImage
+ * Props: channel { name, bio?, category, avatar?, visibility?, segments? }, categories (the choices; the channel's own is always included), allowImage
  *        (false in real mode until channel images can be uploaded: TODO(backend)), onClose, onSave.
  */
 import { useRef, useState, type FormEvent } from "react";
@@ -29,12 +29,16 @@ export interface ChannelEditValues {
   bio: string;
   category: string;
   avatar?: string;
+  visibility: ChannelVisibility;
 }
+
+type ChannelVisibility = "public" | "private";
 
 type Result = { ok: true } | { ok: false; reason: string };
 
 interface EditChannelDialogProps {
-  channel: { name: string; bio?: string; category: string; avatar?: string };
+  /** `segments` without "general" means the channel is for ambassadors only, also when it is public. */
+  channel: { name: string; bio?: string; category: string; avatar?: string; visibility?: ChannelVisibility; segments?: readonly string[] };
   categories: readonly string[];
   allowImage: boolean;
   onClose: () => void;
@@ -56,13 +60,20 @@ export function validateChannel(values: ChannelEditValues): Partial<Record<"name
 }
 
 export function EditChannelDialog({ channel, categories, allowImage, onClose, onSave }: EditChannelDialogProps) {
-  const [values, setValues] = useState<ChannelEditValues>({ name: channel.name, bio: channel.bio ?? "", category: channel.category, avatar: channel.avatar });
+  const [values, setValues] = useState<ChannelEditValues>({ name: channel.name, bio: channel.bio ?? "", category: channel.category, avatar: channel.avatar, visibility: channel.visibility ?? "public" });
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const { show, touch, touchAll } = useTouched();
   const errors = validateChannel(values);
   const set = <K extends keyof ChannelEditValues>(key: K, value: ChannelEditValues[K]) => setValues((current) => ({ ...current, [key]: value }));
+  const audience = channel.segments && !channel.segments.includes("general") ? "Any ambassador" : "Anyone in the app";
+  const switched = values.visibility !== (channel.visibility ?? "public");
+  const visibilityHelper = !switched
+    ? undefined
+    : values.visibility === "private"
+      ? "When you save, only current members can still find and read this channel. New people need to be added or approved."
+      : `When you save, ${audience.toLowerCase()} can read everything already posted here. People waiting for approval are let in.`;
   const choices = Array.from(new Set([channel.category, ...categories])).filter(Boolean);
 
   const submit = async (event?: FormEvent) => {
@@ -83,7 +94,7 @@ export function EditChannelDialog({ channel, categories, allowImage, onClose, on
   return (
     <Dialog
       title="Edit channel"
-      description="Change the name, description, category or profile image. The owner, platform, handle and followers cannot be edited."
+      description="Change the name, description, category, who can join or the profile image. The owner, platform, handle and followers cannot be edited."
       onClose={onClose}
       size="md"
       testId="edit-channel-dialog"
@@ -117,6 +128,18 @@ export function EditChannelDialog({ channel, categories, allowImage, onClose, on
             options={choices.map((value) => ({ value, label: value }))}
             ariaLabel="Category"
             sheetTitle="Category"
+          />
+        </Field>
+        <Field label="Who can join" helper={visibilityHelper}>
+          <Select
+            value={values.visibility}
+            onChange={(value) => set("visibility", value)}
+            options={[
+              { value: "public", label: "Public", description: `${audience} can find and read it` },
+              { value: "private", label: "Private (invite only)", description: "Only members can find and read it" },
+            ]}
+            ariaLabel="Who can join"
+            sheetTitle="Who can join"
           />
         </Field>
         {allowImage && (

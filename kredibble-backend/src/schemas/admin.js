@@ -817,6 +817,8 @@ export const channelModerateSchema = z.object({
     bio: z.string().trim().max(1000).optional(),
     category: z.string().trim().max(50).optional(),
     avatar: z.string().trim().max(500).optional(),
+    // GOD-T128: private channels are for members only.
+    visibility: z.enum(['public', 'private']).optional(),
     // BE-023: move a channel between stakeholder segments.
     segments: z.array(z.enum(['general', 'ambassador'])).min(1).max(2).optional(),
   }).refine((data) => Object.keys(data).length > 0, {
