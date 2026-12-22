@@ -6,12 +6,11 @@ import { ChevronLeft, Bookmark, Users, MapPin, ChevronDown, ChevronUp } from 'lu
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontWeight, FontSize, Radius } from '../../constants/design';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { detailPictureOf } from '../../lib/listing-image';
-import { useToast } from '../../components/ui/ToastProvider';
-import { getOpportunityById, applyForOpportunity } from '../../lib/api';
-import { askForCv, lacksCv } from '../../lib/apply-prompt';
-import { stepRoute } from '../../lib/profile-prompts';
+import { hasTwoApplyButtons } from '../../lib/opportunityListing';
+import { getOpportunityById } from '../../lib/api';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView, viewedByLabel } from '../../lib/views';
 import { MatchBadge } from '../../components/ui/MatchBadge';
@@ -35,9 +34,6 @@ export default function InternshipDetailScreen() {
 
   const [bookmarked, toggleBookmark] = useSaved(id, 'internships');
   const [expanded, setExpanded] = useState(false);
-  const [applied, setApplied] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const { showToast } = useToast();
 
   useEffect(() => {
     let isMounted = true;
@@ -59,33 +55,6 @@ export default function InternshipDetailScreen() {
       isMounted = false;
     };
   }, [id]);
-
-  const handleApply = async () => {
-    if (applied || applying || !id) return;
-        if (lacksCv()) {
-      const choice = await askForCv();
-      if (choice === 'cancel') return;
-      if (choice === 'add') {
-        router.push(stepRoute('cv') as never);
-        return;
-      }
-    }
-    setApplying(true);
-    try {
-      await applyForOpportunity(id, { coverLetter: 'Applied via the Global Opportunity Desk app' });
-      setApplied(true);
-      showToast(`You have successfully submitted your application for ${internship?.title || 'the internship'}!`);
-    } catch (err: any) {
-      if (err.status === 409 || err.message?.includes('already applied')) {
-        setApplied(true);
-        showToast('You have already applied for this opportunity.');
-      } else {
-        showToast(err.message || 'Application failed. Please try again.');
-      }
-    } finally {
-      setApplying(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -143,7 +112,7 @@ export default function InternshipDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoApplyButtons(internship) && styles.scrollContentTwoButtons]} showsVerticalScrollIndicator={false}>
         {/* Company Logo Header Section (Centered) */}
         <View style={styles.logoHeaderContainer}>
           <ListingTile uri={picture.uri} fit={picture.fit} initial={initial} color={logoColor} size={74} radius={37} fontSize={24} style={{ marginBottom: 16 }} />
@@ -228,16 +197,7 @@ export default function InternshipDetailScreen() {
 
       {/* Sticky Footer Apply CTA */}
       <BottomSafeBar style={styles.footer}>
-        <TouchableOpacity
-          onPress={handleApply}
-          style={[styles.applyButton, (applied || applying) && styles.applyButtonInactive]}
-          disabled={applied || applying}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.applyButtonText, (applied || applying) && styles.applyButtonTextInactive]} className="font-sans">
-            {applying ? 'Submitting...' : applied ? 'Applied' : 'Send application'}
-          </Text>
-        </TouchableOpacity>
+        <ApplyActions item={internship} />
       </BottomSafeBar>
     </SafeAreaView>
   );
@@ -268,6 +228,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 100,
+  },
+  scrollContentTwoButtons: {
+    paddingBottom: 170,
   },
   logoHeaderContainer: {
     alignItems: 'center',
@@ -387,23 +350,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderTopWidth: 1,
     borderTopColor: Colors.borderDefault,
-  },
-  applyButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: 8,
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  applyButtonText: {
-    color: Colors.white,
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-  applyButtonInactive: {
-    backgroundColor: Colors.borderDefault,
-  },
-  applyButtonTextInactive: {
-    color: Colors.textMuted,
   },
 });

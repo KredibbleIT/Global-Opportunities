@@ -10,7 +10,7 @@ import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingBanner } from '../../components/opportunities/ListingBanner';
 import { listingCoverOf } from '../../lib/listing-image';
 import { getEventById, EventItem } from '../../lib/api';
-import { applyUrlOf, offersInAppApply, usesOlderForm, type Listing } from '../../lib/opportunityListing';
+import { applyUrlOf, hasTwoApplyButtons, usesOlderForm, type Listing } from '../../lib/opportunityListing';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
 
@@ -86,8 +86,6 @@ export default function EventDetailScreen() {
   }
 
   const websiteUrl = applyUrlOf(event as unknown as Listing);
-  // The footer covers the end of the page, so two buttons need more room below the text.
-  const hasTwoButtons = !!websiteUrl && offersInAppApply(event);
   const { format, eventStyle } = event as { format?: string; eventStyle?: string };
   const style = format === 'hybrid' ? 'Hybrid' : eventStyle;
   const hasPrice = event.price !== undefined && event.price !== '';
@@ -115,7 +113,7 @@ export default function EventDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoButtons && { paddingBottom: 170 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoApplyButtons(event) && styles.scrollContentTwoButtons]} showsVerticalScrollIndicator={false}>
         {/* Main Banner Image Placeholder */}
         <ListingBanner uri={listingCoverOf(event)} style={[styles.banner, { backgroundColor: event.logoColor || Colors.primary }]}>
           <View style={styles.bannerOverlay} />
@@ -281,6 +279,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 100,
+  },
+  scrollContentTwoButtons: {
+    paddingBottom: 170,
   },
   banner: {
     height: 220,

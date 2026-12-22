@@ -10,7 +10,7 @@ import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { detailPictureOf } from '../../lib/listing-image';
-import { applyUrlOf, fundingOf, grantDeadlineLabel, isGrantEnded, offersInAppApply, orgOf, usesOlderForm } from '../../lib/opportunityListing';
+import { fundingOf, grantDeadlineLabel, hasTwoApplyButtons, isGrantEnded, orgOf, usesOlderForm } from '../../lib/opportunityListing';
 import { getGrantById, Grant } from '../../lib/api';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
@@ -84,8 +84,6 @@ export default function GrantDetailScreen() {
   const picture = detailPictureOf(grant);
   const organisation = grant.org || orgOf(grant);
   const budget = grant.budget || fundingOf(grant);
-  // The footer covers the end of the page, so two buttons need more room below the text.
-  const hasTwoButtons = !!applyUrlOf(grant) && offersInAppApply(grant);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
@@ -110,7 +108,7 @@ export default function GrantDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoButtons && { paddingBottom: 170 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoApplyButtons(grant) && styles.scrollContentTwoButtons]} showsVerticalScrollIndicator={false}>
         {/* Organization Logo & Info Header Section */}
         <View style={styles.logoHeaderContainer}>
           <ListingTile uri={picture.uri} fit={picture.fit} initial={grant.initial || (organisation || grant.title || 'G').charAt(0).toUpperCase()} color={grant.logoColor} size={80} radius={16} fontSize={28} style={{ marginBottom: 16 }} />
@@ -277,6 +275,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 100,
+  },
+  scrollContentTwoButtons: {
+    paddingBottom: 170,
   },
   logoHeaderContainer: {
     alignItems: 'center',

@@ -1,5 +1,5 @@
 import {
-  applyUrlOf, offersInAppApply, usesOlderForm, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
+  applyUrlOf, offersInAppApply, hasTwoApplyButtons, usesOlderForm, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
 } from '../src/lib/opportunityListing';
 
 // The helpers behind the category list and the listing screen. ALL DATA IS FAKE.
@@ -73,6 +73,12 @@ describe('apply and text blocks', () => {
     expect(offersInAppApply({ applyUrl: 'https://example.com/apply', inAppApply: false })).toBe(false);
     expect(offersInAppApply({ applyUrl: 'https://example.com/apply', inAppApply: true })).toBe(true);
     expect(offersInAppApply({ applyUrl: 'javascript:alert(1)' })).toBe(true); // an unusable link counts as none
+  });
+
+  it('shows two buttons only for a listing with a link and in-app applications turned on', () => {
+    expect(hasTwoApplyButtons({ applyUrl: 'https://example.com/apply', inAppApply: true })).toBe(true);
+    expect(hasTwoApplyButtons({ applyUrl: 'https://example.com/apply', inAppApply: false })).toBe(false);
+    expect(hasTwoApplyButtons({ inAppApply: true })).toBe(false);
   });
 
   // Every event showed "Get tickets" (GOD-T116) and every grant "Apply for Grant" (GOD-T117), even with a link. Neither form can find
