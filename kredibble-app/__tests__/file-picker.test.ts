@@ -54,12 +54,7 @@ describe('file-picker', () => {
         size: 1024 * 500,
       });
       expect(DocumentPicker.getDocumentAsync).toHaveBeenCalledWith({
-        type: [
-          'application/pdf',
-          'application/msword',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'text/plain',
-        ],
+        type: ['application/pdf', 'image/png', 'image/jpeg'],
         copyToCacheDirectory: true,
         multiple: false,
       });

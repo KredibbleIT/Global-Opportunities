@@ -898,6 +898,15 @@ export const uploadVerificationDoc = async (companyId: string, data: any) => {
   });
 };
 
+/** The documents this employer has sent, newest first, each with the staff's decision. */
+export const getVerificationDocs = async (userId: string) => request<any[]>(`/verification/companies/${encodeURIComponent(userId)}/documents`);
+
+/** Requests for a company review whose company name matches. */
+export const listVerificationCases = (name: string): Promise<any[]> => requestAllPages('/verification/companies', { q: name });
+
+/** Asks staff to review a company. The server ties the request to the signed-in employer. */
+export const createVerificationCase = async (data: Record<string, unknown>) => request<any>('/verification/companies', { method: 'POST', body: JSON.stringify(data) });
+
 /** Builds `?a=1&b=2` from the truthy entries of `params` ('' when there are none). */
 const toQueryString = (params?: Record<string, any>): string => {
   const query = new URLSearchParams();

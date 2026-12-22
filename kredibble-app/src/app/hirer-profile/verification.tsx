@@ -1,184 +1,173 @@
-import React, { useState, useEffect } from 'react';
-import { Colors } from '../../constants/design';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Check, ShieldCheck, ShieldAlert, FileText } from 'lucide-react-native';
-import { authStore, VerificationDocs } from '../../constants/authStore';
-import { uploadVerificationDoc, uploadFile } from '../../lib/api';
+import { AlertCircle, CheckCircle2, ChevronLeft, Clock, FileText, ShieldAlert, ShieldCheck } from 'lucide-react-native';
+import { LoadFailed } from '../../components/ui/LoadFailed';
+import { useToast } from '../../components/ui/ToastProvider';
+import { authStore } from '../../constants/authStore';
+import { Colors, Radius } from '../../constants/design';
+import {
+  VERIFICATION_DOCS, companyState, loadVerification, receivedCount, requestVerification, sendVerificationDoc,
+  type CompanyState, type DocState, type VerificationKey, type VerificationSnapshot,
+} from '../../lib/company-verification';
 import { pickDocument, pickImage } from '../../lib/file-picker';
 
-const DOC_META: { key: keyof VerificationDocs; label: string; hint: string; accept: string; isImage?: boolean }[] = [
-  { key: 'businessReg', label: 'Business Registration Document', hint: 'txt, docx, pdf — Up to 5MB', accept: '.txt,.docx,.pdf' },
-  { key: 'orgId', label: 'Organization ID', hint: 'txt, docx, pdf — Up to 5MB', accept: '.txt,.docx,.pdf' },
-  { key: 'companyLogo', label: 'Company Logo', hint: 'jpg, png, svg — Up to 5MB', accept: '.jpg,.jpeg,.png,.svg', isImage: true },
-  { key: 'proofOfOrg', label: 'Official Proof of Organization', hint: 'tax certificate, NGO registration, company license', accept: '.txt,.docx,.pdf' },
-];
+const DOC_STATUS: Record<Exclude<DocState, 'missing'>, { text: string; color: string; Icon: typeof Clock }> = {
+  waiting: { text: 'Received', color: Colors.textMuted, Icon: Clock },
+  approved: { text: 'Approved', color: Colors.success, Icon: CheckCircle2 },
+  rejected: { text: 'Not accepted. Please send it again.', color: Colors.error, Icon: AlertCircle },
+  lost: { text: 'This file did not reach us. Please send it again.', color: Colors.error, Icon: AlertCircle },
+};
 
+/** The box at the top: where the company stands and what to do next. */
+const banner = (state: CompanyState, received: number): { title: string; text: string; bg: string; border: string; color: string } => {
+  const amber = { bg: Colors.warningTint, border: '#FDE68A', color: Colors.warning };
+  switch (state) {
+    case 'verified':
+      return { title: 'Verified company', text: 'Our staff checked your documents.', bg: Colors.successTint, border: '#BBF7D0', color: Colors.success };
+    case 'rejected':
+      return { title: 'Something needs to be sent again', text: 'Our staff could not accept every document. Replace the ones marked below.', bg: Colors.errorTint, border: '#FECACA', color: Colors.error };
+    case 'review':
+      return { title: 'Waiting for review', text: 'Our staff have your documents. We will tell you when they decide.', ...amber };
+    case 'ready':
+      return { title: 'Ready to send', text: 'All four documents have arrived. Send them for review to finish.', ...amber };
+    default:
+      return { title: 'Not verified yet', text: `${received} of ${VERIFICATION_DOCS.length} documents received. Add the rest, then send them for review.`, ...amber };
+  }
+};
+
+/** Company verification: the four documents, what staff said about each, and the request for a review. Everything shown comes from the server. */
 export default function VerificationCenterScreen() {
   const router = useRouter();
-  const [company, setCompany] = useState(authStore.company);
-  const [docs, setDocs] = useState<VerificationDocs>(authStore.verificationDocs);
+  const { showToast } = useToast();
+  const [snapshot, setSnapshot] = useState<VerificationSnapshot | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [sending, setSending] = useState<VerificationKey | 'request' | null>(null);
 
   useEffect(() => {
-    const unsubscribe = authStore.subscribe(() => {
-      setCompany(authStore.company ? { ...authStore.company } : null);
-      setDocs({ ...authStore.verificationDocs });
-    });
-    return unsubscribe;
-  }, []);
+    let active = true;
+    loadVerification()
+      .then((data) => { if (active) { setSnapshot(data); setFailed(false); } })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  const reload = () => setAttempt((count) => count + 1);
 
-  const handleReupload = async (key: keyof VerificationDocs) => {
-    const docMeta = DOC_META.find(d => d.key === key);
+  const send = async (key: VerificationKey, isImage: boolean) => {
     try {
-      const file = docMeta?.isImage
-        ? await pickImage({ allowsEditing: true, aspect: [1, 1] })
-        : await pickDocument();
-
+      const file = isImage ? await pickImage({ allowsEditing: true, aspect: [1, 1] }) : await pickDocument();
       if (!file) return;
-
-      authStore.updateVerificationDoc(key, 'loading');
-
-      let uploadedUrl = file.name;
-      try {
-        const uploadPurpose = key === 'companyLogo' ? 'company-logos' : 'verification-docs';
-        const uploadResult = await uploadFile(file, uploadPurpose);
-        if (uploadResult?.url) {
-          uploadedUrl = uploadResult.url;
-        }
-      } catch (uploadErr) {
-        console.warn('Direct upload failed, submitting with file metadata:', uploadErr);
-      }
-
-      const callerId = authStore.user?.id || company?.id;
-      if (callerId) {
-        // SEC-058 / MOB-011: submit document with server-enforced status: 'pending'
-        await uploadVerificationDoc(callerId, {
-          key,
-          label: docMeta?.label || key,
-          fileName: uploadedUrl,
-          status: 'pending',
-        });
-      }
-
-      authStore.updateVerificationDoc(key, 'done');
+      setSending(key);
+      await sendVerificationDoc(key, file);
+      setSnapshot((current) => (current ? { ...current, docs: { ...current.docs, [key]: 'waiting' } } : current));
+      showToast('We received your document.', 'success');
     } catch (err) {
-      console.error('Failed to upload verification document:', err);
-      Alert.alert('Upload Error', err instanceof Error ? err.message : 'Failed to upload verification document');
-      authStore.updateVerificationDoc(key, 'idle'); // revert on error
+      showToast(err instanceof Error ? `Not sent. ${err.message}` : 'Not sent. Please try again.', 'error');
+    } finally {
+      setSending(null);
     }
   };
 
+  const askForReview = async () => {
+    setSending('request');
+    try {
+      await requestVerification();
+      setSnapshot((current) => (current ? { ...current, requested: true } : current));
+      showToast('Sent. Our staff will review your documents.', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? `Not sent. ${err.message}` : 'Not sent. Please try again.', 'error');
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const state = snapshot && companyState({ ...snapshot, verified: authStore.company?.verified });
+  const top = state && banner(state, receivedCount(snapshot.docs));
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
-          <ChevronLeft size={20} color="#1A1A1A" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
+        <TouchableOpacity
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={10}
+          style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: Colors.borderDefault, backgroundColor: Colors.white, justifyContent: 'center', alignItems: 'center' }}
+        >
+          <ChevronLeft size={20} color={Colors.textHeading} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} className="font-sans">Verification Center</Text>
-        <View style={{ width: 40 }} />
+        <Text style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: Colors.textHeading }} className="font-sans">Company verification</Text>
+        <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={[styles.statusBanner, company?.verified ? styles.statusVerified : styles.statusPending]}>
-          {company?.verified ? (
-            <ShieldCheck size={22} color={Colors.success} style={{ marginRight: 10 }} />
-          ) : (
-            <ShieldAlert size={22} color="#F6B612" style={{ marginRight: 10 }} />
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.statusTitle, { color: company?.verified ? Colors.success : Colors.warning }]} className="font-sans">
-              {company?.verified ? 'Verified Enterprise' : 'Verification Pending'}
-            </Text>
-            <Text style={styles.statusSubtitle} className="font-sans">
-              {company?.verified
-                ? 'All required documents are approved.'
-                : 'Upload the documents below to get verified.'}
-            </Text>
-          </View>
-        </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        {!snapshot && !failed && <ActivityIndicator color={Colors.primary} style={{ marginTop: 40 }} />}
+        {!snapshot && failed && <LoadFailed what="your documents" onRetry={() => { setFailed(false); reload(); }} />}
 
-        <Text style={styles.sectionHeader} className="font-sans">Required Documents</Text>
-
-        {DOC_META.map(doc => (
-          <View key={doc.key} style={styles.docRow}>
-            <View style={styles.docIconWrap}>
-              <FileText size={18} color={Colors.textMuted} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.docLabel} className="font-sans">{doc.label}</Text>
-              <Text style={styles.docHint} className="font-sans">{doc.hint}</Text>
-            </View>
-
-            {docs[doc.key] === 'loading' ? (
-              <ActivityIndicator size="small" color={Colors.primary} />
-            ) : docs[doc.key] === 'done' ? (
-              <View style={styles.doneBadge}>
-                <Check size={12} color={Colors.success} strokeWidth={3} />
+        {snapshot && top && (
+          <>
+            <View testID={`verification-${state}`} style={{ flexDirection: 'row', gap: 10, borderRadius: Radius.card, padding: 16, marginBottom: 20, borderWidth: 1, backgroundColor: top.bg, borderColor: top.border }}>
+              {state === 'verified' ? <ShieldCheck size={22} color={top.color} /> : <ShieldAlert size={22} color={top.color} />}
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: top.color }} className="font-sans">{top.title}</Text>
+                <Text style={{ fontSize: 13, lineHeight: 19, color: Colors.textBody, marginTop: 2 }} className="font-sans">{top.text}</Text>
               </View>
-            ) : (
-              <TouchableOpacity
-                onPress={() => handleReupload(doc.key)}
-                style={styles.uploadButton}
-                accessibilityRole="button"
-                accessibilityLabel={`Upload ${doc.label}`}
-                hitSlop={10}
-              >
-                <Text style={styles.uploadButtonText} className="font-sans">Upload</Text>
-              </TouchableOpacity>
-            )}
+            </View>
 
-            {docs[doc.key] === 'done' && (
-              <TouchableOpacity onPress={() => handleReupload(doc.key)} accessibilityRole="button" accessibilityLabel={`Replace ${doc.label}`} hitSlop={14} style={{ marginLeft: 10 }}>
-                <Text style={styles.replaceText} className="font-sans">Replace</Text>
+            {VERIFICATION_DOCS.map(({ key, label, hint, isImage }) => {
+              const docState = snapshot.docs[key];
+              const status = docState === 'missing' ? null : DOC_STATUS[docState];
+              const isSending = sending === key;
+              return (
+                <View key={key} testID={`document-${key}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Colors.bgCard, borderRadius: Radius.card, padding: 14, borderWidth: 1, borderColor: Colors.borderDefault, marginBottom: 12 }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: Colors.bgAlt, justifyContent: 'center', alignItems: 'center' }}>
+                    <FileText size={18} color={Colors.textMuted} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.textBody }} className="font-sans">{label}</Text>
+                    {status ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 3 }}>
+                        <View style={{ marginTop: 2 }}><status.Icon size={13} color={status.color} /></View>
+                        <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: status.color }} className="font-sans">{status.text}</Text>
+                      </View>
+                    ) : (
+                      <Text style={{ fontSize: 12, lineHeight: 17, color: Colors.textMuted, marginTop: 3 }} className="font-sans">{hint}</Text>
+                    )}
+                  </View>
+                  {isSending ? (
+                    <ActivityIndicator size="small" color={Colors.primary} accessibilityLabel={`Sending ${label}`} />
+                  ) : docState !== 'approved' && state !== 'verified' ? (
+                    <TouchableOpacity
+                      onPress={() => { void send(key, isImage); }}
+                      disabled={sending !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={docState === 'missing' ? `Upload ${label}` : `Replace ${label}`}
+                      style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.control, backgroundColor: Colors.primaryTransparent }}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.primary }} className="font-sans">{docState === 'missing' ? 'Upload' : 'Replace'}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              );
+            })}
+
+            {state === 'ready' && (
+              <TouchableOpacity
+                testID="ask-for-review"
+                onPress={() => { void askForReview(); }}
+                disabled={sending !== null}
+                accessibilityRole="button"
+                accessibilityState={{ busy: sending === 'request', disabled: sending !== null }}
+                style={{ marginTop: 8, minHeight: 52, borderRadius: Radius.control, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.primary }}
+              >
+                {sending === 'request' ? <ActivityIndicator color={Colors.white} /> : <Text style={{ fontSize: 15, fontWeight: '700', color: Colors.white }} className="font-sans">Send for review</Text>}
               </TouchableOpacity>
             )}
-          </View>
-        ))}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F7F9' },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
-  },
-  backButton: {
-    width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#E5E6F2',
-    backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center',
-  },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#1A1A1A' },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
-  statusBanner: {
-    flexDirection: 'row', alignItems: 'center',
-    borderRadius: 16, padding: 16, marginBottom: 24, borderWidth: 1,
-  },
-  statusVerified: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
-  statusPending: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
-  statusTitle: { fontSize: 14, fontWeight: '700', marginBottom: 2 },
-  statusSubtitle: { fontSize: 12, color: Colors.textMuted },
-  sectionHeader: { fontSize: 13, color: Colors.textMuted, fontWeight: '500', marginBottom: 12 },
-  docRow: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14,
-    borderWidth: 1, borderColor: '#E5E6F2', marginBottom: 12,
-  },
-  docIconWrap: {
-    width: 36, height: 36, borderRadius: 10, backgroundColor: '#F5F6FA',
-    justifyContent: 'center', alignItems: 'center', marginRight: 12,
-  },
-  docLabel: { fontSize: 13, fontWeight: '600', color: '#1A1A1A' },
-  docHint: { fontSize: 11, color: Colors.textMuted, marginTop: 2 },
-  doneBadge: {
-    width: 26, height: 26, borderRadius: 13, backgroundColor: '#DCFCE7',
-    justifyContent: 'center', alignItems: 'center',
-  },
-  uploadButton: {
-    backgroundColor: Colors.primaryTransparent, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
-  },
-  uploadButtonText: { fontSize: 12, color: Colors.primary, fontWeight: 'bold' },
-  replaceText: { fontSize: 11, color: Colors.textMuted, fontWeight: '500', textDecorationLine: 'underline' },
-});
