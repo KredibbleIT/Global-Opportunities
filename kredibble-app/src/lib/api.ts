@@ -648,9 +648,8 @@ export const getMyApplications = async () => {
   return request<any[]>('/users/me/applications');
 };
 
-export const getApplicants = async (opportunityId: string) => {
-  return request<any[]>(`/opportunities/${opportunityId}/applicants`);
-};
+/** Everyone who applied to a post, across all pages. */
+export const getApplicants = async (opportunityId: string): Promise<any[]> => requestAllPages(`/opportunities/${opportunityId}/applicants`);
 
 export const getApplicant = async (id: string) => {
   return request<any>(`/applicants/${id}`);
