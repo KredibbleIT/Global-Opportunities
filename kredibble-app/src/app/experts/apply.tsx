@@ -69,7 +69,7 @@ export default function BecomeExpertScreen() {
         <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.textHeading }} className="font-sans">{label}</Text>
         <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }} className="font-sans">{hint}</Text>
       </View>
-      <Switch testID={testID} value={value} onValueChange={onChange} trackColor={{ true: Colors.primary }} />
+      <Switch testID={testID} accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ false: Colors.borderInput, true: Colors.primary }} />
     </View>
   );
 
@@ -115,7 +115,7 @@ export default function BecomeExpertScreen() {
           )}
           {status === 'approved' && (
             <View style={[card, { flexDirection: 'row', gap: 12 }]} testID="expert-status-approved">
-              <CheckCircle2 size={22} color="#16A34A" />
+              <CheckCircle2 size={22} color={Colors.success} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: Colors.textHeading }} className="font-sans">You are on the Expert listing</Text>
                 <Text style={{ fontSize: 13, color: Colors.textMuted, marginTop: 4, lineHeight: 19 }} className="font-sans">
@@ -165,7 +165,7 @@ export default function BecomeExpertScreen() {
                 const missing = state.missing.includes(item.key);
                 return (
                   <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 10 }}>
-                    {missing ? <Circle size={18} color={Colors.textPlaceholder} /> : <CheckCircle2 size={18} color="#16A34A" />}
+                    {missing ? <Circle size={18} color={Colors.textPlaceholder} /> : <CheckCircle2 size={18} color={Colors.success} />}
                     <Text style={{ fontSize: 14, color: missing ? Colors.textBody : Colors.textMuted }} className="font-sans">{item.label}</Text>
                   </View>
                 );
@@ -189,7 +189,7 @@ export default function BecomeExpertScreen() {
               {row('Show my phone number', 'People can copy the number on your profile.', showPhone, setShowPhone, 'expert-show-phone')}
               {row('Show my website', 'A link on your profile.', showWebsite, setShowWebsite, 'expert-show-website')}
               {showWebsite && (
-                <TextInput
+                <TextInput accessibilityLabel="Your website"
                   testID="expert-website"
                   value={website}
                   onChangeText={setWebsite}

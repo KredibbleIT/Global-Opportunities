@@ -31,7 +31,7 @@ export function Header({
     <View className="flex-row items-center justify-between h-14 px-4 bg-transparent mt-2">
       <View className="flex-1 items-start">
         {showBack && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
             onPress={handleBack}
             className="w-10 h-10 items-center justify-center bg-white rounded-full border border-border"
           >

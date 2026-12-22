@@ -37,8 +37,8 @@ export function ApplyActions({ item, websiteLabel = 'Apply on the website', clos
 
   if (closed || isClosed(item)) {
     return (
-      <View style={[BUTTON, { backgroundColor: '#C9CAD6' }]}>
-        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} className="font-sans">Applications closed</Text>
+      <View style={[BUTTON, { backgroundColor: Colors.divider }]}>
+        <Text style={{ color: Colors.textMuted, fontSize: 15, fontWeight: '700' }} className="font-sans">Applications closed</Text>
       </View>
     );
   }
@@ -77,10 +77,10 @@ export function ApplyActions({ item, websiteLabel = 'Apply on the website', clos
   };
 
   // With a website button above it, the in-app button is the secondary choice (white, outlined); alone it is the main button.
-  const inAppColor = url ? (applied ? Colors.textMuted : Colors.primary) : '#FFFFFF';
+  const inAppColor = applied ? Colors.textMuted : url ? Colors.primary : Colors.white;
   const inAppStyle = url
     ? { backgroundColor: applied ? '#F3F4F8' : '#FFFFFF', borderWidth: 1.5, borderColor: applied ? '#E5E6F2' : Colors.primary }
-    : { backgroundColor: applied ? '#C9CAD6' : Colors.primary };
+    : { backgroundColor: applied ? Colors.divider : Colors.primary };
 
   return (
     <View style={{ gap: 10 }}>

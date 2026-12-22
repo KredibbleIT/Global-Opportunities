@@ -46,7 +46,7 @@ export default function RecruiterDetailsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} className="font-sans">Recruiter Details</Text>
@@ -56,35 +56,35 @@ export default function RecruiterDetailsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Full Name</Text>
-          <TextInput style={styles.input} value={recruiterName} onChangeText={setRecruiterName} placeholderTextColor="#8A8D9F" className="font-sans" />
+          <TextInput accessibilityLabel="Full Name" style={styles.input} value={recruiterName} onChangeText={setRecruiterName} placeholderTextColor={Colors.textMuted} className="font-sans" />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Position / Role</Text>
-          <TextInput style={styles.input} value={recruiterRole} onChangeText={setRecruiterRole} placeholderTextColor="#8A8D9F" className="font-sans" />
+          <TextInput accessibilityLabel="Position / Role" style={styles.input} value={recruiterRole} onChangeText={setRecruiterRole} placeholderTextColor={Colors.textMuted} className="font-sans" />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Work Email</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Work Email"
             style={styles.input} value={recruiterEmail} onChangeText={setRecruiterEmail}
-            keyboardType="email-address" autoCapitalize="none" placeholderTextColor="#8A8D9F" className="font-sans"
+            keyboardType="email-address" autoCapitalize="none" placeholderTextColor={Colors.textMuted} className="font-sans"
           />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Phone Number</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Phone Number"
             style={styles.input} value={recruiterPhone} onChangeText={setRecruiterPhone}
-            keyboardType="phone-pad" placeholderTextColor="#8A8D9F" className="font-sans"
+            keyboardType="phone-pad" placeholderTextColor={Colors.textMuted} className="font-sans"
           />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">LinkedIn Profile</Text>
-          <TextInput
+          <TextInput accessibilityLabel="LinkedIn Profile"
             style={styles.input} value={recruiterLinkedin} onChangeText={setRecruiterLinkedin}
-            autoCapitalize="none" placeholderTextColor="#8A8D9F" className="font-sans"
+            autoCapitalize="none" placeholderTextColor={Colors.textMuted} className="font-sans"
           />
         </View>
 
@@ -125,5 +125,5 @@ const styles = StyleSheet.create({
   },
   disabledButton: { backgroundColor: '#EBEBEE' },
   saveButtonText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
-  disabledButtonText: { color: '#8A8D9F' },
+  disabledButtonText: { color: Colors.textMuted },
 });

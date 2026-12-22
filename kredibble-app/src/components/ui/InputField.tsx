@@ -50,7 +50,7 @@ export function InputField({
           {...props}
         />
         {isPassword && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={isSecure ? 'Show password' : 'Hide password'} hitSlop={10}
             onPress={() => setIsSecure(!isSecure)}
             className="ml-2 p-1"
           >

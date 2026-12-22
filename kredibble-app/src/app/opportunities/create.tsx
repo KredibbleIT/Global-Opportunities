@@ -48,7 +48,7 @@ const DropdownSelector = ({
         activeOpacity={0.8}
       >
         <Text style={{ fontSize: 14, color: '#1A1A1A' }} className="font-sans">{selectedValue}</Text>
-        <ChevronDown size={18} color="#8A8D9F" />
+        <ChevronDown size={18} color={Colors.textMuted} />
       </TouchableOpacity>
 
       {isOpen && (
@@ -139,7 +139,7 @@ const ExperienceLevelSelector = ({
             >
               <Text style={{
                 fontSize: 13,
-                color: isSelected ? Colors.primary : '#8A8D9F',
+                color: isSelected ? Colors.primary : Colors.textMuted,
                 fontWeight: isSelected ? '600' : '500',
               }} className="font-sans">
                 {level}
@@ -482,7 +482,7 @@ export default function CreateOpportunityScreen() {
         paddingBottom: 16,
         backgroundColor: 'transparent',
       }}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.back()}
           style={{
             width: 40,
@@ -495,7 +495,7 @@ export default function CreateOpportunityScreen() {
             borderColor: '#E5E6F2',
           }}
         >
-          <ChevronLeft size={20} color="#8A8D9F" />
+          <ChevronLeft size={20} color={Colors.textMuted} />
         </TouchableOpacity>
         
         <View style={{ flex: 1, marginRight: 40 }}>
@@ -521,9 +521,9 @@ export default function CreateOpportunityScreen() {
         }}>
           {/* Title */}
           <Text style={styles.label} className="font-sans">Opportunity Title</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Opportunity Title"
             placeholder="e.g. UX Design Intern"
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={Colors.textPlaceholder}
             value={title}
             onChangeText={setTitle}
             style={styles.input}
@@ -543,13 +543,14 @@ export default function CreateOpportunityScreen() {
                   accessibilityState={{ selected: active }}
                   onPress={() => setType(item.key === 'jobs' && (type === 'jobs' || type === 'internships') ? type : CREATE_TYPE[item.key])}
                   style={{
-                    paddingVertical: 10,
+                    minHeight: 40,
+                    justifyContent: 'center',
                     paddingHorizontal: 12,
                     borderRadius: 10,
                     backgroundColor: active ? Colors.primary : '#F3F4F6',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: 'bold', color: active ? '#FFFFFF' : '#8A8D9F' }} className="font-sans">
+                  <Text style={{ fontSize: 12, fontWeight: 'bold', color: active ? '#FFFFFF' : Colors.textMuted }} className="font-sans">
                     {item.title}
                   </Text>
                 </TouchableOpacity>
@@ -565,9 +566,9 @@ export default function CreateOpportunityScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: type === t }}
                   onPress={() => setType(t)}
-                  style={{ flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center', backgroundColor: type === t ? Colors.primaryTransparent : '#F3F4F6' }}
+                  style={{ flex: 1, minHeight: 40, justifyContent: 'center', borderRadius: 8, alignItems: 'center', backgroundColor: type === t ? Colors.primaryTransparent : '#F3F4F6' }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: 'bold', color: type === t ? Colors.primary : '#8A8D9F' }} className="font-sans">
+                  <Text style={{ fontSize: 12, fontWeight: 'bold', color: type === t ? Colors.primary : Colors.textMuted }} className="font-sans">
                     {t === 'jobs' ? 'Job' : 'Internship'}
                   </Text>
                 </TouchableOpacity>
@@ -577,9 +578,9 @@ export default function CreateOpportunityScreen() {
 
           {/* Location */}
           <Text style={styles.label} className="font-sans">Location</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Location"
             placeholder="e.g. Accra, Ghana (Hybrid)"
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={Colors.textPlaceholder}
             value={location}
             onChangeText={setLocation}
             style={styles.input}
@@ -635,9 +636,9 @@ export default function CreateOpportunityScreen() {
                   {salaryOption === 'Enter custom salary...' && (
                     <View style={{ marginBottom: 18 }}>
                       <Text style={styles.label} className="font-sans">Enter Custom Salary</Text>
-                      <TextInput
+                      <TextInput accessibilityLabel="Enter Custom Salary"
                         placeholder="e.g. GH₵1,500 / month, or GH₵85,000 / year"
-                        placeholderTextColor="#A1A1AA"
+                        placeholderTextColor={Colors.textPlaceholder}
                         value={customSalary}
                         onChangeText={setCustomSalary}
                         style={styles.input}
@@ -716,7 +717,7 @@ export default function CreateOpportunityScreen() {
                   ) : (
                     <View style={{ alignItems: 'center', gap: 4 }}>
                       <Text style={{ fontSize: 26 }}>🏢</Text>
-                      <Text style={{ fontSize: 9, color: '#8A8D9F', textAlign: 'center' }} className="font-sans">
+                      <Text style={{ fontSize: 11, color: Colors.textMuted, textAlign: 'center' }} className="font-sans">
                         Add logo
                       </Text>
                     </View>
@@ -732,7 +733,7 @@ export default function CreateOpportunityScreen() {
                     </Text>
                   </TouchableOpacity>
                 ) : (
-                  <Text style={{ fontSize: 11, color: '#8A8D9F', marginTop: 8 }} className="font-sans">
+                  <Text style={{ fontSize: 11, color: Colors.textMuted, marginTop: 8 }} className="font-sans">
                     Tap circle to upload
                   </Text>
                 )}
@@ -909,7 +910,7 @@ export default function CreateOpportunityScreen() {
                     <Text style={{ fontSize: 13, color: Colors.primary, fontWeight: '600' }} className="font-sans">
                       Tap to upload banner
                     </Text>
-                    <Text style={{ fontSize: 11, color: '#8A8D9F' }} className="font-sans">
+                    <Text style={{ fontSize: 11, color: Colors.textMuted }} className="font-sans">
                       Recommended: 16:7 ratio
                     </Text>
                   </View>
@@ -935,10 +936,10 @@ export default function CreateOpportunityScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={{ fontSize: 14, color: eventDateTime ? '#1A1A1A' : '#A1A1AA' }} className="font-sans">
+                <Text style={{ fontSize: 14, color: eventDateTime ? '#1A1A1A' : Colors.textMuted }} className="font-sans">
                   {eventDateTime || "Select date and time..."}
                 </Text>
-                <ChevronDown size={18} color="#8A8D9F" />
+                <ChevronDown size={18} color={Colors.textMuted} />
               </TouchableOpacity>
 
               {/* Regions Dropdown */}
@@ -1002,10 +1003,10 @@ export default function CreateOpportunityScreen() {
           {type === 'events' && (
             <View>
               <Text style={styles.label} className="font-sans">Registration or website link (optional)</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Registration or website link (optional)"
                 testID="event-website-url"
                 placeholder="https://"
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={Colors.textPlaceholder}
                 value={applyUrl}
                 onChangeText={setApplyUrl}
                 autoCapitalize="none"
@@ -1020,10 +1021,10 @@ export default function CreateOpportunityScreen() {
           {isGeneric && (
             <View>
               <Text style={styles.label} className="font-sans">Application deadline (optional)</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Application deadline (optional)"
                 testID="listing-deadline"
                 placeholder="YYYY-MM-DD, for example 2026-12-31"
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={Colors.textPlaceholder}
                 value={deadline}
                 onChangeText={setDeadline}
                 autoCapitalize="none"
@@ -1032,10 +1033,10 @@ export default function CreateOpportunityScreen() {
                 className="font-sans"
               />
               <Text style={styles.label} className="font-sans">Application link (optional)</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Application link (optional)"
                 testID="listing-apply-url"
                 placeholder="https://"
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={Colors.textPlaceholder}
                 value={applyUrl}
                 onChangeText={setApplyUrl}
                 autoCapitalize="none"

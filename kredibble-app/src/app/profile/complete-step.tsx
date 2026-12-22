@@ -305,7 +305,7 @@ function CvStep({ seeker }: { seeker: Profile }) {
         <View style={styles.fileRow}>
           <FileText size={20} color={Colors.primary} />
           <Text style={{ flex: 1, fontSize: 14, color: '#1A1A1A' }} numberOfLines={1} className="font-sans">{decodeURIComponent(current.split('/').pop() ?? 'Your CV')}</Text>
-          <Text style={{ fontSize: 12, color: '#16A34A' }} className="font-sans">Saved</Text>
+          <Text style={{ fontSize: 12, color: Colors.success }} className="font-sans">Saved</Text>
         </View>
       ) : null}
       <TouchableOpacity testID="cv-choose" onPress={choose} accessibilityRole="button" style={styles.upload}>

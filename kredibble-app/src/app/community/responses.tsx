@@ -137,7 +137,7 @@ export default function PostResponsesScreen() {
 
         {!failed && (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 12, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: Colors.borderDefault }}>
-            <TextInput
+            <TextInput accessibilityLabel="Write a response"
               value={draft}
               onChangeText={setDraft}
               placeholder="Write a response"

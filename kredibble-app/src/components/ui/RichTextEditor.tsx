@@ -112,14 +112,14 @@ export function RichTextEditor({ value, onChangeText, placeholder, minHeight = 1
           </TouchableOpacity>
         ))}
       </View>
-      <TextInput
+      <TextInput accessibilityLabel={placeholder}
         testID={testID ? `${testID}-input` : undefined}
         onChangeText={onChangeText}
         onSelectionChange={onSelectionChange}
         selection={forced}
         multiline
         placeholder={placeholder}
-        placeholderTextColor="#A1A1AA"
+        placeholderTextColor={Colors.textPlaceholder}
         textAlignVertical="top"
         style={{ minHeight, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 12, padding: 14, fontSize: 14, color: '#1A1A1A', backgroundColor: '#FFFFFF' }}
         className="font-sans"

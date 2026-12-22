@@ -64,7 +64,7 @@ export function ProfileCompletionCard({ dismissible = false }: { dismissible?: b
               void snoozeCard(user.id);
             }}
           >
-            <X size={16} color="#A1A1AA" />
+            <X size={16} color={Colors.textMuted} />
           </TouchableOpacity>
         ) : null}
       </View>
@@ -76,13 +76,13 @@ export function ProfileCompletionCard({ dismissible = false }: { dismissible?: b
         testID="profile-card-continue"
         onPress={() => router.push(step ? (stepRoute(step.id) as never) : ('/profile/complete' as never))}
         accessibilityRole="button"
-        style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        style={{ marginTop: 4, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
       >
         <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.primary }} className="font-sans">Continue</Text>
         <ChevronRight size={18} color={Colors.primary} />
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.push('/profile/complete' as never)} accessibilityRole="button" style={{ marginTop: 10 }}>
-        <Text style={{ fontSize: 12, color: '#8A8D9F' }} className="font-sans">See all steps</Text>
+      <TouchableOpacity onPress={() => router.push('/profile/complete' as never)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center', marginBottom: -8 }}>
+        <Text style={{ fontSize: 12, color: Colors.textMuted }} className="font-sans">See all steps</Text>
       </TouchableOpacity>
     </View>
   );

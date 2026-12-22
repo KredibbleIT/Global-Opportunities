@@ -23,11 +23,12 @@ export default function ManageNotificationsScreen() {
     <View style={styles.toggleRow}>
       <Text style={styles.toggleLabel} className="font-sans">{label}</Text>
       <Switch
+        accessibilityLabel={label}
         value={value}
         onValueChange={() => handleToggle(key)}
-        trackColor={{ false: '#E5E6F2', true: Colors.primary }}
+        trackColor={{ false: Colors.borderInput, true: Colors.primary }}
         thumbColor="#FFFFFF"
-        ios_backgroundColor="#E5E6F2"
+        ios_backgroundColor={Colors.borderInput}
       />
     </View>
   );
@@ -36,7 +37,7 @@ export default function ManageNotificationsScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -54,12 +55,13 @@ export default function ManageNotificationsScreen() {
           <View style={styles.toggleRow}>
             <Text style={styles.toggleLabel} className="font-sans">Push notifications</Text>
             <Switch
+              accessibilityLabel="Push notifications"
               value={push.enabled}
               disabled={push.saving}
               onValueChange={push.setEnabled}
-              trackColor={{ false: '#E5E6F2', true: Colors.primary }}
+              trackColor={{ false: Colors.borderInput, true: Colors.primary }}
               thumbColor="#FFFFFF"
-              ios_backgroundColor="#E5E6F2"
+              ios_backgroundColor={Colors.borderInput}
             />
           </View>
         </View>
@@ -123,7 +125,7 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '500',
     marginTop: 16,
     marginBottom: 10,

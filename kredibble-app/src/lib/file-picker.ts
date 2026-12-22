@@ -21,18 +21,14 @@ export interface PickImageOptions {
   useCamera?: boolean;
 }
 
-const DEFAULT_DOC_TYPES = [
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'text/plain',
-];
+// What the server accepts (SEC-013). Offering anything else, such as a Word file, only leads to a refusal after the upload.
+const DEFAULT_DOC_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 
 const DEFAULT_MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 /**
  * Native and cross-platform document picker.
- * Uses expo-document-picker to let users pick PDF, DOCX, or text files on iOS, Android, and Web.
+ * Uses expo-document-picker to let users pick a PDF or a picture on iOS, Android, and Web.
  */
 export async function pickDocument(options: PickDocumentOptions = {}): Promise<PickedFile | null> {
   const types = options.type || DEFAULT_DOC_TYPES;

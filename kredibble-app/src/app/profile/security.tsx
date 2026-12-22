@@ -65,7 +65,7 @@ export default function ManageSecurityScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -81,10 +81,10 @@ export default function ManageSecurityScreen() {
         {/* Passwords */}
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Current password</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="Current password" 
             style={styles.input}
             placeholder="Enter your current password"
-            placeholderTextColor="#8A8D9F"
+            placeholderTextColor={Colors.textMuted}
             secureTextEntry={true}
             value={currentPassword}
             onChangeText={setCurrentPassword}
@@ -94,10 +94,10 @@ export default function ManageSecurityScreen() {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">New password</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="New password" 
             style={styles.input}
             placeholder="Enter your new password"
-            placeholderTextColor="#8A8D9F"
+            placeholderTextColor={Colors.textMuted}
             secureTextEntry={true}
             value={newPassword}
             onChangeText={setNewPassword}
@@ -107,10 +107,10 @@ export default function ManageSecurityScreen() {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Confirm new password</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="Confirm new password" 
             style={styles.input}
             placeholder="Confirm your new password"
-            placeholderTextColor="#8A8D9F"
+            placeholderTextColor={Colors.textMuted}
             secureTextEntry={true}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
@@ -119,13 +119,13 @@ export default function ManageSecurityScreen() {
         </View>
 
         {passwordError ? (
-          <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 12 }} className="font-sans">
+          <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 12 }} className="font-sans">
             {passwordError}
           </Text>
         ) : null}
 
         {passwordSuccess ? (
-          <Text style={{ fontSize: 13, color: '#16A34A', marginBottom: 12 }} className="font-sans">
+          <Text style={{ fontSize: 13, color: Colors.success, marginBottom: 12 }} className="font-sans">
             {passwordSuccess}
           </Text>
         ) : null}
@@ -149,9 +149,9 @@ export default function ManageSecurityScreen() {
         <TouchableOpacity testID="privacy-expert-listing" onPress={() => router.push('/experts/apply' as never)} style={styles.policyRow} activeOpacity={0.7}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={styles.policyLabel} className="font-sans">Expert listing</Text>
-            <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">Choose whether other people can find your profile, and which contact details they see.</Text>
+            <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }} className="font-sans">Choose whether other people can find your profile, and which contact details they see.</Text>
           </View>
-          <ChevronLeft size={16} color="#8A8D9F" style={{ transform: [{ rotate: '180deg' }] }} />
+          <ChevronLeft size={16} color={Colors.textMuted} style={{ transform: [{ rotate: '180deg' }] }} />
         </TouchableOpacity>
 
         {/* Legal & Policies */}
@@ -159,12 +159,12 @@ export default function ManageSecurityScreen() {
 
         <TouchableOpacity onPress={openPrivacyPolicy} style={styles.policyRow} activeOpacity={0.7}>
           <Text style={styles.policyLabel} className="font-sans">Privacy Policy</Text>
-          <ExternalLink size={16} color="#8A8D9F" />
+          <ExternalLink size={16} color={Colors.textMuted} />
         </TouchableOpacity>
 
         <TouchableOpacity onPress={openTermsOfService} style={styles.policyRow} activeOpacity={0.7}>
           <Text style={styles.policyLabel} className="font-sans">Terms of Service</Text>
-          <ExternalLink size={16} color="#8A8D9F" />
+          <ExternalLink size={16} color={Colors.textMuted} />
         </TouchableOpacity>
       </ScrollView>
 
@@ -199,10 +199,10 @@ export default function ManageSecurityScreen() {
 
             <View style={{ width: '100%', marginBottom: 16 }}>
               <Text style={styles.fieldLabel} className="font-sans">Confirm Password</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Confirm Password"
                 style={styles.input}
                 placeholder="Enter your password to confirm"
-                placeholderTextColor="#8A8D9F"
+                placeholderTextColor={Colors.textMuted}
                 secureTextEntry={true}
                 value={deletePassword}
                 onChangeText={setDeletePassword}
@@ -211,7 +211,7 @@ export default function ManageSecurityScreen() {
             </View>
 
             {deleteError ? (
-              <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 12, textAlign: 'center' }} className="font-sans">
+              <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 12, textAlign: 'center' }} className="font-sans">
                 {deleteError}
               </Text>
             ) : null}
@@ -319,11 +319,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   disabledButtonText: {
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   sectionHeader: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '500',
     marginBottom: 12,
   },
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ED4C5C',
+    color: Colors.error,
   },
   modalOverlay: {
     flex: 1,
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   },
   modalSubtitle: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 24,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   confirmDeleteButton: {
     flex: 1,
     height: 48,
-    backgroundColor: '#ED4C5C',
+    backgroundColor: Colors.error,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',

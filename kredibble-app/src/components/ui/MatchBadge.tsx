@@ -16,8 +16,8 @@ export function MatchBadge({ id, row = false, style }: { id: string | number; ro
         style,
       ]}
     >
-      <Sparkles size={row ? 16 : 13} color={row ? Colors.success : '#16A34A'} />
-      <Text style={{ fontSize: row ? 13 : 10, color: row ? Colors.textBody : '#16A34A', fontWeight: '500' }} className="font-sans">
+      <Sparkles size={row ? 16 : 13} color={Colors.success} />
+      <Text style={{ fontSize: row ? 13 : 11, color: row ? Colors.textBody : Colors.success, fontWeight: '500' }} className="font-sans">
         {score}% Match
       </Text>
     </View>

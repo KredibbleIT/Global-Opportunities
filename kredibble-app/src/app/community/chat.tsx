@@ -297,7 +297,7 @@ export default function ChannelChatScreen() {
                 style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
                 <ImagePlus size={24} color={Colors.primary} />
               </TouchableOpacity>
-              <TextInput
+              <TextInput accessibilityLabel={picture ? 'Add a caption' : 'Write a post'}
                 value={draft}
                 onChangeText={setDraft}
                 placeholder={picture ? 'Add a caption' : 'Write a post'}

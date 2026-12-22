@@ -50,7 +50,7 @@ export function WelcomeProfileSheet() {
               : 'Your account is ready. Tell us a little more about you and we will show opportunities that fit. It takes a few minutes and you can stop any time.'}
           </Text>
           <View style={{ marginTop: 18 }}>
-            <Text style={{ fontSize: 12, color: '#8A8D9F', marginBottom: 6 }} className="font-sans">{`Your profile is ${completion.percent}% complete`}</Text>
+            <Text style={{ fontSize: 12, color: Colors.textMuted, marginBottom: 6 }} className="font-sans">{`Your profile is ${completion.percent}% complete`}</Text>
             <CompletionBar percent={completion.percent} />
           </View>
           <TouchableOpacity

@@ -110,7 +110,7 @@ export default function ExpertProfileDetailScreen() {
     const stars = [];
     for (let i = 1; i <= 5; i++) {
       stars.push(
-        <TouchableOpacity key={i} onPress={() => setSelectedStars(i)} style={{ marginHorizontal: 6 }}>
+        <TouchableOpacity key={i} onPress={() => setSelectedStars(i)} accessibilityRole="button" accessibilityLabel={i === 1 ? '1 star' : `${i} stars`} accessibilityState={{ selected: i <= selectedStars }} style={{ padding: 6 }}>
           <Star
             size={32}
             color={i <= selectedStars ? '#F6B612' : '#C4C4C4'}
@@ -135,7 +135,7 @@ export default function ExpertProfileDetailScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.back()}
           style={styles.circleHeaderButton}
         >
@@ -209,7 +209,7 @@ export default function ExpertProfileDetailScreen() {
             <TouchableOpacity key={column.key} onPress={() => handleCopy(column.value, column.key)} style={styles.statsCol}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Text style={styles.statsLabel} className="font-sans">{column.label}</Text>
-                <Copy size={11} color={copyFeedback === column.key ? '#16A34A' : Colors.textPlaceholder} />
+                <Copy size={11} color={copyFeedback === column.key ? Colors.success : Colors.textPlaceholder} />
               </View>
               <Text numberOfLines={1} style={styles.statsValue} className="font-sans">
                 {copyFeedback === column.key ? 'Copied!' : column.value}
@@ -223,7 +223,7 @@ export default function ExpertProfileDetailScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, gap: 2 }}>
                   <Text style={styles.ratingNumber} className="font-sans">{expert.rating.toFixed(1)}</Text>
                   <Star size={10} color="#F6B612" fill="#F6B612" />
-                  <Text style={{ fontSize: 10, color: Colors.textMuted, marginLeft: 2 }} className="font-sans">({expert.ratingCount})</Text>
+                  <Text style={{ fontSize: 11, color: Colors.textMuted, marginLeft: 2 }} className="font-sans">({expert.ratingCount})</Text>
                 </View>
               </View>,
             );
@@ -232,7 +232,7 @@ export default function ExpertProfileDetailScreen() {
             <TouchableOpacity key={column.key} onPress={() => handleCopy(column.value, column.key)} style={styles.statsCol}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Text style={styles.statsLabel} className="font-sans">{column.label}</Text>
-                <Copy size={11} color={copyFeedback === column.key ? '#16A34A' : Colors.textPlaceholder} />
+                <Copy size={11} color={copyFeedback === column.key ? Colors.success : Colors.textPlaceholder} />
               </View>
               <Text numberOfLines={1} style={styles.statsValue} className="font-sans">
                 {copyFeedback === column.key ? 'Copied!' : column.value}
@@ -408,9 +408,9 @@ export default function ExpertProfileDetailScreen() {
             <View style={{ flexDirection: 'row', gap: 12, width: '100%', marginTop: 8 }}>
               <TouchableOpacity
                 onPress={() => setIsRateModalVisible(false)}
-                style={[styles.modalButton, { backgroundColor: Colors.white, borderWidth: 1.5, borderColor: '#F6B612' }]}
+                style={[styles.modalButton, { backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.warning }]}
               >
-                <Text style={[styles.modalButtonText, { color: '#F6B612' }]} className="font-sans">Cancel</Text>
+                <Text style={[styles.modalButtonText, { color: Colors.warning }]} className="font-sans">Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   },
   rateButtonText: {
     fontSize: 13,
-    color: '#F6B612',
+    color: Colors.warning,
     fontWeight: FontWeight.semibold,
   },
   toastContainer: {
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
   },
   verifiedText: {
     fontSize: 11,
-    color: '#16A34A',
+    color: Colors.success,
     fontWeight: '600',
   },
   expertName: {

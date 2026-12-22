@@ -4,24 +4,16 @@ import { RichText } from '../../components/ui/RichText';
 import { Colors } from '../../constants/design';
 import { View, Text, TouchableOpacity, ScrollView, Image, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Sparkles, Check, FileText } from 'lucide-react-native';
+import { ChevronLeft, FileText } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { authStore, PostedOpportunity, Applicant } from '../../constants/authStore';
 import { deleteOpportunity, updateApplicantStatus as apiUpdateApplicantStatus } from '../../lib/api';
+import { useApplicantProfiles } from '../../lib/applicant-profiles';
+import { ApplicantCard } from '../../components/opportunities/ApplicantCard';
 import { useToast } from '../../components/ui/ToastProvider';
 
-const VerifiedBadge = () => (
-  <View style={{
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#10B981',
-    justifyContent: 'center',
-    alignItems: 'center'
-  }}>
-    <Check size={10} color="#FFFFFF" strokeWidth={4} />
-  </View>
-);
+/** Each card reads a profile from the server, which limits how many requests a person may make, so a long list opens in steps. */
+const APPLICANTS_AT_A_TIME = 10;
 
 const findOpportunity = (id: string | undefined): PostedOpportunity | null => {
   const found = authStore.opportunities.find(o => o.id === id);
@@ -34,6 +26,8 @@ export default function OpportunityDetailScreen() {
   const [opp, setOpp] = useState<PostedOpportunity | null>(() => findOpportunity(id));
   const [oppId, setOppId] = useState(id);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+  const [shownApplicants, setShownApplicants] = useState(APPLICANTS_AT_A_TIME);
+  const profiles = useApplicantProfiles((opp?.applicants ?? []).slice(0, shownApplicants).map((applicant) => String(applicant.id)));
 
   // Same screen, new route param: re-read the listing during render instead of in an effect.
   if (oppId !== id) {
@@ -104,7 +98,7 @@ export default function OpportunityDetailScreen() {
   if (!opp) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#F7F7F9', justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ fontSize: 16, color: '#8A8D9F' }} className="font-sans">Loading Opportunity details...</Text>
+        <Text style={{ fontSize: 16, color: Colors.textMuted }} className="font-sans">Loading Opportunity details...</Text>
       </SafeAreaView>
     );
   }
@@ -120,7 +114,7 @@ export default function OpportunityDetailScreen() {
         paddingBottom: 16,
         backgroundColor: 'transparent',
       }}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.back()}
           style={{
             width: 40,
@@ -133,12 +127,12 @@ export default function OpportunityDetailScreen() {
             borderColor: '#E5E6F2',
           }}
         >
-          <ChevronLeft size={20} color="#8A8D9F" />
+          <ChevronLeft size={20} color={Colors.textMuted} />
         </TouchableOpacity>
         
         <View style={{ flex: 1, marginRight: 40 }}>
           <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A1A1A', textAlign: 'center' }} className="font-sans">{opp.title}</Text>
-          <Text style={{ fontSize: 12, color: '#8A8D9F', textAlign: 'center', marginTop: 4 }} className="font-sans">{opp.location}</Text>
+          <Text style={{ fontSize: 12, color: Colors.textMuted, textAlign: 'center', marginTop: 4 }} className="font-sans">{opp.location}</Text>
         </View>
       </View>
 
@@ -163,11 +157,11 @@ export default function OpportunityDetailScreen() {
               {opp.type === 'jobs' ? 'Jobs details' : `${opp.type} details`}
             </Text>
             <View style={{ flexDirection: 'row', gap: 16 }}>
-              <TouchableOpacity onPress={() => router.push({ pathname: '/opportunities/create', params: { editId: opp.id } })}>
+              <TouchableOpacity onPress={() => router.push({ pathname: '/opportunities/create', params: { editId: opp.id } })} accessibilityRole="button" hitSlop={{ top: 14, bottom: 14, left: 14, right: 7 }}>
                 <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.primary }} className="font-sans">Edit</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleDelete}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: '#EF4444' }} className="font-sans">Delete</Text>
+              <TouchableOpacity onPress={handleDelete} accessibilityRole="button" hitSlop={{ top: 14, bottom: 14, left: 7, right: 14 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: Colors.error }} className="font-sans">Delete</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -192,25 +186,25 @@ export default function OpportunityDetailScreen() {
               <View style={{ gap: 12 }}>
                 {opp.organizationType && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Organization Type</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Organization Type</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.organizationType}</Text>
                   </View>
                 )}
                 {opp.workType && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Work Type</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Work Type</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.workType}</Text>
                   </View>
                 )}
                 {opp.salary && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Salary</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Salary</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.salary}</Text>
                   </View>
                 )}
                 {opp.experienceLevels && opp.experienceLevels.length > 0 && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Experience Level</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Experience Level</Text>
                     <View style={{ flexDirection: 'row', gap: 6 }}>
                       {opp.experienceLevels.map((lvl) => (
                         <View key={lvl} style={{ backgroundColor: Colors.primaryTransparent, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
@@ -242,7 +236,7 @@ export default function OpportunityDetailScreen() {
                     }}
                     resizeMode="cover"
                   />
-                  <Text style={{ fontSize: 11, color: '#8A8D9F', marginTop: 6 }} className="font-sans">
+                  <Text style={{ fontSize: 11, color: Colors.textMuted, marginTop: 6 }} className="font-sans">
                     Organisation Logo
                   </Text>
                 </View>
@@ -250,43 +244,43 @@ export default function OpportunityDetailScreen() {
               <View style={{ gap: 12 }}>
                 {opp.grantSector && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Sector</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Sector</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantSector}</Text>
                   </View>
                 )}
                 {opp.grantApplicantType && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Eligible Applicant Types</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Eligible Applicant Types</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantApplicantType}</Text>
                   </View>
                 )}
                 {opp.grantFundingAgency && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Funding Agency</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Funding Agency</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantFundingAgency}</Text>
                   </View>
                 )}
                 {opp.grantCountry && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Eligible Country</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Eligible Country</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantCountry}</Text>
                   </View>
                 )}
                 {opp.grantPurpose && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Grant Purpose</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Grant Purpose</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantPurpose}</Text>
                   </View>
                 )}
                 {opp.grantAppMethod && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Application Method</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Application Method</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantAppMethod}</Text>
                   </View>
                 )}
                 {opp.grantBudgetRange && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Budget Range</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Budget Range</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.grantBudgetRange}</Text>
                   </View>
                 )}
@@ -314,31 +308,31 @@ export default function OpportunityDetailScreen() {
               <View style={{ gap: 12 }}>
                 {opp.eventDateTime && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Date & Time</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Date & Time</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.eventDateTime}</Text>
                   </View>
                 )}
                 {opp.eventRegion && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Region</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Region</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.eventRegion}</Text>
                   </View>
                 )}
                 {opp.eventCategory && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Category</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Category</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.eventCategory}</Text>
                   </View>
                 )}
                 {opp.eventTicketType && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Ticket Type</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Ticket Type</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.eventTicketType}</Text>
                   </View>
                 )}
                 {opp.eventStyle && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Event Type</Text>
+                    <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Event Type</Text>
                     <Text style={{ fontSize: 13, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.eventStyle}</Text>
                   </View>
                 )}
@@ -350,7 +344,7 @@ export default function OpportunityDetailScreen() {
 
           {/* Footer details */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontSize: 12, color: '#8A8D9F' }} className="font-sans">Posted on {opp.date.toLowerCase()}</Text>
+            <Text style={{ fontSize: 12, color: Colors.textMuted }} className="font-sans">Posted on {opp.date.toLowerCase()}</Text>
             <Text style={{ fontSize: 12, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">{opp.applicants.length} Applicants</Text>
           </View>
         </View>
@@ -360,106 +354,31 @@ export default function OpportunityDetailScreen() {
 
         {opp.applicants.length === 0 ? (
           <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 40 }}>
-            <FileText size={48} color="#A1A1AA" style={{ marginBottom: 12 }} />
-            <Text style={{ fontSize: 14, color: '#8A8D9F', textAlign: 'center' }} className="font-sans">No applications received yet for this posting.</Text>
+            <FileText size={48} color={Colors.textMuted} style={{ marginBottom: 12 }} />
+            <Text style={{ fontSize: 14, color: Colors.textMuted, textAlign: 'center' }} className="font-sans">No applications received yet for this posting.</Text>
           </View>
         ) : (
           <View style={{ gap: 16 }}>
-            {opp.applicants.map((applicant) => {
-              const candidate = authStore.candidates.find(c => c.name === applicant.name);
-              const bio = candidate?.bio || '';
-
-              // The real profile of the person who applied.
-              const handleCardPress = () => {
-                router.push({ pathname: '/experts/[id]', params: { id: String(applicant.id), applicant: '1' } });
-              };
-              
-              return (
-                <View key={applicant.id} style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 20,
-                  padding: 20,
-                  borderWidth: 1,
-                  borderColor: '#F0F0F3',
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.03,
-                  shadowRadius: 10,
-                  elevation: 2,
-                }}>
-                  <TouchableOpacity onPress={handleCardPress} activeOpacity={0.7}>
-                    {/* Top info block */}
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-                      <Image source={{ uri: applicant.image }} style={{ width: 44, height: 44, borderRadius: 10 }} />
-                      
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans" numberOfLines={1}>
-                          {applicant.name}
-                          <Text style={{ fontWeight: 'normal', color: '#8C8F9F' }}> · {applicant.profession}</Text>
-                        </Text>
-                        <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{applicant.university}</Text>
-                      </View>
-
-                      <VerifiedBadge />
-                    </View>
-
-                    {/* Bio */}
-                    {!!bio && (
-                      <Text style={{ fontSize: 12, color: '#7F8295', marginTop: 8, lineHeight: 16 }} className="font-sans">
-                        {bio}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-
-                  <View style={{ height: 1, backgroundColor: '#F0F0F2', marginVertical: 12 }} />
-
-                  {/* Status pills + Match badge */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      {(['Shortlisted', 'Interviewing', 'Offered'] as const).map((st) => {
-                        const displayLabel = st === 'Interviewing' ? 'Interview' : st;
-                        const isActive = applicant.status === st;
-                        return (
-                          <TouchableOpacity
-                            key={st}
-                            onPress={() => handleStatusChange(applicant.id, st)}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 6,
-                              borderRadius: 6,
-                              backgroundColor: isActive ? Colors.primary : '#F3F4F6',
-                            }}
-                          >
-                            <Text style={{
-                              fontSize: 11,
-                              fontWeight: '500',
-                              color: isActive ? '#FFFFFF' : '#8A8D9F'
-                            }} className="font-sans">
-                              {displayLabel}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-
-                    <View style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      backgroundColor: '#E8FDF0',
-                      borderRadius: 8,
-                      paddingHorizontal: 8,
-                      paddingVertical: 5
-                    }}>
-                      <Sparkles size={11} color="#16A34A" />
-                      <Text style={{ fontSize: 11, color: '#16A34A', fontWeight: 'bold' }} className="font-sans">
-                        {applicant.matchScore}% Match
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
+            {opp.applicants.slice(0, shownApplicants).map((applicant) => (
+              <ApplicantCard
+                key={applicant.id}
+                applicant={applicant}
+                profile={profiles[String(applicant.id)]}
+                onOpen={() => router.push({ pathname: '/experts/[id]', params: { id: String(applicant.id), applicant: '1' } })}
+                onStage={(stage) => handleStatusChange(applicant.id, stage)}
+              />
+            ))}
+            {opp.applicants.length > shownApplicants && (
+              <TouchableOpacity
+                onPress={() => setShownApplicants((count) => count + APPLICANTS_AT_A_TIME)}
+                accessibilityRole="button"
+                style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.primary }} className="font-sans">
+                  {`Show more (${opp.applicants.length - shownApplicants} left)`}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </ScrollView>
