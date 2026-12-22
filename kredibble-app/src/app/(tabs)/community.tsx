@@ -10,6 +10,7 @@ import { pickImage } from '../../lib/file-picker';
 import { useToast } from '../../components/ui/ToastProvider';
 import { useChannelRemoved } from '../../lib/useChannelRemoved';
 import { ChannelFindRow, ChannelListRow } from '../../components/community/ChannelRows';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 
 // ─── Logo ─────────────────────────────────────────────────────────────────────
 const LogoSVG = () => (
@@ -35,6 +36,7 @@ export default function CommunityScreen() {
   const [channels, setChannels] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Hirer states
   const [hirerTab, setHirerTab] = useState<'discover' | 'managed'>('managed');
@@ -61,13 +63,26 @@ export default function CommunityScreen() {
 
   const loadChannels = useCallback(() => {
     getChannels()
-      .then(setChannels)
-      .catch((e) => console.error('Failed to fetch channels:', e))
+      .then((data) => {
+        setChannels(data);
+        setLoadFailed(false);
+      })
+      .catch((e) => {
+        console.error('Failed to fetch channels:', e);
+        setLoadFailed(true);
+      })
       .finally(() => setIsLoading(false));
   }, []);
 
   // An admin deleted a channel: it leaves the list now, without waiting for a refresh.
   useChannelRemoved((removedId) => setChannels((previous) => previous.filter((channel) => String(channel.id) !== removedId)));
+
+  const retry = () => {
+    setIsLoading(true);
+    loadChannels();
+  };
+  // Channels already on screen stay there when a refresh fails.
+  const showsFailure = loadFailed && !isLoading && channels.length === 0;
 
   // Reload whenever the tab comes into view, so a channel an admin just added you to shows up straight away.
   useFocusEffect(
@@ -182,6 +197,7 @@ export default function CommunityScreen() {
 
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           {isLoading && <ActivityIndicator size="small" color={Colors.primary} style={{ marginTop: 20, marginBottom: 20 }} />}
+          {showsFailure && <LoadFailed what="the channels" onRetry={retry} />}
           {hirerTab === 'managed' ? (
             <View>
               {/* Quick Action: Create a Group */}
@@ -205,7 +221,7 @@ export default function CommunityScreen() {
                 {sortNewestFirst(managedGroups).map(group => (
                   <ChannelListRow key={group.id} channel={group} fallback={group.category} onPress={() => openChannel(group)} />
                 ))}
-                {!isLoading && managedGroups.length === 0 && (
+                {!isLoading && !showsFailure && managedGroups.length === 0 && (
                   <Text style={{ fontSize: 13, color: '#8A8D9F', textAlign: 'center', marginTop: 24 }} className="font-sans">You have not created a channel yet.</Text>
                 )}
               </View>
@@ -429,7 +445,9 @@ export default function CommunityScreen() {
           recommendedChannels.map(channel => (
             <ChannelFindRow key={channel.id} channel={channel} onFollow={() => handleFollow(channel.id)} onDismiss={() => handleDismiss(channel.id)} />
           ))
-        ) : followedChannels.length === 0 ? (
+        ) : showsFailure ? (
+          <LoadFailed what="the channels" onRetry={retry} />
+        ) : followedChannels.length === 0 && !isLoading ? (
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 80 }}>
             <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">
               No recommended channels available.

@@ -137,20 +137,22 @@ class ProfileStateStore {
     this.notify();
   }
 
-  /** Reads the saved list from the account, so every bookmark is right from the start, on any phone. */
-  async loadSaved() {
+  /** Reads the saved list from the account, so every bookmark is right from the start, on any phone. False when it could not be read. */
+  async loadSaved(): Promise<boolean> {
     const owner = authStore.user?.id;
-    if (!owner) return;
+    if (!owner) return true;
     try {
       const rows = await getSavedItems();
-      if (authStore.user?.id !== owner || !Array.isArray(rows)) return;
+      if (authStore.user?.id !== owner || !Array.isArray(rows)) return true;
       this.saved = rows.map((row: any) => ({
         id: String(row.itemId),
         type: row.itemType === 'opportunities' ? 'jobs' : row.itemType,
       }));
       this.notify();
+      return true;
     } catch {
       // Keep what is shown; the Saved screen loads the list again when it opens.
+      return false;
     }
   }
 
