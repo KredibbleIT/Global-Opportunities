@@ -10,6 +10,7 @@ import { pickImage } from '../../lib/file-picker';
 import { useToast } from '../../components/ui/ToastProvider';
 import { useChannelRemoved } from '../../lib/useChannelRemoved';
 import { ChannelAvatar } from '../../components/community/ChannelAvatar';
+import { UnreadBadge } from '../../components/community/UnreadBadge';
 
 // ─── Logo ─────────────────────────────────────────────────────────────────────
 const LogoSVG = () => (
@@ -215,6 +216,7 @@ export default function CommunityScreen() {
                       <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">{group.name}</Text>
                       <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{group.category} • {group.followers || group.members || '1 member'}</Text>
                     </View>
+                    <UnreadBadge count={group.unreadCount} />
                     <ChevronRight size={18} color="#A1A1AA" />
                   </TouchableOpacity>
                 ))}
@@ -262,6 +264,7 @@ export default function CommunityScreen() {
                           <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">{channel.name}</Text>
                           <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{channel.followers || '850 members'}</Text>
                         </View>
+                        <UnreadBadge count={channel.unreadCount} />
                         <ChevronRight size={18} color="#A1A1AA" />
                       </TouchableOpacity>
                     ))}
@@ -497,21 +500,7 @@ export default function CommunityScreen() {
                     {channel.time}
                   </Text>
                 )}
-                {channel.unreadCount && channel.unreadCount > 0 ? (
-                  <View style={{
-                    backgroundColor: Colors.primary,
-                    borderRadius: 12,
-                    minWidth: 20,
-                    height: 20,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    paddingHorizontal: 4,
-                  }}>
-                    <Text style={{ color: Colors.white, fontSize: 10, fontWeight: 'bold' }}>
-                      {channel.unreadCount}
-                    </Text>
-                  </View>
-                ) : null}
+                <UnreadBadge count={channel.unreadCount} />
               </View>
             </TouchableOpacity>
           ))}
