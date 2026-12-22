@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline, hasEndedStatus, type Listing } from '../../lib/opportunityListing';
+import { deadlineBadge, fundingOf, grantDeadlineLabel, isGrantEnded, orgOf, usesOlderForm, type Listing } from '../../lib/opportunityListing';
 import { Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, Coins, Globe, Briefcase, Award, MapPin } from 'lucide-react-native';
@@ -74,25 +74,27 @@ export default function GrantDetailScreen() {
   }
 
   const item = grant as unknown as Listing;
-  const badge = hasEndedStatus(item) ? { text: 'Ended', tone: 'closed' as const } : deadlineBadge(item);
-  const deadlineText = formatDeadline(item);
-  const budget = item.budget || item.grantBudgetRange;
-  const agency = item.fundingAgency || item.grantFundingAgency || grant.org;
+  const badge = isGrantEnded(item) ? { text: 'Ended', tone: 'closed' as const } : deadlineBadge(item);
+  const deadlineText = grantDeadlineLabel(item);
+  const organisation = grant.org || orgOf(item);
+  const budget = item.budget || item.grantBudgetRange || fundingOf(item);
+  const agency = item.fundingAgency || item.grantFundingAgency || organisation;
   const country = item.location || item.grantCountry || item.country;
 
   return (
     <OpportunityDetail
       id={String(grant.id)}
+      listing={item}
       savedType="grants"
       title={grant.title}
-      organization={grant.org}
+      organization={organisation}
       typeLabel="Funding"
       imageUrl={pictureOf(item)}
       facts={[budget ? `Funding: ${budget}` : '']}
       status={badge}
       viewedBy={viewedByLabel(item.viewersCount)}
       fallbackRoute="/grants"
-      cta={{ label: badge.tone === 'closed' ? 'Applications closed' : 'Apply for funding', onPress: handleApply, disabled: badge.tone === 'closed' }}
+      cta={usesOlderForm(item) ? { label: badge.tone === 'closed' ? 'Applications closed' : 'Apply for funding', onPress: handleApply, disabled: badge.tone === 'closed' } : null}
     >
       <OverviewSection text={grant.description || 'No description provided.'} />
 

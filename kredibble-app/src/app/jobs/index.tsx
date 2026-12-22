@@ -63,7 +63,7 @@ export default function JobsScreen() {
     const fetchJobs = async () => {
       setIsLoading(true);
       try {
-        const data = await getOpportunitiesOfTypes(['jobs'], params.query as string | undefined);
+        const data = await getOpportunitiesOfTypes(['jobs', 'internships'], params.query as string | undefined);
         setLiveJobs(data);
       } catch (err) {
         console.error("Failed to fetch jobs:", err);
@@ -83,6 +83,7 @@ export default function JobsScreen() {
     initial: (j.company || 'J').charAt(0).toUpperCase(),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
+    kind: /^internship/i.test(String(j.type)) ? 'internships' : 'jobs',
     jobType: j.jobType || j.employmentType || '',
     imageUrl: pictureOf(j),
   }));

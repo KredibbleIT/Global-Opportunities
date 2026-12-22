@@ -38,11 +38,6 @@ export const deadlineBadge = (item: Listing, now: Date = new Date()): { text: st
   return { text: `Closes in ${left} days`, tone: left <= 14 ? 'soon' : 'open' };
 };
 
-/** Statuses that mean a listing no longer takes applications. Anything else (open, published, active...) is live. */
-const ENDED_STATUSES = new Set(['closed', 'ended', 'expired', 'cancelled', 'canceled', 'archived', 'filled', 'rejected']);
-
-export const hasEndedStatus = (item: Listing): boolean => ENDED_STATUSES.has(String(item.status ?? '').toLowerCase());
-
 export const isClosed = (item: Listing, now: Date = new Date()): boolean => {
   const left = daysLeft(item, now);
   return left !== null && left < 0;
@@ -57,6 +52,29 @@ export const formatDeadline = (item: Listing): string | null => {
   const deadline = deadlineOf(item);
   return deadline ? deadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 };
+
+/** Statuses that mean a listing no longer takes applications. Anything else (open, published, active...) is live. */
+const ENDED_STATUSES = new Set(['closed', 'ended', 'expired', 'cancelled', 'canceled', 'archived', 'filled', 'rejected']);
+
+export const hasEndedStatus = (item: Listing): boolean => ENDED_STATUSES.has(String(item.status ?? '').toLowerCase());
+
+/** True when a grant's deadline has passed or it was closed by hand. */
+export const isGrantEnded = (item: Listing, now: Date = new Date()): boolean =>
+  isClosed(item, now) || hasEndedStatus(item);
+
+/**
+ * An event's badge: "Ended" once its deadline or its day has passed, how long is left when it has a deadline, else "Upcoming". `eventAt` is the
+ * time the admin saved; `eventDateTime` is the readable version of it.
+ */
+export const eventBadge = (item: Listing, now: Date = new Date()): { text: string; tone: DeadlineTone } => {
+  const day = new Date(item.eventAt ?? NaN);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (isClosed(item, now) || hasEndedStatus(item) || day < startOfToday) return { text: 'Ended', tone: 'closed' };
+  return deadlineOf(item) ? deadlineBadge(item, now) : { text: 'Upcoming', tone: 'open' };
+};
+
+/** A grant's deadline as a date ("31 Dec 2026"); text that is not a date ("Rolling") is kept as written. */
+export const grantDeadlineLabel = (item: Listing): string | undefined => formatDeadline(item) ?? (item.deadline ? String(item.deadline) : undefined);
 
 const FORMAT_LABELS: Record<string, string> = { online: 'Online', 'in-person': 'In person', hybrid: 'Hybrid' };
 
@@ -119,6 +137,16 @@ export const applyUrlOf = (item: Listing): string | null => {
  * turned on in-app applications for it (`inAppApply`).
  */
 export const offersInAppApply = (item: Listing): boolean => !applyUrlOf(item) || item.inAppApply === true;
+
+/** True when a listing shows both the website and the in-app button, so a page with a pinned footer needs more room below its text. */
+export const hasTwoApplyButtons = (item: Listing): boolean => !!applyUrlOf(item) && offersInAppApply(item);
+
+/**
+ * True when a listing uses the app's own ticket or grant form: only one from the older events and grants collections (those have no
+ * `moderationStatus`) without a link of its own. The endpoints behind those forms do not know listings posted from the dashboard, which take
+ * applications through ApplyActions instead.
+ */
+export const usesOlderForm = (item: Listing): boolean => !applyUrlOf(item) && item.moderationStatus === undefined;
 
 /** A text block as bullet lines ("- a", "• a" or one per line); one line stays a paragraph. */
 export const toLines = (value: unknown): string[] =>

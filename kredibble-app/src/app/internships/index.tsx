@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { getOpportunities } from '../../lib/api';
+import { getAllOpportunities } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
 
@@ -52,7 +52,7 @@ export default function InternshipsScreen() {
     const fetchInternships = async () => {
       setIsLoading(true);
       try {
-        const data = await getOpportunities({
+        const data = await getAllOpportunities({
           type: 'internships',
           q: params.query
         });

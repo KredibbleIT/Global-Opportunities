@@ -6,11 +6,8 @@ import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Users, MapPin, Briefcase, Coins, Calendar } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { getOpportunityById, applyForOpportunity } from '../../lib/api';
-import { askForCv, lacksCv } from '../../lib/apply-prompt';
-import { stepRoute } from '../../lib/profile-prompts';
+import { getOpportunityById } from '../../lib/api';
 import { Colors } from '../../constants/design';
-import { useToast } from '../../components/ui/ToastProvider';
 import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function JobDetailScreen() {
@@ -23,9 +20,6 @@ export default function JobDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [applied, setApplied] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const { showToast } = useToast();
 
   useEffect(() => {
     let isMounted = true;
@@ -47,33 +41,6 @@ export default function JobDetailScreen() {
       isMounted = false;
     };
   }, [id]);
-
-  const handleApply = async () => {
-    if (applied || applying || !id) return;
-        if (lacksCv()) {
-      const choice = await askForCv();
-      if (choice === 'cancel') return;
-      if (choice === 'add') {
-        router.push(stepRoute('cv') as never);
-        return;
-      }
-    }
-    setApplying(true);
-    try {
-      await applyForOpportunity(id, { coverLetter: 'Applied via the Global Opportunity Desk app' });
-      setApplied(true);
-      showToast(`You have successfully applied for the ${job?.title || 'role'} at ${job?.company || 'Company'}!`);
-    } catch (err: any) {
-      if (err.status === 409 || err.message?.includes('already applied')) {
-        setApplied(true);
-        showToast('You have already applied for this opportunity.');
-      } else {
-        showToast(err.message || 'Application failed. Please try again.');
-      }
-    } finally {
-      setApplying(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -115,6 +82,7 @@ export default function JobDetailScreen() {
   return (
     <OpportunityDetail
       id={String(job.id)}
+      listing={job}
       savedType={isInternship ? 'internships' : 'jobs'}
       title={job.title}
       organization={job.company}
@@ -123,7 +91,6 @@ export default function JobDetailScreen() {
       facts={[[job.location, kind].filter(Boolean).join(' · '), job.salary ? `Salary: ${job.salary}` : ''].filter(Boolean)}
       status={deadlineText ? badge : null}
       viewedBy={viewedByLabel(job.viewersCount)}
-      cta={{ label: applying ? 'Applying…' : applied ? 'Applied' : 'Apply now', onPress: handleApply, disabled: applied || applying }}
     >
       <OverviewSection text={fullDescription} />
 

@@ -53,6 +53,8 @@ export type Grant = {
   id: string;
   title: string;
   org?: string;
+  /** Dashboard grants name the organisation here instead of in `org`. */
+  company?: string;
   funder?: string;
   fundingAgency?: string;
   description: string;
@@ -251,6 +253,18 @@ const deleteStoredItem = async (key: string): Promise<void> => {
   }
 };
 
+/** Saves a renewed session on this phone: the tokens change, the person and their "Remember me" choice stay. */
+const saveSessionTokens = async (token: string, refreshToken?: string): Promise<void> => {
+  try {
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+    if (refreshToken) {
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+    }
+  } catch (error) {
+    console.warn('Could not save the renewed session on this phone:', error);
+  }
+};
+
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
 
@@ -262,14 +276,23 @@ const onRefreshed = (token: string) => {
 export class ApiRequestError extends Error {
   status: number;
   code?: string;
+  /** False when the answer did not come from our API (it has no `error` body): a block or error page from something in between. */
+  fromApi: boolean;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, fromApi = true) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.code = code;
+    this.fromApi = fromApi;
   }
 }
+
+/**
+ * True when our API itself answered with a refusal (a 4xx with its own error body). Being busy (429), a timeout (408), a 5xx or a page from
+ * something in between (Cloudflare, a network's sign-in page) says nothing about the session, so it must not sign anyone out (GOD-T119).
+ */
+export const isApiRefusal = (status: number, fromApi: boolean): boolean => fromApi && status >= 400 && status < 500 && status !== 408 && status !== 429;
 
 const SESSION_EXPIRED_MESSAGE = 'Session expired. Please log in again.';
 /** SEC-160: the API refused the saved session (refresh token revoked, expired or unknown). */
@@ -291,7 +314,13 @@ export const setEmailVerificationHandler = (handler: (() => void) | null) => {
   emailVerificationHandler = handler;
 };
 
+/** Sends a request and returns its `data`. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await requestPayload(path, init)).data as T;
+}
+
+/** Sends a request and returns the whole reply: `data`, and `pagination` on lists. */
+async function requestPayload(path: string, init: RequestInit = {}): Promise<any> {
   const token = await getMobileToken();
   let response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -331,24 +360,18 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         if (refreshResponse.ok && refreshPayload?.data?.token) {
           const newToken = refreshPayload.data.token;
           const newRefreshToken = refreshPayload.data.refreshToken;
-          try {
-            await SecureStore.setItemAsync(TOKEN_KEY, newToken);
-            if (newRefreshToken) {
-              await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, newRefreshToken);
-            }
-          } catch (storeError) {
-            console.warn('Could not save the refreshed session on this phone:', storeError);
-          }
+          await saveSessionTokens(newToken, newRefreshToken);
           isRefreshing = false;
           onRefreshed(newToken);
-        } else if (refreshResponse.status >= 500 || refreshResponse.status === 429) {
-          // SEC-160: the API is down or busy, not refusing the session; keep it.
+        } else if (!isApiRefusal(refreshResponse.status, Boolean(refreshPayload?.error))) {
+          // SEC-160, GOD-T119: the API is down or busy, or the answer isn't from it; the session is not refused, so keep it.
           isRefreshing = false;
           onRefreshed('');
           throw new ApiRequestError(
             refreshPayload?.error?.message || `Request failed with status ${refreshResponse.status}`,
             refreshResponse.status,
             refreshPayload?.error?.code,
+            Boolean(refreshPayload?.error),
           );
         } else {
           isRefreshing = false;
@@ -388,7 +411,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
   if (!response.ok) {
     const errorMsg = payload?.error?.message || `Request failed with status ${response.status}`;
-    const apiError = new ApiRequestError(errorMsg, response.status, payload?.error?.code);
+    const apiError = new ApiRequestError(errorMsg, response.status, payload?.error?.code, Boolean(payload?.error));
     if (isEmailVerificationError(apiError) && emailVerificationHandler) {
       try {
         emailVerificationHandler();
@@ -399,7 +422,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     throw apiError;
   }
 
-  return payload.data as T;
+  return payload;
 }
 
 export type ReferenceListKey = 'universities' | 'programs' | 'skills' | 'career-interests';
@@ -426,6 +449,7 @@ export const addReferenceListItem = async (group: string, key: ReferenceListKey,
     body: JSON.stringify(item ? { label, item } : { label }),
   });
 
+/** One page of opportunities (the newest 20 unless `limit` asks for more). Use `getAllOpportunities` for a list people browse. */
 export const getOpportunities = async (params?: Record<string, any>) => {
   if (params) {
     const query = new URLSearchParams();
@@ -843,6 +867,9 @@ export const deletePostResponse = (channelId: string, postId: string, responseId
 
 // --- Applications ---
 
+/** The link to share for a listing. An ambassador's carries their referral code (`referral` is true), so the server credits their clicks. */
+export const getShareLink = (opportunityId: string) => request<{ url: string; referral: boolean }>(`/opportunities/${encodeURIComponent(opportunityId)}/share-link`);
+
 export const applyForOpportunity = async (opportunityId: string, data: any) => {
   return request<any>(`/opportunities/${opportunityId}/applicants`, {
     method: 'POST',
@@ -881,14 +908,42 @@ const toQueryString = (params?: Record<string, any>): string => {
   return qs ? `?${qs}` : '';
 };
 
+/** The most items the API sends in one page. Asking for full pages keeps the number of requests low (the API limits them). */
+const LIST_PAGE_SIZE = 100;
+
+/**
+ * Reads every page of a list. The API sends 20 items unless asked for more, so a list read with `request` is cut short without saying so.
+ * A first page that fails rejects; a later one that fails is reported and leaves the other pages on screen.
+ */
+const requestAllPages = async (path: string, params?: Record<string, any>): Promise<any[]> => {
+  const readPage = (page: number) => requestPayload(`${path}${toQueryString({ ...params, limit: LIST_PAGE_SIZE, page: page > 1 ? page : undefined })}`);
+  const first = await readPage(1);
+  const pageCount = Number(first?.pagination?.pages) || 1;
+  const rest = await Promise.allSettled(Array.from({ length: pageCount - 1 }, (_, index) => readPage(index + 2)));
+  const failed = rest.filter((result) => result.status === 'rejected').length;
+  if (failed > 0) console.warn(`${path}: ${failed} of ${pageCount} pages could not be loaded, so the list is incomplete.`);
+  const items = [first, ...rest.map((result) => (result.status === 'fulfilled' ? result.value : null))].flatMap((payload) => (Array.isArray(payload?.data) ? payload.data : []));
+  // A listing posted between two page requests moves the rest down by one, so the same item can come twice.
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = String(item?.id ?? item?._id ?? '');
+    if (key && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+/** Every opportunity that matches, across all pages. `getOpportunities` reads one page only. */
+export const getAllOpportunities = (params?: Record<string, any>): Promise<any[]> => requestAllPages('/opportunities', params);
+
 /**
  * Reads two list endpoints and joins their results. Listings posted from the admin
  * dashboard live in `/opportunities` (type `event`, `grant`); `/events` and `/grants`
  * hold the older separate collections. One source failing still shows the other;
  * both failing rejects with the first error, so the screen can say so (GOD-T63).
  */
-const mergeListSources = async (paths: string[]): Promise<any[]> => {
-  const results = await Promise.allSettled(paths.map((path) => request<any[]>(path)));
+const mergeListSources = async (sources: { path: string; params?: Record<string, any> }[]): Promise<any[]> => {
+  const results = await Promise.allSettled(sources.map(({ path, params }) => requestAllPages(path, params)));
   const loaded = results.filter((result): result is PromiseFulfilledResult<any[]> => result.status === 'fulfilled');
   if (loaded.length === 0) {
     throw (results[0] as PromiseRejectedResult).reason;
@@ -950,9 +1005,9 @@ const toEventShape = (item: any) => {
 /** Events: the dashboard's event listings plus the separate events collection. */
 export const getEvents = async (params?: Record<string, any>) => {
   const items = await mergeListSources([
-    `/opportunities${toQueryString({ type: 'event', q: params?.q })}`,
-    `/opportunities${toQueryString({ type: 'competition', q: params?.q })}`,
-    `/events${toQueryString(params)}`,
+    { path: '/opportunities', params: { type: 'event', q: params?.q } },
+    { path: '/opportunities', params: { type: 'competition', q: params?.q } },
+    { path: '/events', params },
   ]);
   return items.map(toEventShape);
 };
@@ -960,8 +1015,8 @@ export const getEvents = async (params?: Record<string, any>) => {
 /** Grants: the dashboard's grant listings plus the separate grants collection (signed-in only). */
 export const getGrants = async (params?: Record<string, any>) =>
   mergeListSources([
-    `/opportunities${toQueryString({ type: 'grant', q: params?.q })}`,
-    `/grants${toQueryString(params)}`,
+    { path: '/opportunities', params: { type: 'grant', q: params?.q } },
+    { path: '/grants', params },
   ]);
 
 export const updateSeekerProfile = async (id: string, data: any) => {
@@ -1047,11 +1102,16 @@ export const resetPassword = async (data: { email: string; code: string; newPass
   });
 };
 
-export const changePassword = async (data: { currentPassword: string; newPassword: string }) => {
-  return request<AuthResponse>('/auth/password', {
+/**
+ * Changes the password. The server then ends every session of the account, on all devices, and answers with a new one for this phone, which is
+ * saved here; without it the next request would sign this phone out too (GOD-T119).
+ */
+export const changePassword = async (data: { currentPassword: string; newPassword: string }): Promise<void> => {
+  const session = await request<{ token: string; refreshToken?: string }>('/auth/password', {
     method: 'POST',
     body: JSON.stringify(data),
   });
+  await saveSessionTokens(session.token, session.refreshToken);
 };
 
 export const deleteMyAccount = async (password: string) => {
@@ -1289,7 +1349,7 @@ export const joinChannel = async (channelId: string) => {
 
 /** The opportunities of several types in one list (a category such as "Careers" holds more than one type). A type that fails is skipped. */
 export const getOpportunitiesOfTypes = (types: string[], q?: string): Promise<any[]> =>
-  mergeListSources(types.map((type) => `/opportunities${toQueryString({ type, q })}`));
+  mergeListSources(types.map((type) => ({ path: '/opportunities', params: { type, q } })));
 
 /** How many listings each of the eight opportunity categories holds, by category key (GET /opportunities/category-counts). */
 export const getOpportunityCategoryCounts = () => request<Record<string, number>>('/opportunities/category-counts');

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Briefcase } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { authStore } from '../../constants/authStore';
-import { getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
+import { getAllOpportunities, getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory, type OpportunityCategory } from '../../constants/opportunityCategories';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
@@ -161,7 +161,7 @@ export default function OpportunitiesScreen() {
 
   useEffect(() => {
     let active = true;
-    getOpportunities({ type: 'jobs' })
+    getAllOpportunities({ type: 'jobs' })
       .then((data: any) => { if (active) setRecommended((Array.isArray(data) ? data : []).map(toJob)); })
       .catch(() => {})
       .finally(() => { if (active) setRecommendedLoading(false); });

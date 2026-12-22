@@ -5,6 +5,7 @@ import {
   getMobileRefreshToken,
   getMobileToken,
   getMobileUser,
+  isApiRefusal,
   isSessionRemembered,
   saveMobileUser,
   type AuthUser,
@@ -28,13 +29,9 @@ class RestoreTimeoutError extends Error {
 /**
  * True when the API answered and refused the session: a 4xx such as an expired or
  * revoked refresh token (SESSION_EXPIRED), a suspended account, or a deleted user.
- * Being offline, a timeout, a 5xx or a 429 is not a refusal.
+ * Being offline, a timeout, a 5xx, a 429 or a page that is not from our API is not a refusal.
  */
-export const isSessionRefused = (error: unknown): boolean => {
-  if (!(error instanceof ApiRequestError)) return false;
-  const { status } = error;
-  return status >= 400 && status < 500 && status !== 408 && status !== 429;
-};
+export const isSessionRefused = (error: unknown): boolean => error instanceof ApiRequestError && isApiRefusal(error.status, error.fromApi);
 
 const withTimeout = <T>(promise: Promise<T>, timeoutMs: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;

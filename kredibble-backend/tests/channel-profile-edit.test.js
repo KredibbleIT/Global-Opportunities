@@ -75,16 +75,20 @@ describe('channel profile editing', () => {
   it('shows the newest post, its time and how many posts a follower has not seen on the channel list', async () => {
     const channel = await create();
     const send = (payload) => request(app).post(api(`/community/channels/${channel.id}/messages`)).set(...bearer(owner)).send(payload).expect(201);
-    await send({ body: 'First post' });
-    const second = await send({ body: 'Second post' });
+    await send({ body: 'Before they joined' });
     await request(app).post(api(`/community/channels/${channel.id}/join-requests`)).set(...bearer(other)).send({}).expect(201);
     const row = async (person) => (await request(app).get(api('/community/channels')).set(...bearer(person)).expect(200)).body.data.find((c) => c.id === channel.id);
+    // A newcomer does not start with the channel's whole history as unread (GOD-T120).
+    expect(await row(other)).toMatchObject({ followed: true, lastMessage: 'Before they joined', unreadCount: 0 });
 
-    expect(await row(other)).toMatchObject({ followed: true, lastMessage: 'Second post', unreadCount: 2 });
+    await send({ body: 'First post' });
+    const second = await send({ body: 'Second post' });
+    expect(await row(other)).toMatchObject({ lastMessage: 'Second post', unreadCount: 2 });
     expect((await row(other)).lastMessageAt).toBeTruthy();
     expect(await row(owner)).toMatchObject({ lastMessage: 'Second post', unreadCount: 0 });
 
     await request(app).post(api(`/community/channels/${channel.id}/messages/views`)).set(...bearer(other)).send({ messageIds: [second.body.data.id] }).expect(200);
-    expect((await row(other)).unreadCount).toBe(1);
+    // Seeing the newest post reads the channel up to it.
+    expect((await row(other)).unreadCount).toBe(0);
   });
 });

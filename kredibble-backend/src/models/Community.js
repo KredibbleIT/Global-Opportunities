@@ -152,6 +152,14 @@ channelMessageSchema.post('findOneAndDelete', async (message) => {
   ]);
 });
 
+// How far each person has read a channel (GOD-T120), for the number beside it in the app.
+const channelReadSchema = new mongoose.Schema({
+  channelId: { type: mongoose.Schema.Types.ObjectId, ref: 'Channel', required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  lastReadAt: { type: Date, required: true },
+}, { timestamps: true });
+channelReadSchema.index({ userId: 1, channelId: 1 }, { unique: true });
+
 const reportSchema = new mongoose.Schema({
   targetType: { type: String, required: true, index: true }, // e.g. post, profile
   targetLabel: { type: String, index: true },
@@ -174,5 +182,6 @@ export const ChannelPostResponse = mongoose.model('ChannelPostResponse', channel
 export const ChannelMessage = mongoose.model('ChannelMessage', channelMessageSchema);
 export const ChannelMessageReaction = mongoose.model('ChannelMessageReaction', channelMessageReactionSchema);
 export const ChannelMessageView = mongoose.model('ChannelMessageView', channelMessageViewSchema);
+export const ChannelRead = mongoose.model('ChannelRead', channelReadSchema);
 export const CommunityMembership = mongoose.model('CommunityMembership', communityMembershipSchema);
 export const Report = mongoose.model('Report', reportSchema);

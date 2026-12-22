@@ -218,6 +218,17 @@ export const registrationLimiter = createRateLimiter({
   message: { error: { message: 'Too many registration attempts from this IP, please try again after an hour' } },
 });
 
+/**
+ * GOD-T118: 120 share link openings per 15 minutes per IP. Many phones on one mobile network can share an IP, and a link sent to a group
+ * is opened by many people at once, so it has its own budget outside the global API limit.
+ */
+export const shareLinkLimiter = createRateLimiter({
+  prefix: 'share-link',
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  message: { error: { message: 'Too many requests, please try again later' } },
+});
+
 /** 60 searches per 15 minutes per IP. */
 export const searchLimiter = createRateLimiter({
   prefix: 'search',

@@ -7,7 +7,7 @@ import { ChevronLeft, Bookmark } from 'lucide-react-native';
 import { profileStore } from '../../constants/mockProfile';
 import { getOpportunities, getOpportunityById, getEvents, getGrants } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES } from '../../constants/opportunityCategories';
-import { cardChips, type Listing } from '../../lib/opportunityListing';
+import { cardChips, eventBadge, isGrantEnded, type Listing } from '../../lib/opportunityListing';
 import { ListingCard } from '../opportunities/category';
 
 // Import components and types
@@ -115,6 +115,7 @@ export default function SavedOpportunitiesScreen() {
           logoColor: Colors.primary,
           imageUrl: pictureOf(e),
           viewed: viewedByLabel(e.viewersCount),
+          badge: eventBadge(e),
         }));
         setAllEvents(mappedEvents);
 
@@ -122,12 +123,12 @@ export default function SavedOpportunitiesScreen() {
         const mappedGrants = (Array.isArray(grantsData) ? grantsData : []).map((g: any) => ({
           id: String(g.id || g._id),
           title: g.title,
-          org: g.org || g.funder || 'Foundation',
+          org: g.org || g.company || g.funder || 'Foundation',
           logoColor: g.logoColor || Colors.purple700,
           initial: (g.org || g.funder || 'G').charAt(0).toUpperCase(),
           description: g.description || '',
           viewed: viewedByLabel(g.viewersCount),
-          status: g.status,
+          status: isGrantEnded(g) ? 'ended' : 'deadline',
           deadline: g.deadline,
           imageUrl: pictureOf(g),
         }));

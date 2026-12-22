@@ -1,8 +1,12 @@
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Bookmark } from 'lucide-react-native';
 import { Colors, Radius } from '../../constants/design';
 import { useSaved } from '../../lib/useSaved';
 import { MatchBadge } from '../ui/MatchBadge';
+import { ListingBanner } from './ListingBanner';
+
+/** The first picture a listing carries, if any. */
+export { listingCoverOf as pictureOf } from '../../lib/listing-image';
 
 /** Every banner is this tall, whatever the type of listing. */
 export const BANNER_HEIGHT = 112;
@@ -47,18 +51,12 @@ export function OpportunityCard({ id, savedType, title, organization, typeLabel,
       accessibilityRole="button"
       style={{ backgroundColor: Colors.bgCard, borderRadius: Radius.card, overflow: 'hidden', marginBottom: 14, opacity: status?.tone === 'closed' ? 0.75 : 1 }}
     >
-      <View style={{ height: BANNER_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-        ) : (
-          <>
-            <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: 'bold' }} className="font-heading">{letter}</Text>
-            <View style={{ position: 'absolute', left: 12, bottom: 10, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 3 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
-            </View>
-          </>
-        )}
-      </View>
+      <ListingBanner uri={imageUrl} style={{ height: BANNER_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: 'bold' }} className="font-heading">{letter}</Text>
+        <View style={{ position: 'absolute', left: 12, bottom: 10, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 3 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
+        </View>
+      </ListingBanner>
 
       <View style={{ padding: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
@@ -96,7 +94,3 @@ export function OpportunityCard({ id, savedType, title, organization, typeLabel,
     </TouchableOpacity>
   );
 }
-
-/** The first picture a listing carries, if any. */
-export const pictureOf = (item: Record<string, any>): string | null =>
-  [item.imageUrl, item.coverImage, item.organizationLogo, item.logoUrl].find((v) => typeof v === 'string' && /^https?:\/\//.test(v)) ?? null;

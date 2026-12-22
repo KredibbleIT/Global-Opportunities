@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { getGrants } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline, hasEndedStatus, isClosed } from '../../lib/opportunityListing';
+import { deadlineBadge, formatDeadline, isGrantEnded } from '../../lib/opportunityListing';
 
 // ─── Shared grant data ────────────────────────────────────────────────────────
 
@@ -79,7 +79,7 @@ export default function GrantsScreen() {
     initial: (j.org || j.company || j.funder || 'G').charAt(0).toUpperCase(),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
-    status: hasEndedStatus(j) || isClosed({ deadline: j.deadline }) ? 'ended' : 'deadline',
+    status: isGrantEnded(j) ? 'ended' : 'deadline',
     deadline: j.deadline,
     imageUrl: pictureOf(j),
   }));

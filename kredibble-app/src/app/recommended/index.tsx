@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 
 import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
-import { getOpportunities } from '../../lib/api';
+import { getAllOpportunities } from '../../lib/api';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
 import { viewedByLabel } from '../../lib/views';
 import { byMatch, useMatches } from '../../lib/matches';
@@ -30,8 +30,8 @@ export default function RecommendedScreen() {
   useEffect(() => {
     let isMounted = true;
     Promise.all([
-      getOpportunities({ type: 'job' }).catch(() => []),
-      getOpportunities({ type: 'internships' }).catch(() => [])
+      getAllOpportunities({ type: 'job' }).catch(() => []),
+      getAllOpportunities({ type: 'internships' }).catch(() => [])
     ]).then(([jobs, internships]) => {
       if (!isMounted) return;
       const mappedJobs: Job[] = (Array.isArray(jobs) ? jobs : []).map(j => ({

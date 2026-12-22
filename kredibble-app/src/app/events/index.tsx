@@ -6,7 +6,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { getEvents } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
-import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
+import { OpportunityCard, pictureOf, type BadgeTone } from '../../components/opportunities/OpportunityCard';
+import { eventBadge } from '../../lib/opportunityListing';
 
 // ─── Shared events data ────────────────────────────────────────────────────────
 
@@ -32,6 +33,7 @@ export type EventItem = {
   description: string;
   imageUrl?: string | null;
   viewed?: string;
+  badge?: { text: string; tone: BadgeTone };
 };
 
 // ─── Event Card Component ──────────────────────────────────────────────────────
@@ -48,7 +50,7 @@ export const EventCard = ({ event, onPress }: { event: EventItem; onPress: () =>
       [event.date !== 'Upcoming' ? event.date : '', event.location].filter(Boolean).join(' · '),
       event.price ? (/^\d/.test(event.price) ? `Ticket: ${event.price}` : event.price) : '',
     ]}
-    status={{ text: 'Upcoming', tone: 'open' }}
+    status={event.badge}
     viewedBy={event.viewed}
     onPress={onPress}
   />
@@ -126,6 +128,7 @@ export default function EventsScreen() {
     description: j.description || '',
     imageUrl: pictureOf(j),
     viewed: viewedByLabel(j.viewersCount),
+    badge: eventBadge(j),
   })).filter(event => {
     if (params.date) {
       const dates = params.date.split(',');

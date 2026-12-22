@@ -7,7 +7,7 @@ import { Clock, MapPin, Globe, Users } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../../constants/design';
 import { getEventById, EventItem } from '../../lib/api';
-import { applyUrlOf, type Listing } from '../../lib/opportunityListing';
+import { applyUrlOf, eventBadge, usesOlderForm, type Listing } from '../../lib/opportunityListing';
 import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function EventDetailScreen() {
@@ -75,6 +75,7 @@ export default function EventDetailScreen() {
   }
 
   const item = event as unknown as Listing;
+  const badge = eventBadge(item);
   const websiteUrl = applyUrlOf(item);
   const { format, eventStyle } = event as { format?: string; eventStyle?: string };
   const style = format === 'hybrid' ? 'Hybrid' : eventStyle;
@@ -89,16 +90,20 @@ export default function EventDetailScreen() {
   return (
     <OpportunityDetail
       id={String(event.id)}
+      listing={item}
       savedType="events"
       title={event.title}
       organization={event.organizer}
       typeLabel="Event"
       imageUrl={pictureOf(item)}
       facts={[when, event.location, price].filter(Boolean)}
-      status={{ text: 'Upcoming', tone: 'open' }}
+      status={badge}
       viewedBy={viewedByLabel(item.viewersCount)}
       fallbackRoute="/events"
-      cta={{ label: 'Get tickets', onPress: () => router.push({ pathname: '/events/booking', params: { id: event.id } }) }}
+      websiteLabel="Register on the website"
+      cta={badge.tone === 'closed'
+        ? { label: 'Applications closed', onPress: () => undefined, disabled: true }
+        : usesOlderForm(item) ? { label: 'Get tickets', onPress: () => router.push({ pathname: '/events/booking', params: { id: event.id } }) } : null}
     >
       <OverviewSection text={event.description || ''} />
 

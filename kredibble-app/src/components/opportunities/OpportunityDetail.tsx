@@ -1,14 +1,18 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { Image, ScrollView, Share, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bookmark, ChevronDown, ChevronLeft, ChevronUp, Share2 } from 'lucide-react-native';
+import { Bookmark, ChevronDown, ChevronLeft, ChevronUp } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { Colors } from '../../constants/design';
+import { hasTwoApplyButtons, type Listing } from '../../lib/opportunityListing';
 import { useSaved } from '../../lib/useSaved';
 import { BottomSafeBar } from '../ui/BottomSafeBar';
 import { CollapsibleRichText } from '../ui/RichText';
 import { MatchBadge } from '../ui/MatchBadge';
+import { ApplyActions } from './ApplyActions';
+import { ListingBanner } from './ListingBanner';
 import type { BadgeTone } from './OpportunityCard';
+import { ShareButton } from './ShareButton';
 
 /** The hero banner on every detail page is this tall. */
 const HERO_HEIGHT = 220;
@@ -24,6 +28,8 @@ export type DetailButton = { label: string; onPress: () => void; disabled?: bool
 
 export type OpportunityDetailProps = {
   id: string;
+  /** The listing as the server sent it: decides the apply buttons (ApplyActions) and makes the share link (ShareButton). */
+  listing: Listing;
   savedType: 'jobs' | 'internships' | 'events' | 'grants';
   title: string;
   organization?: string;
@@ -32,19 +38,20 @@ export type OpportunityDetailProps = {
   facts?: string[];
   status?: { text: string; tone: BadgeTone } | null;
   viewedBy?: string;
-  /** Text for the share sheet. */
-  shareText?: string;
-  /** The one button pinned at the bottom. Leave out to show none. */
+  /** What the button that opens the listing's own link says. */
+  websiteLabel?: string;
+  /** Replaces the apply buttons. Only for an older event or grant that still uses the app's own form (usesOlderForm). */
   cta?: DetailButton | null;
-  /** A second, outlined button under the main one (for example "Apply in the app" under "Apply on the website"). */
-  secondaryCta?: DetailButton | null;
   /** Where "back" goes when there is nothing to go back to. */
   fallbackRoute?: string;
   children: ReactNode;
 };
 
-/** The one page every kind of opportunity opens: hero banner with back, bookmark and share on it, the title block, your sections, one bottom button. */
-export function OpportunityDetail({ id, savedType, title, organization, typeLabel, imageUrl, facts = [], status, viewedBy, shareText, cta, secondaryCta, fallbackRoute = '/(tabs)/opportunities', children }: OpportunityDetailProps) {
+/**
+ * The one page every kind of opportunity opens: hero banner with back, share and bookmark on it, the title block, your sections, and the apply
+ * buttons at the bottom (the listing's own link and, when staff turned it on, the in-app application).
+ */
+export function OpportunityDetail({ id, listing, savedType, title, organization, typeLabel, imageUrl, facts = [], status, viewedBy, websiteLabel, cta, fallbackRoute = '/(tabs)/opportunities', children }: OpportunityDetailProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [saved, toggleSave] = useSaved(id, savedType);
@@ -60,14 +67,7 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
           <ChevronLeft size={20} color={Colors.textHeading} />
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Share"
-          onPress={() => { Share.share({ message: shareText || [title, organization].filter(Boolean).join(' · ') }).catch(() => {}); }}
-          style={circle}
-        >
-          <Share2 size={18} color={Colors.textMuted} />
-        </TouchableOpacity>
+        <ShareButton item={listing} style={circle} />
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={saved ? 'Remove from saved' : 'Save opportunity'}
@@ -78,19 +78,13 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: cta ? (secondaryCta ? 170 : 110) : 32 }} showsVerticalScrollIndicator={false}>
-        <View style={{ height: HERO_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          {imageUrl ? (
-            <Image source={{ uri: imageUrl }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-          ) : (
-            <>
-              <Text style={{ color: '#FFFFFF', fontSize: 64, fontWeight: 'bold' }} className="font-heading">{letter}</Text>
-              <View style={{ position: 'absolute', left: 20, bottom: 14, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 4 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
-              </View>
-            </>
-          )}
-        </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: !cta && hasTwoApplyButtons(listing) ? 170 : 110 }} showsVerticalScrollIndicator={false}>
+        <ListingBanner uri={imageUrl} style={{ height: HERO_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 64, fontWeight: 'bold' }} className="font-heading">{letter}</Text>
+          <View style={{ position: 'absolute', left: 20, bottom: 14, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 4 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
+          </View>
+        </ListingBanner>
 
         <View style={{ backgroundColor: Colors.white, padding: 20, borderBottomWidth: 1, borderBottomColor: Colors.borderDefault }}>
           <Text style={{ fontSize: 18, lineHeight: 24, color: Colors.textHeading }} className="font-heading font-semibold">{title}</Text>
@@ -112,8 +106,8 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
         {children}
       </ScrollView>
 
-      {cta && (
-        <BottomSafeBar style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Colors.white, paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: 1, borderTopColor: Colors.borderDefault, gap: 10 }}>
+      <BottomSafeBar style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Colors.white, paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: 1, borderTopColor: Colors.borderDefault }}>
+        {cta ? (
           <TouchableOpacity
             onPress={cta.onPress}
             disabled={cta.disabled}
@@ -124,20 +118,10 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
           >
             <Text style={{ color: cta.disabled ? Colors.primary : Colors.white, fontSize: 15, fontWeight: '700' }} className="font-sans">{cta.label}</Text>
           </TouchableOpacity>
-          {secondaryCta && (
-            <TouchableOpacity
-              onPress={secondaryCta.onPress}
-              disabled={secondaryCta.disabled}
-              testID={secondaryCta.testID}
-              accessibilityRole="button"
-              accessibilityHint={secondaryCta.hint}
-              style={{ borderRadius: 8, height: 48, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: secondaryCta.disabled ? '#E5E6F2' : Colors.primary, backgroundColor: Colors.white }}
-            >
-              <Text style={{ color: secondaryCta.disabled ? Colors.textMuted : Colors.primary, fontSize: 15, fontWeight: '700' }} className="font-sans">{secondaryCta.label}</Text>
-            </TouchableOpacity>
-          )}
-        </BottomSafeBar>
-      )}
+        ) : (
+          <ApplyActions item={listing} websiteLabel={websiteLabel} />
+        )}
+      </BottomSafeBar>
     </SafeAreaView>
   );
 }

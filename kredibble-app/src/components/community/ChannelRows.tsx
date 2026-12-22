@@ -3,6 +3,7 @@ import { X } from 'lucide-react-native';
 import { Colors, FontWeight } from '../../constants/design';
 import { channelListTime, followersLabel } from '../../lib/channel-chat';
 import { ChannelAvatar } from './ChannelAvatar';
+import { UnreadBadge } from './UnreadBadge';
 
 type ChannelRowData = {
   id: string;
@@ -49,11 +50,7 @@ export function ChannelListRow({ channel, onPress, fallback }: { channel: Channe
           >
             {channel.lastMessage || fallback || channel.followers || 'No posts yet'}
           </Text>
-          {unread > 0 && (
-            <View style={{ backgroundColor: Colors.primary, borderRadius: 11, minWidth: 22, height: 22, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: Colors.white, fontSize: 12, fontWeight: 'bold' }}>{unread > 99 ? '99+' : unread}</Text>
-            </View>
-          )}
+          <UnreadBadge count={unread} />
         </View>
       </View>
     </TouchableOpacity>
