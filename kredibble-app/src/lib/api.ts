@@ -867,6 +867,9 @@ export const deletePostResponse = (channelId: string, postId: string, responseId
 
 // --- Applications ---
 
+/** The link to share for a listing. An ambassador's carries their referral code (`referral` is true), so the server credits their clicks. */
+export const getShareLink = (opportunityId: string) => request<{ url: string; referral: boolean }>(`/opportunities/${encodeURIComponent(opportunityId)}/share-link`);
+
 export const applyForOpportunity = async (opportunityId: string, data: any) => {
   return request<any>(`/opportunities/${opportunityId}/applicants`, {
     method: 'POST',

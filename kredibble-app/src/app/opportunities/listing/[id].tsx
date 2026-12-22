@@ -12,6 +12,7 @@ import { useSaved } from '../../../lib/useSaved';
 import { deadlineBadge, formatDeadline, formatLabel, fundingOf, isClosed, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
 import { ApplyActions } from '../../../components/opportunities/ApplyActions';
 import { ListingTile } from '../../../components/opportunities/ListingTile';
+import { ShareButton } from '../../../components/opportunities/ShareButton';
 import { detailPictureOf } from '../../../lib/listing-image';
 import { recordView } from '../../../lib/views';
 import { MatchBadge } from '../../../components/ui/MatchBadge';
@@ -125,9 +126,13 @@ export default function OpportunityListingScreen() {
         >
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
-        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600', color: '#1A1A1A', paddingHorizontal: 8 }} className="font-sans">
+        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600', color: '#1A1A1A', paddingLeft: 56, paddingRight: 8 }} className="font-sans">
           {category?.title ?? 'Opportunity'}
         </Text>
+        <ShareButton
+          item={item}
+          style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#E5E6F2', backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center', marginRight: 10 }}
+        />
         <TouchableOpacity
           onPress={toggleSave}
           accessibilityRole="button"

@@ -7,6 +7,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontWeight, FontSize, Radius } from '../../constants/design';
 import { ApplyActions } from '../../components/opportunities/ApplyActions';
+import { ShareButton } from '../../components/opportunities/ShareButton';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { detailPictureOf } from '../../lib/listing-image';
 import { hasTwoApplyButtons } from '../../lib/opportunityListing';
@@ -100,6 +101,7 @@ export default function InternshipDetailScreen() {
           <ChevronLeft size={20} color={Colors.textHeading} />
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
+        <ShareButton item={internship} style={[styles.circleHeaderButton, { marginRight: 10 }]} />
         <TouchableOpacity
           onPress={toggleBookmark}
           style={[styles.circleHeaderButton, bookmarked && styles.bookmarkActive]}
