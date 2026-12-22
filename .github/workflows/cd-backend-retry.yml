@@ -1,0 +1,32 @@
+name: CD Backend retry
+
+# GitHub's machines sometimes cannot reach the VPS (22 Dec 2026: two releases timed out on port 22 while the server was up). A rerun gets a new
+# machine, usually on another network. Only a run whose sole failure is "Check that the server answers" is rerun, at most twice, and never
+# when a newer release has started. Production still waits for its approval. The rules and their tests: scripts/cd-retry.mjs.
+on:
+  workflow_run:
+    workflows: [CD Backend]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  retry:
+    name: Retry when the server was unreachable
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A workflow_run job always checks out the default branch, never the code of the run that failed.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Rerun the release if that is safe
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node scripts/cd-retry.mjs

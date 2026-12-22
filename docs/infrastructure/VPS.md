@@ -177,6 +177,11 @@ ssh -i deploy_key deploy@vps_ip "status staging"
 
 ## 6. Operations & Troubleshooting Runbook
 
+### A Release Cannot Reach the Server
+"Check that the server answers" runs before each deployment and fails after 15 seconds without an answer on port 22. Nothing has been deployed at that point, so `cd-backend-retry.yml` reruns the release, which gives it a new GitHub machine: up to 3 attempts, and never when a newer release has started. A production rerun may ask for approval again. Any other failure is not retried.
+
+On 22 Dec 2026 two releases timed out this way while the server was up. Its SSH log had no trace of the connections and Fail2ban had banned nobody, so they were lost before they reached the server. Both came from GitHub machines in `us-west-2`; the region is in the log of the "Set up job" step. If all three attempts fail, check the server first (`fail2ban-client status sshd`, `journalctl -u ssh`), then ask Hostinger whether traffic from that network is filtered.
+
 ### Checking Logs
 ```bash
 # Staging API logs

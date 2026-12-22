@@ -111,6 +111,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Nothing is deployed yet when this fails, so cd-backend-retry.yml can safely rerun the job on another machine. Keep the name:
+      # scripts/cd-retry.mjs looks for it.
+      - name: Check that the server answers
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          host=$(printf '%s' "$VPS_HOST" | tr -d '\r\n\t ')
+          # A missing secret is reported by the next step.
+          [ -n "$host" ] || exit 0
+          if ! timeout 15 bash -c 'exec 3<>"/dev/tcp/$1/22"' _ "$host" 2>/dev/null; then
+            echo "::error title=The staging server did not answer::No answer on port 22 within 15 seconds. Nothing was deployed. The release is retried on another machine, up to 3 attempts (see docs/infrastructure/VPS.md)."
+            exit 1
+          fi
       # A missing secret fails the run. It used to print a notice and exit 0,
       # which left CD green while nothing was deployed (10 Nov 2026).
       - name: Deploy to VPS staging via SSH
@@ -143,7 +156,7 @@ jobs:
           fi
           eval "$(ssh-agent -s)"
           echo "$VPS_SSH_KEY" | tr -d '\r' | ssh-add -
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes deploy@"$host" "deploy staging $RELEASE_SHA"
+          ssh -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes deploy@"$host" "deploy staging $RELEASE_SHA"
 
   smoke-staging:
     name: Smoke test (Staging)
@@ -174,6 +187,19 @@ jobs:
     environment:
       name: production
     steps:
+      # Nothing is deployed yet when this fails, so cd-backend-retry.yml can safely rerun the job on another machine. Keep the name:
+      # scripts/cd-retry.mjs looks for it.
+      - name: Check that the server answers
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          host=$(printf '%s' "$VPS_HOST" | tr -d '\r\n\t ')
+          # A missing secret is reported by the next step.
+          [ -n "$host" ] || exit 0
+          if ! timeout 15 bash -c 'exec 3<>"/dev/tcp/$1/22"' _ "$host" 2>/dev/null; then
+            echo "::error title=The production server did not answer::No answer on port 22 within 15 seconds. Nothing was deployed. The release is retried on another machine, up to 3 attempts (see docs/infrastructure/VPS.md)."
+            exit 1
+          fi
       - name: Deploy to VPS production via SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -201,7 +227,7 @@ jobs:
           fi
           eval "$(ssh-agent -s)"
           echo "$VPS_SSH_KEY" | tr -d '\r' | ssh-add -
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes deploy@"$host" "deploy production $RELEASE_SHA"
+          ssh -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes deploy@"$host" "deploy production $RELEASE_SHA"
 
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
