@@ -6,10 +6,11 @@ import { ChevronLeft, Bookmark, Clock, MapPin, Copy, ChevronDown, ChevronUp, Glo
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingBanner } from '../../components/opportunities/ListingBanner';
 import { listingCoverOf } from '../../lib/listing-image';
 import { getEventById, EventItem } from '../../lib/api';
-import { applyUrlOf, type Listing } from '../../lib/opportunityListing';
+import { applyUrlOf, offersInAppApply, takesTicketBookings, type Listing } from '../../lib/opportunityListing';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
 
@@ -85,6 +86,8 @@ export default function EventDetailScreen() {
   }
 
   const websiteUrl = applyUrlOf(event as unknown as Listing);
+  // The footer covers the end of the page, so two buttons need more room below the text.
+  const hasTwoButtons = !!websiteUrl && offersInAppApply(event);
   const { format, eventStyle } = event as { format?: string; eventStyle?: string };
   const style = format === 'hybrid' ? 'Hybrid' : eventStyle;
   const hasPrice = event.price !== undefined && event.price !== '';
@@ -112,7 +115,7 @@ export default function EventDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoButtons && { paddingBottom: 170 }]} showsVerticalScrollIndicator={false}>
         {/* Main Banner Image Placeholder */}
         <ListingBanner uri={listingCoverOf(event)} style={[styles.banner, { backgroundColor: event.logoColor || Colors.primary }]}>
           <View style={styles.bannerOverlay} />
@@ -233,19 +236,23 @@ export default function EventDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Bottom Pinned Get Tickets Button */}
+      {/* Pinned at the bottom: the event's own website and/or the in-app application; tickets for older events */}
       <BottomSafeBar style={styles.footer}>
-        <TouchableOpacity
-          onPress={() => router.push({
-            pathname: '/events/booking',
-            params: { id: event.id }
-          })}
-          style={styles.getTicketsButton}
-        >
-          <Text style={styles.getTicketsButtonText} className="font-sans">
-            Get tickets
-          </Text>
-        </TouchableOpacity>
+        {takesTicketBookings(event) ? (
+          <TouchableOpacity
+            onPress={() => router.push({
+              pathname: '/events/booking',
+              params: { id: event.id }
+            })}
+            style={styles.getTicketsButton}
+          >
+            <Text style={styles.getTicketsButtonText} className="font-sans">
+              Get tickets
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <ApplyActions item={event} websiteLabel="Register on the website" />
+        )}
       </BottomSafeBar>
     </SafeAreaView>
   );

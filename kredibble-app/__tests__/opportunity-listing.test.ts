@@ -1,5 +1,5 @@
 import {
-  applyUrlOf, offersInAppApply, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
+  applyUrlOf, offersInAppApply, takesTicketBookings, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
 } from '../src/lib/opportunityListing';
 
 // The helpers behind the category list and the listing screen. ALL DATA IS FAKE.
@@ -73,6 +73,14 @@ describe('apply and text blocks', () => {
     expect(offersInAppApply({ applyUrl: 'https://example.com/apply', inAppApply: false })).toBe(false);
     expect(offersInAppApply({ applyUrl: 'https://example.com/apply', inAppApply: true })).toBe(true);
     expect(offersInAppApply({ applyUrl: 'javascript:alert(1)' })).toBe(true); // an unusable link counts as none
+  });
+
+  // Every event showed "Get tickets", even with a link, and the ticket form cannot find events posted from the dashboard (GOD-T116).
+  it('takes ticket bookings only for an older event without a link', () => {
+    expect(takesTicketBookings({ capacity: 50, status: 'upcoming' })).toBe(true);
+    expect(takesTicketBookings({ capacity: 50, applyUrl: 'https://example.com/event' })).toBe(false);
+    expect(takesTicketBookings({ moderationStatus: 'published', applyUrl: 'https://example.com/event' })).toBe(false);
+    expect(takesTicketBookings({ moderationStatus: 'published' })).toBe(false);
   });
 
   it('splits a text block into bullet lines', () => {
