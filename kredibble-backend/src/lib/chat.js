@@ -1,7 +1,7 @@
-import mongoose from 'mongoose';
-import { ChannelMessage, ChannelMessageView } from '../models/Community.js';
+import { ChannelMessage } from '../models/Community.js';
 import { emitToRoom } from '../socket.js';
 import { withMessageEngagement } from './channel-message-engagement.js';
+import { announceReply, announceToMembers } from './channel-notices.js';
 
 /**
  * Channel messages work like WhatsApp Channels:
@@ -26,7 +26,10 @@ export const toChatMessage = (message, replyCount = 0) => ({
   createdAt: message.createdAt,
 });
 
-/** Persist one message and broadcast the saved record to everyone in the channel room. */
+/**
+ * Persist one message and broadcast the saved record to everyone in the channel room. Members are notified of an announcement, and the
+ * author of an announcement of a reply to it (GOD-T120).
+ */
 export const postChannelMessage = async ({ channel, sender, body, imageUrl, parentId = null, allowReplies = false }) => {
   const message = await ChannelMessage.create({
     channelId: channel._id,
@@ -41,15 +44,21 @@ export const postChannelMessage = async ({ channel, sender, body, imageUrl, pare
   });
   const payload = toChatMessage(message);
   emitToRoom(`channel_${channel._id}`, 'chat_message', payload);
+  if (parentId) {
+    const parent = await ChannelMessage.findById(parentId).select('senderId').lean();
+    announceReply({ channelId: channel._id, authorId: parent?.senderId, replierId: sender._id, replierName: sender.name, text: body });
+  } else {
+    announceToMembers({ channel, authorId: sender._id, authorName: sender.name, text: body });
+  }
   return payload;
 };
 
 /**
  * What the channel list shows for each channel, as on WhatsApp: the newest post (a picture post without text reads "Photo"), when it was
- * posted, and how many posts the caller has not seen yet (posts by others that the caller has not viewed; `followedIds` only).
- * Returns a Map of channel id -> { lastMessage, lastMessageAt, unreadCount }.
+ * posted. (How many are unread comes from channel-unread.js.)
+ * Returns a Map of channel id -> { lastMessage, lastMessageAt }.
  */
-export const channelListPreviews = async (channelIds, { userId, followedIds = [] } = {}) => {
+export const channelListPreviews = async (channelIds) => {
   const previews = new Map();
   if (channelIds.length === 0) return previews;
   const latest = await ChannelMessage.aggregate([
@@ -58,18 +67,7 @@ export const channelListPreviews = async (channelIds, { userId, followedIds = []
     { $group: { _id: '$channelId', body: { $first: '$body' }, imageUrl: { $first: '$imageUrl' }, createdAt: { $first: '$createdAt' } } },
   ]);
   for (const row of latest) {
-    previews.set(String(row._id), { lastMessage: row.body || (row.imageUrl ? '\u{1F4F7} Photo' : ''), lastMessageAt: row.createdAt, unreadCount: 0 });
-  }
-  if (userId && followedIds.length > 0) {
-    const seen = await ChannelMessageView.find({ userId }).distinct('messageId');
-    const unread = await ChannelMessage.aggregate([
-      { $match: { channelId: { $in: followedIds }, parentId: null, senderId: { $ne: new mongoose.Types.ObjectId(String(userId)) }, _id: { $nin: seen } } },
-      { $group: { _id: '$channelId', count: { $sum: 1 } } },
-    ]);
-    for (const row of unread) {
-      const existing = previews.get(String(row._id));
-      if (existing) existing.unreadCount = row.count;
-    }
+    previews.set(String(row._id), { lastMessage: row.body || (row.imageUrl ? '\u{1F4F7} Photo' : ''), lastMessageAt: row.createdAt });
   }
   return previews;
 };
