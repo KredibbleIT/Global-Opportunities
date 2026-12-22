@@ -49,10 +49,10 @@ export default function ManageNotificationsScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
-        {/* Jobs Section */}
-        <Text style={styles.sectionHeader} className="font-sans">Jobs</Text>
+        {/* Opportunities Section */}
+        <Text style={styles.sectionHeader} className="font-sans">Opportunities</Text>
         <View style={styles.card}>
-          {renderToggle('Job alerts', settings.jobAlerts, 'jobAlerts')}
+          {renderToggle('New opportunities', settings.jobAlerts, 'jobAlerts')}
           <View style={styles.divider} />
           {renderToggle('AI Personalised job recommendations', settings.aiRecommendations, 'aiRecommendations')}
           <View style={styles.divider} />
