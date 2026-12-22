@@ -7,6 +7,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { ApplyActions } from '../../components/opportunities/ApplyActions';
+import { ShareButton } from '../../components/opportunities/ShareButton';
 import { ListingBanner } from '../../components/opportunities/ListingBanner';
 import { listingCoverOf } from '../../lib/listing-image';
 import { getEventById, EventItem } from '../../lib/api';
@@ -105,6 +106,7 @@ export default function EventDetailScreen() {
           <ChevronLeft size={20} color={Colors.textHeading} />
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
+        <ShareButton item={event} style={[styles.circleHeaderButton, { marginRight: 10 }]} />
         <TouchableOpacity
           onPress={toggleBookmark}
           style={[styles.circleHeaderButton, bookmarked && styles.bookmarkActive]}
