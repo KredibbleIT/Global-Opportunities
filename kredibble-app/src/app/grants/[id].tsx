@@ -7,6 +7,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { MatchBadge } from '../../components/ui/MatchBadge';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ListingTile } from '../../components/opportunities/ListingTile';
+import { detailPictureOf } from '../../lib/listing-image';
 import { getGrantById, Grant } from '../../lib/api';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
@@ -77,6 +79,8 @@ export default function GrantDetailScreen() {
     );
   }
 
+  const picture = detailPictureOf(grant);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Navigation Header */}
@@ -103,11 +107,7 @@ export default function GrantDetailScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Organization Logo & Info Header Section */}
         <View style={styles.logoHeaderContainer}>
-          <View
-            style={[styles.logoCircle, { backgroundColor: grant.logoColor }]}
-          >
-            <Text style={styles.logoText}>{grant.initial}</Text>
-          </View>
+          <ListingTile uri={picture.uri} fit={picture.fit} initial={grant.initial || (grant.org || grant.company || grant.title || 'G').charAt(0).toUpperCase()} color={grant.logoColor} size={80} radius={16} fontSize={28} style={{ marginBottom: 16 }} />
           <Text style={styles.companyName} className="font-sans">
             {grant.org}
           </Text>
@@ -267,19 +267,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
     paddingHorizontal: 20,
-  },
-  logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: 'bold',
   },
   companyName: {
     fontSize: 12,

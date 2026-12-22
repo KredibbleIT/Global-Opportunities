@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { hasRichMarks } from '../../../lib/rich-text';
 import { RichText } from '../../../components/ui/RichText';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Linking, Image } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, CalendarClock, MapPin, Wallet, Timer, Laptop, Layers, Tag, BadgeCheck, Bookmark, ExternalLink, Send, Check } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,6 +14,8 @@ import { useToast } from '../../../components/ui/ToastProvider';
 import { useSaved } from '../../../lib/useSaved';
 import { applyUrlOf, deadlineBadge, formatDeadline, formatLabel, fundingOf, isClosed, offersInAppApply, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
 import { ApplyInAppSheet } from '../../../components/opportunities/ApplyInAppSheet';
+import { ListingTile } from '../../../components/opportunities/ListingTile';
+import { detailPictureOf } from '../../../lib/listing-image';
 import { recordView } from '../../../lib/views';
 import { MatchBadge } from '../../../components/ui/MatchBadge';
 
@@ -159,7 +161,7 @@ export default function OpportunityListingScreen() {
   const deadline = formatDeadline(item);
   const place = placeOf(item);
   const format = formatLabel(item);
-  const logo = item.organizationLogo || item.logoUrl;
+  const picture = detailPictureOf(item);
   const external = !!applyUrlOf(item);
   const inApp = offersInAppApply(item);
 
@@ -190,13 +192,7 @@ export default function OpportunityListingScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
         {/* Organisation and title */}
         <View style={{ alignItems: 'center', marginTop: 8 }}>
-          {logo ? (
-            <Image source={{ uri: String(logo) }} style={{ width: 72, height: 72, borderRadius: 18, backgroundColor: '#FFFFFF' }} resizeMode="contain" accessibilityIgnoresInvertColors />
-          ) : (
-            <View style={{ width: 72, height: 72, borderRadius: 18, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 'bold' }}>{(org || item.title || '?').charAt(0).toUpperCase()}</Text>
-            </View>
-          )}
+          <ListingTile uri={picture.uri} fit={picture.fit} initial={(org || item.title || '?').charAt(0).toUpperCase()} size={72} radius={18} fontSize={30} />
           {!!org && <Text style={{ fontSize: 13, color: Colors.textMuted, marginTop: 12 }} className="font-sans">{org}</Text>}
           <Text style={{ fontSize: 22, lineHeight: 29, color: Colors.textBody, textAlign: 'center', marginTop: 4 }} className="font-heading font-bold">{item.title}</Text>
           <View style={{ marginTop: 12, backgroundColor: closed ? '#FEE2E2' : badge.tone === 'soon' ? '#FEF3C7' : badge.tone === 'open' ? '#DCFCE7' : '#EEF0F6', borderRadius: 9999, paddingHorizontal: 14, paddingVertical: 6 }}>

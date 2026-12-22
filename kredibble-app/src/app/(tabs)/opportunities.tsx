@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
+import { ListingTile } from '../../components/opportunities/ListingTile';
+import { listingCoverOf } from '../../lib/listing-image';
 import { View, Text, TouchableOpacity, ScrollView, Image, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bookmark, Plus, Briefcase } from 'lucide-react-native';
@@ -62,6 +64,7 @@ type Job = {
   company: string;
   logoColor: string;
   initial: string;
+  imageUri: string | null;
   description: string;
   viewed: string;
 };
@@ -74,6 +77,7 @@ const toJob = (o: any): Job => ({
   company: o.company || 'Company',
   logoColor: o.logoColor || Colors.primary,
   initial: (o.company || 'J').charAt(0).toUpperCase(),
+  imageUri: listingCoverOf(o),
   description: o.description || '',
   viewed: viewedByLabel(o.viewersCount),
 });
@@ -93,19 +97,7 @@ const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => {
   >
     {/* Logo + title + bookmark */}
     <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-      <View
-        style={{
-          width: 37,
-          height: 37,
-          borderRadius: 12,
-          backgroundColor: job.logoColor,
-          justifyContent: 'center',
-          alignItems: 'center',
-          marginRight: 8,
-        }}
-      >
-        <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: 'bold' }}>{job.initial}</Text>
-      </View>
+      <ListingTile uri={job.imageUri} initial={job.initial} color={job.logoColor} size={37} radius={12} fontSize={20} style={{ marginRight: 8 }} />
 
       <View style={{ flex: 1, marginRight: 8 }}>
         <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">

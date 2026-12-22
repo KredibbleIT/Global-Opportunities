@@ -6,6 +6,8 @@ import { ChevronLeft, Bookmark, Users, MapPin, ChevronDown, ChevronUp } from 'lu
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontWeight, FontSize, Radius } from '../../constants/design';
+import { ListingTile } from '../../components/opportunities/ListingTile';
+import { detailPictureOf } from '../../lib/listing-image';
 import { useToast } from '../../components/ui/ToastProvider';
 import { getOpportunityById, applyForOpportunity } from '../../lib/api';
 import { askForCv, lacksCv } from '../../lib/apply-prompt';
@@ -116,6 +118,8 @@ export default function InternshipDetailScreen() {
     ? internship.requirements 
     : DEFAULT_RESPONSIBILITIES;
 
+  const picture = detailPictureOf(internship);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Navigation Header */}
@@ -142,11 +146,7 @@ export default function InternshipDetailScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Company Logo Header Section (Centered) */}
         <View style={styles.logoHeaderContainer}>
-          <View
-            style={[styles.logoCircle, { backgroundColor: logoColor }]}
-          >
-            <Text style={styles.logoText}>{initial}</Text>
-          </View>
+          <ListingTile uri={picture.uri} fit={picture.fit} initial={initial} color={logoColor} size={74} radius={37} fontSize={24} style={{ marginBottom: 16 }} />
           <Text style={styles.companyName} className="font-sans">
             {internship.company || 'Company'}
           </Text>
@@ -274,19 +274,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
     paddingHorizontal: 20,
-  },
-  logoCircle: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: 'bold',
   },
   companyName: {
     fontSize: 12,
