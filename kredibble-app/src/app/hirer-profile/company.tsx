@@ -7,9 +7,11 @@ import { ChevronLeft, Camera } from 'lucide-react-native';
 import { authStore } from '../../constants/authStore';
 import { pickImage } from '../../lib/file-picker';
 import { updateHirerProfile, uploadFile } from '../../lib/api';
+import { useToast } from '../../components/ui/ToastProvider';
 
 export default function CompanyProfileScreen() {
   const router = useRouter();
+  const { showToast } = useToast();
   const [company, setCompany] = useState(authStore.company);
 
   const [name, setName] = useState(company?.name || '');
@@ -34,13 +36,16 @@ export default function CompanyProfileScreen() {
     try {
       const file = await pickImage({ allowsEditing: true, aspect: [16, 9] });
       if (!file) return;
+      const previous = bannerImage;
       setBannerImage(file.uri);
       setIsUploadingBanner(true);
       try {
         const uploaded = await uploadFile(file, 'company-logos');
-        if (uploaded?.url) setBannerImage(uploaded.url);
+        setBannerImage(uploaded.url);
       } catch (err) {
-        console.warn('Upload to server failed, keeping local uri:', err);
+        // Only a picture the server has can be saved: others could not see one that is still on this phone.
+        setBannerImage(previous);
+        showToast(err instanceof Error ? `Your banner was not uploaded. ${err.message}` : 'Your banner was not uploaded. Please try again.', 'error');
       } finally {
         setIsUploadingBanner(false);
       }
@@ -53,13 +58,16 @@ export default function CompanyProfileScreen() {
     try {
       const file = await pickImage({ allowsEditing: true, aspect: [1, 1] });
       if (!file) return;
+      const previous = logo;
       setLogo(file.uri);
       setIsUploadingLogo(true);
       try {
         const uploaded = await uploadFile(file, 'company-logos');
-        if (uploaded?.url) setLogo(uploaded.url);
+        setLogo(uploaded.url);
       } catch (err) {
-        console.warn('Upload to server failed, keeping local uri:', err);
+        // Only a picture the server has can be saved: others could not see one that is still on this phone.
+        setLogo(previous);
+        showToast(err instanceof Error ? `Your logo was not uploaded. ${err.message}` : 'Your logo was not uploaded. Please try again.', 'error');
       } finally {
         setIsUploadingLogo(false);
       }
@@ -68,7 +76,8 @@ export default function CompanyProfileScreen() {
     }
   };
 
-  const isValid = name.trim() && tagline.trim() && industry.trim() && location.trim();
+  const isUploading = isUploadingBanner || isUploadingLogo;
+  const isValid = !!(name.trim() && tagline.trim() && industry.trim() && location.trim()) && !isUploading;
 
   const handleSave = async () => {
     if (!isValid) return;
@@ -198,7 +207,7 @@ export default function CompanyProfileScreen() {
           disabled={!isValid}
           activeOpacity={0.8}
         >
-          <Text style={[styles.saveButtonText, !isValid && styles.disabledButtonText]} className="font-sans">Save Changes</Text>
+          <Text style={[styles.saveButtonText, !isValid && styles.disabledButtonText]} className="font-sans">{isUploading ? 'Uploading your picture…' : 'Save Changes'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

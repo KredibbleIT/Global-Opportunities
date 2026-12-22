@@ -99,7 +99,7 @@ export default function ApplyGrantScreen() {
 
   const handlePickProposal = async () => {
     try {
-      const file = await pickDocument({ maxBytes: 10 * 1024 * 1024 });
+      const file = await pickDocument({ type: ['application/pdf'] });
       if (!file) return;
       setProposalFile(file);
       setUploadingDoc(true);
@@ -107,7 +107,10 @@ export default function ApplyGrantScreen() {
       setProposalUrl(uploadRes.url);
       showToast(`Selected ${file.name}`, 'success');
     } catch (err: any) {
-      showToast(err.message || 'Failed to select document', 'info');
+      // The file did not arrive, so it must not stay on the form as if it had.
+      setProposalFile(null);
+      setProposalUrl(null);
+      showToast(err.message || 'We could not upload that file. Please try again.', 'error');
     } finally {
       setUploadingDoc(false);
     }
@@ -401,7 +404,7 @@ export default function ApplyGrantScreen() {
             <TouchableOpacity style={styles.uploadBox} onPress={handlePickProposal} activeOpacity={0.7}>
               <UploadCloud size={24} color={Colors.primary} />
               <Text style={styles.uploadText} className="font-sans">Tap to upload file</Text>
-              <Text style={styles.uploadSubtext} className="font-sans">PDF, DOCX up to 10MB</Text>
+              <Text style={styles.uploadSubtext} className="font-sans">PDF, up to 5 MB</Text>
             </TouchableOpacity>
           )}
         </View>
