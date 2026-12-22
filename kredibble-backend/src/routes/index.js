@@ -6,7 +6,7 @@ import { assistantRouter } from './assistant.js';
 import { newsRouter } from './news.js';
 import { adminApiRouter, getAttentionCounts, requireAdminScreen, showcaseAppRouter } from './admin-api.js';
 import { accountsRouter } from './accounts.js';
-import { ambassadorRouter } from './ambassador.js';
+import { ambassadorRouter, ownAmbassador } from './ambassador.js';
 import { expertsRouter } from './experts.js';
 import { syncRouter } from './sync.js';
 import { asyncHandler, itemResponse, listResponse, notFound, stripSensitive, ApiError, parsePagination } from '../utils/http.js';
@@ -44,6 +44,8 @@ import { Ambassador, OpportunityEngagement, Testimonial } from '../models/AdminP
 import { auditReq, AUDIT_ACTIONS, AUDIT_RESOURCE_TYPES } from '../lib/audit.js';
 import { CLEARED_REJECTION, rejectionReasonLabel } from '../lib/opportunity-rejection.js';
 import { OPPORTUNITY_CATEGORIES, categoryOfType } from '../lib/opportunity-categories.js';
+import { publicOpportunityFilter } from '../lib/opportunity-visibility.js';
+import { shareLinkFor } from '../lib/share-links.js';
 import { searchLimiter, chatLimiter, testimonialLimiter, referenceDataLimiter } from '../lib/rate-limiters.js';
 import { normalizeLegacyRole } from '../lib/permissions.js';
 import { postChannelMessage, listChannelMessages, getThread, findPost } from '../lib/chat.js';
@@ -445,8 +447,6 @@ function opportunityTypeFilter(type) {
   const other = type.endsWith('s') ? type.slice(0, -1) : `${type}s`;
   return opportunityTypes.includes(other) ? { $in: [type, other] } : type;
 }
-
-const publicOpportunityFilter = () => ({ vetted: true, moderationStatus: { $in: ['published', 'approved'] } });
 
 /**
  * Who sees which listings. Admins moderate everything; a hirer also sees their
@@ -1245,6 +1245,15 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     });
     await Opportunity.findByIdAndUpdate(opportunity._id, { $inc: { [`views.${source}`]: 1, ...(isNewViewer ? { viewersCount: 1 } : {}) } });
     res.status(202).json({ data: { recorded: true } });
+  }));
+
+  // GOD-T118: the link the app shares for a listing. An ambassador's carries their referral code; it needs a signed-in person, so an
+  // expired session is refreshed first instead of quietly giving an ambassador a link without their code.
+  router.get('/opportunities/:opportunityId/share-link', requireAuth, asyncHandler(async (req, res) => {
+    const opportunity = await Opportunity.exists({ _id: req.params.opportunityId, ...publicOpportunityFilter() });
+    if (!opportunity) throw notFound('Opportunity');
+    const ambassador = await ownAmbassador(req.auth.sub);
+    itemResponse(res, { url: shareLinkFor(String(opportunity._id), ambassador?.referralCode), referral: Boolean(ambassador?.referralCode) });
   }));
 
   // Community groups. Membership-aware routes are registered before the generic
