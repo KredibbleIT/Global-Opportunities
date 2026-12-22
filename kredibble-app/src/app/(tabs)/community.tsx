@@ -182,16 +182,20 @@ export default function CommunityScreen() {
         <View style={{ flexDirection: 'row', paddingHorizontal: 20, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: '#E5E6F2' }}>
           <TouchableOpacity
             onPress={() => setHirerTab('managed')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: hirerTab === 'managed' }}
             style={{ paddingVertical: 12, marginRight: 24, borderBottomWidth: 2, borderBottomColor: hirerTab === 'managed' ? Colors.primary : 'transparent' }}
           >
-            <Text style={{ fontSize: 14, fontWeight: 'bold', color: hirerTab === 'managed' ? Colors.primary : '#8A8D9F' }} className="font-sans">Managed by Me</Text>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: hirerTab === 'managed' ? Colors.primary : Colors.textMuted }} className="font-sans">Managed by Me</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => setHirerTab('discover')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: hirerTab === 'discover' }}
             style={{ paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: hirerTab === 'discover' ? Colors.primary : 'transparent' }}
           >
-            <Text style={{ fontSize: 14, fontWeight: 'bold', color: hirerTab === 'discover' ? Colors.primary : '#8A8D9F' }} className="font-sans">Discover All</Text>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: hirerTab === 'discover' ? Colors.primary : Colors.textMuted }} className="font-sans">Discover All</Text>
           </TouchableOpacity>
         </View>
 
@@ -215,14 +219,14 @@ export default function CommunityScreen() {
               </TouchableOpacity>
 
               {/* Managed Groups List */}
-              <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 12 }} className="font-sans">ACTIVE CHANNELS ({managedGroups.length})</Text>
+              <Text style={{ fontSize: 13, fontWeight: 'bold', color: Colors.textMuted, marginBottom: 12 }} className="font-sans">ACTIVE CHANNELS ({managedGroups.length})</Text>
               
               <View>
                 {sortNewestFirst(managedGroups).map(group => (
                   <ChannelListRow key={group.id} channel={group} fallback={group.category} onPress={() => openChannel(group)} />
                 ))}
                 {!isLoading && !showsFailure && managedGroups.length === 0 && (
-                  <Text style={{ fontSize: 13, color: '#8A8D9F', textAlign: 'center', marginTop: 24 }} className="font-sans">You have not created a channel yet.</Text>
+                  <Text style={{ fontSize: 13, color: Colors.textMuted, textAlign: 'center', marginTop: 24 }} className="font-sans">You have not created a channel yet.</Text>
                 )}
               </View>
             </View>
@@ -237,10 +241,10 @@ export default function CommunityScreen() {
                   marginBottom: 16,
                 }}
               >
-                <Search size={18} color="#A1A1AA" style={{ marginRight: 10 }} />
-                <TextInput
+                <Search size={18} color={Colors.textMuted} style={{ marginRight: 10 }} />
+                <TextInput accessibilityLabel="Search channels"
                   placeholder="Search channels..."
-                  placeholderTextColor="#A1A1AA"
+                  placeholderTextColor={Colors.textPlaceholder}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
@@ -250,7 +254,7 @@ export default function CommunityScreen() {
 
               {followedChannels.length > 0 && (
                 <View style={{ marginBottom: 20 }}>
-                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 4 }} className="font-sans">YOUR CHANNELS</Text>
+                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: Colors.textMuted, marginBottom: 4 }} className="font-sans">YOUR CHANNELS</Text>
                   {sortNewestFirst(followedChannels).map(channel => (
                     <ChannelListRow key={channel.id} channel={channel} onPress={() => openChannel(channel)} />
                   ))}
@@ -258,7 +262,7 @@ export default function CommunityScreen() {
               )}
 
               {recommendedChannels.length > 0 && (
-                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 4 }} className="font-sans">ALL COMMUNITIES</Text>
+                <Text style={{ fontSize: 13, fontWeight: 'bold', color: Colors.textMuted, marginBottom: 4 }} className="font-sans">ALL COMMUNITIES</Text>
               )}
               {recommendedChannels.map(channel => (
                 <ChannelFindRow key={channel.id} channel={channel} onFollow={() => handleFollow(channel.id)} />
@@ -274,7 +278,7 @@ export default function CommunityScreen() {
               
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
                 <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">Create a Channel</Text>
-                <TouchableOpacity onPress={() => setCreateModalVisible(false)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F3F4F6', justifyContent: 'center', alignItems: 'center' }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={() => setCreateModalVisible(false)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F3F4F6', justifyContent: 'center', alignItems: 'center' }}>
                   <X size={16} color="#1A1A1A" />
                 </TouchableOpacity>
               </View>
@@ -295,7 +299,7 @@ export default function CommunityScreen() {
                       <ImagePlus size={28} color={Colors.primary} />
                     )}
                   </TouchableOpacity>
-                  <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 8 }} className="font-sans">
+                  <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 8 }} className="font-sans">
                     {newChannelImage ? 'Tap to change the picture' : 'Add a channel picture (optional)'}
                   </Text>
                   {newChannelImage && (
@@ -307,9 +311,9 @@ export default function CommunityScreen() {
 
                 <View>
                   <Text style={{ fontSize: 13, fontWeight: '600', color: '#4A4D5F', marginBottom: 6 }} className="font-sans">Channel Name</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Channel Name"
                     placeholder="e.g. Google Tech Circle"
-                    placeholderTextColor="#A1A1AA"
+                    placeholderTextColor={Colors.textPlaceholder}
                     value={newChannelName}
                     onChangeText={setNewChannelName}
                     style={{ height: 48, borderWidth: 1, borderColor: '#E5E6F2', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
@@ -319,9 +323,9 @@ export default function CommunityScreen() {
 
                 <View>
                   <Text style={{ fontSize: 13, fontWeight: '600', color: '#4A4D5F', marginBottom: 6 }} className="font-sans">Category</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Category"
                     placeholder="e.g. Coding & Technology"
-                    placeholderTextColor="#A1A1AA"
+                    placeholderTextColor={Colors.textPlaceholder}
                     value={newChannelCategory}
                     onChangeText={setNewChannelCategory}
                     style={{ height: 48, borderWidth: 1, borderColor: '#E5E6F2', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
@@ -331,9 +335,9 @@ export default function CommunityScreen() {
 
                 <View>
                   <Text style={{ fontSize: 13, fontWeight: '600', color: '#4A4D5F', marginBottom: 6 }} className="font-sans">Description / About Group</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Description / About Group"
                     placeholder="Provide a description so prospective members know what to expect..."
-                    placeholderTextColor="#A1A1AA"
+                    placeholderTextColor={Colors.textPlaceholder}
                     value={newChannelBio}
                     onChangeText={setNewChannelBio}
                     multiline
@@ -409,7 +413,7 @@ export default function CommunityScreen() {
           }}
         >
           <Search size={18} color={Colors.textPlaceholder} style={{ marginRight: 10 }} />
-          <TextInput
+          <TextInput accessibilityLabel="Search"
             placeholder="Search"
             placeholderTextColor={Colors.textPlaceholder}
             value={searchQuery}

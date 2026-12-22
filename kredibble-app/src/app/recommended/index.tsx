@@ -46,7 +46,7 @@ export default function RecommendedScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -64,7 +64,7 @@ export default function RecommendedScreen() {
         accessibilityRole={status === 'ready' ? undefined : 'button'}
         onPress={() => router.push({ pathname: '/profile/complete-step', params: { step: 'cv' } } as any)}
       >
-        <Sparkles size={16} color="#16A34A" />
+        <Sparkles size={16} color={Colors.success} />
         <Text style={styles.infoText} className="font-sans">
           {banner}
         </Text>
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   infoText: {
     flex: 1,
     fontSize: 12,
-    color: '#16A34A',
+    color: Colors.success,
     fontWeight: '500',
     lineHeight: 16,
   },

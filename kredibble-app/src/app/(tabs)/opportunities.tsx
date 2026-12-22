@@ -160,10 +160,13 @@ export default function OpportunitiesScreen() {
             <View style={{ width: 60, alignItems: 'flex-end' }}>
               <TouchableOpacity
                 onPress={() => router.push('/opportunities/create')}
-                style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.primary, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, gap: 4 }}
+                accessibilityRole="button"
+                accessibilityLabel="Add a post"
+                hitSlop={6}
+                style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.primary, paddingHorizontal: 10, minHeight: 36, borderRadius: 8, gap: 4 }}
               >
                 <Plus size={14} color="#FFFFFF" />
-                <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">Post</Text>
+                <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">Post</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -183,7 +186,8 @@ export default function OpportunitiesScreen() {
                 accessibilityState={{ selected: showAllPosts }}
                 onPress={() => setRecruiterActiveKey('all')}
                 style={{
-                  paddingVertical: 10,
+                  minHeight: 40,
+                  justifyContent: 'center',
                   paddingHorizontal: 14,
                   borderRadius: 12,
                   backgroundColor: showAllPosts ? Colors.primary : '#FFFFFF',
@@ -191,7 +195,7 @@ export default function OpportunitiesScreen() {
                   borderColor: showAllPosts ? Colors.primary : '#E5E6F2',
                 }}
               >
-                <Text style={{ fontSize: 13, fontWeight: showAllPosts ? '600' : '500', color: showAllPosts ? '#FFFFFF' : '#8A8D9F' }} className="font-sans">
+                <Text style={{ fontSize: 13, fontWeight: showAllPosts ? '600' : '500', color: showAllPosts ? '#FFFFFF' : Colors.textMuted }} className="font-sans">
                   {opps.length > 0 ? `All (${opps.length})` : 'All'}
                 </Text>
               </TouchableOpacity>
@@ -206,7 +210,8 @@ export default function OpportunitiesScreen() {
                     accessibilityState={{ selected: isActive }}
                     onPress={() => setRecruiterActiveKey(category.key)}
                     style={{
-                      paddingVertical: 10,
+                      minHeight: 40,
+                      justifyContent: 'center',
                       paddingHorizontal: 14,
                       borderRadius: 12,
                       backgroundColor: isActive ? Colors.primary : '#FFFFFF',
@@ -214,7 +219,7 @@ export default function OpportunitiesScreen() {
                       borderColor: isActive ? Colors.primary : '#E5E6F2',
                     }}
                   >
-                    <Text style={{ fontSize: 13, fontWeight: isActive ? '600' : '500', color: isActive ? '#FFFFFF' : '#8A8D9F' }} className="font-sans">
+                    <Text style={{ fontSize: 13, fontWeight: isActive ? '600' : '500', color: isActive ? '#FFFFFF' : Colors.textMuted }} className="font-sans">
                       {count > 0 ? `${category.title} (${count})` : category.title}
                     </Text>
                   </TouchableOpacity>
@@ -233,9 +238,9 @@ export default function OpportunitiesScreen() {
               </View>
             ) : filteredOpps.length === 0 ? (
               <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 80 }}>
-                <Briefcase size={64} color="#A1A1AA" style={{ marginBottom: 16 }} />
+                <Briefcase size={64} color={Colors.textMuted} style={{ marginBottom: 16 }} />
                 <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">No posts yet</Text>
-                <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 4, textAlign: 'center' }} className="font-sans">
+                <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 4, textAlign: 'center' }} className="font-sans">
                   Tap &quot;+ Post&quot; above to add your first post{showAllPosts ? '.' : ` in ${recruiterCategory.title}.`}
                 </Text>
               </View>
@@ -295,7 +300,7 @@ export default function OpportunitiesScreen() {
                           {opp.title}
                           {!!opp.location && <Text style={{ color: Colors.textMuted, fontWeight: '400' }}> · {opp.location}</Text>}
                         </Text>
-                        <Text style={{ fontSize: 13, fontWeight: '400', color: '#8A8D9F', marginTop: 2 }} className="font-sans">
+                        <Text style={{ fontSize: 13, fontWeight: '400', color: Colors.textMuted, marginTop: 2 }} className="font-sans">
                           {opp.company}
                         </Text>
                       </View>
@@ -325,7 +330,7 @@ export default function OpportunitiesScreen() {
                     <View style={{ height: 1, backgroundColor: '#E5E6F2', marginTop: 10 }} />
 
                     {/* Footer */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text style={{ fontSize: 12, color: Colors.textMuted }} className="font-sans">
                           {viewedByLabel((opp as { viewersCount?: number }).viewersCount)}
@@ -386,10 +391,13 @@ export default function OpportunitiesScreen() {
           {role === 'hirer' ? (
             <TouchableOpacity
               onPress={() => router.push('/opportunities/create')}
-              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.primary, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, gap: 4 }}
+                accessibilityRole="button"
+                accessibilityLabel="Add a post"
+                hitSlop={6}
+              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.primary, paddingHorizontal: 10, minHeight: 36, borderRadius: 8, gap: 4 }}
             >
               <Plus size={14} color="#FFFFFF" />
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">Post</Text>
+              <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">Post</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ width: 24 }} />
@@ -424,10 +432,10 @@ export default function OpportunitiesScreen() {
             marginBottom: 16,
           }}
         >
-          <Text style={{ fontSize: 12, fontWeight: '500', color: '#1A1A1A', opacity: 0.6 }} className="font-sans">
+          <Text style={{ fontSize: 12, fontWeight: '500', color: Colors.textMuted }} className="font-sans">
             Recommended
           </Text>
-          <TouchableOpacity onPress={() => router.push('/recommended' as any)}>
+          <TouchableOpacity onPress={() => router.push('/recommended' as any)} accessibilityRole="button" accessibilityLabel="See all recommended jobs" hitSlop={16}>
             <Text style={{ fontSize: 12, color: Colors.primary, fontWeight: '600' }} className="font-sans">
               See All
             </Text>

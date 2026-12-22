@@ -219,7 +219,7 @@ export default function HomeScreen() {
           >
             Home
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={10}
             style={{ width: 40, alignItems: 'flex-end' }}
             onPress={() => router.push('/notifications' as any)}
             activeOpacity={0.7}
@@ -231,7 +231,7 @@ export default function HomeScreen() {
                   style={{
                     position: 'absolute', top: -2, right: -2,
                     width: 9, height: 9, borderRadius: 4.5,
-                    backgroundColor: '#ED4C5C', borderWidth: 1.5, borderColor: '#F7F7F9',
+                    backgroundColor: Colors.errorDot, borderWidth: 1.5, borderColor: '#F7F7F9',
                   }}
                 />
               )}
@@ -266,13 +266,13 @@ export default function HomeScreen() {
             <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#EBEBEE' }}>
               <TrendingUp size={24} color={Colors.primary} />
               <Text style={{ fontSize: 28, fontWeight: '700', color: '#1A1A1A', marginTop: 16 }} className="font-sans">{postsFailed ? '–' : livePosts}</Text>
-              <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Live posts</Text>
+              <Text style={{ fontSize: 13, color: Colors.textMuted, marginTop: 4 }} className="font-sans">Live posts</Text>
             </View>
             {/* Card 2 — Total Applicants */}
             <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#EBEBEE' }}>
               <Users size={24} color={Colors.primary} />
               <Text style={{ fontSize: 28, fontWeight: '700', color: '#1A1A1A', marginTop: 16 }} className="font-sans">{postsFailed ? '–' : totalApplicants}</Text>
-              <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Total Applicants</Text>
+              <Text style={{ fontSize: 13, color: Colors.textMuted, marginTop: 4 }} className="font-sans">Total Applicants</Text>
             </View>
           </View>
 
@@ -281,23 +281,23 @@ export default function HomeScreen() {
             <Text style={{ fontSize: 13, fontWeight: '700', color: '#1A1A1A', marginBottom: 16 }} className="font-sans">Applicant Pipeline</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ alignItems: 'center', flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: countApplied > 0 ? Colors.primary : '#8A8D9F' }} className="font-sans">{countApplied}</Text>
-                <Text style={{ fontSize: 11, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Applied</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: countApplied > 0 ? Colors.primary : Colors.textMuted }} className="font-sans">{countApplied}</Text>
+                <Text style={{ fontSize: 11, color: Colors.textMuted, marginTop: 4 }} className="font-sans">Applied</Text>
               </View>
               <View style={{ width: 1, height: 24, backgroundColor: '#EBEBEE' }} />
               <View style={{ alignItems: 'center', flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: countShortlisted > 0 ? Colors.primary : '#8A8D9F' }} className="font-sans">{countShortlisted}</Text>
-                <Text style={{ fontSize: 11, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Shortlisted</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: countShortlisted > 0 ? Colors.primary : Colors.textMuted }} className="font-sans">{countShortlisted}</Text>
+                <Text style={{ fontSize: 11, color: Colors.textMuted, marginTop: 4 }} className="font-sans">Shortlisted</Text>
               </View>
               <View style={{ width: 1, height: 24, backgroundColor: '#EBEBEE' }} />
               <View style={{ alignItems: 'center', flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: countInterviewing > 0 ? Colors.primary : '#8A8D9F' }} className="font-sans">{countInterviewing}</Text>
-                <Text style={{ fontSize: 11, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Interviews</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: countInterviewing > 0 ? Colors.primary : Colors.textMuted }} className="font-sans">{countInterviewing}</Text>
+                <Text style={{ fontSize: 11, color: Colors.textMuted, marginTop: 4 }} className="font-sans">Interviews</Text>
               </View>
               <View style={{ width: 1, height: 24, backgroundColor: '#EBEBEE' }} />
               <View style={{ alignItems: 'center', flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: countOffered > 0 ? '#16A34A' : '#8A8D9F' }} className="font-sans">{countOffered}</Text>
-                <Text style={{ fontSize: 11, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Offered</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: countOffered > 0 ? Colors.success : Colors.textMuted }} className="font-sans">{countOffered}</Text>
+                <Text style={{ fontSize: 11, color: Colors.textMuted, marginTop: 4 }} className="font-sans">Offered</Text>
               </View>
             </View>
           </View>
@@ -393,7 +393,7 @@ export default function HomeScreen() {
                 style={{
                   position: 'absolute', top: -2, right: -2,
                   width: 9, height: 9, borderRadius: 4.5,
-                  backgroundColor: '#ED4C5C', borderWidth: 1.5, borderColor: '#F7F7F9',
+                  backgroundColor: Colors.errorDot, borderWidth: 1.5, borderColor: '#F7F7F9',
                 }}
               />
             )}
@@ -414,10 +414,10 @@ export default function HomeScreen() {
             marginBottom: 16,
           }}
         >
-          <Search size={18} color="#A1A1AA" style={{ marginRight: 10 }} />
-          <TextInput
+          <Search size={18} color={Colors.textMuted} style={{ marginRight: 10 }} />
+          <TextInput accessibilityLabel="Find global opportunities"
             placeholder="Find global opportunities..."
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={Colors.textPlaceholder}
             style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
             className="font-sans"
           />

@@ -98,7 +98,7 @@ export default function MyChannelsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} className="font-sans">My Channels</Text>
@@ -119,8 +119,8 @@ export default function MyChannelsScreen() {
 
         {loading ? (
           <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color="#6671E4" />
-            <Text style={{ marginTop: 12, color: '#8A8D9F', fontSize: 13 }} className="font-sans">
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={{ marginTop: 12, color: Colors.textMuted, fontSize: 13 }} className="font-sans">
               Loading your channels...
             </Text>
           </View>
@@ -168,17 +168,17 @@ export default function MyChannelsScreen() {
 
                     <View style={styles.cardActions}>
                       {isDeleting ? (
-                        <ActivityIndicator size="small" color="#EF4444" style={{ marginHorizontal: 8 }} />
+                        <ActivityIndicator size="small" color={Colors.error} style={{ marginHorizontal: 8 }} />
                       ) : (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete ${group.name}`}
                           onPress={() => handleDelete(group)}
                           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                           style={styles.deleteButton}
                         >
-                          <Trash2 size={16} color="#EF4444" />
+                          <Trash2 size={16} color={Colors.error} />
                         </TouchableOpacity>
                       )}
-                      <ChevronRight size={18} color="#A1A1AA" />
+                      <ChevronRight size={18} color={Colors.textMuted} />
                     </View>
                   </View>
                 );
@@ -208,10 +208,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryTransparent, borderRadius: 12, paddingVertical: 14, marginBottom: 20,
   },
   createBannerText: { fontSize: 13, color: Colors.primary, fontWeight: 'bold' },
-  sectionHeader: { fontSize: 13, color: '#8A8D9F', fontWeight: '500', marginBottom: 12 },
+  sectionHeader: { fontSize: 13, color: Colors.textMuted, fontWeight: '500', marginBottom: 12 },
   emptyState: { paddingVertical: 40, alignItems: 'center' },
   emptyTitle: { fontSize: 16, fontWeight: '600', color: '#1A1A1A', marginBottom: 6 },
-  emptyText: { fontSize: 13, color: '#8A8D9F' },
+  emptyText: { fontSize: 13, color: Colors.textMuted },
   card: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14,
@@ -221,5 +221,5 @@ const styles = StyleSheet.create({
   deleteButton: { padding: 4 },
   avatar: { width: 48, height: 48, borderRadius: 24, marginRight: 12 },
   cardTitle: { fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' },
-  cardSubtitle: { fontSize: 12, color: '#8A8D9F', marginTop: 2 },
+  cardSubtitle: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
 });

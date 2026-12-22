@@ -71,6 +71,7 @@ export function ChannelFindRow({ channel, onFollow, onDismiss, onPress }: { chan
           onPress={onFollow}
           accessibilityRole="button"
           accessibilityLabel={`Follow ${channel.name}`}
+          hitSlop={8}
           style={{ borderWidth: 1.5, borderColor: Colors.primary, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 9999 }}
         >
           <Text style={{ fontSize: 13, color: Colors.primary, fontWeight: '600' }} className="font-sans">Follow</Text>
