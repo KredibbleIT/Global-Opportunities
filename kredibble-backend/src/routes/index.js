@@ -209,6 +209,9 @@ const assertOwnership = (document, ownerField, req, label) => {
   }
 };
 
+/** MongoDB's error code for a write that breaks a unique index. */
+const DUPLICATE_KEY = 11000;
+
 const collectionRoutes = ({
   Model,
   resourceName,
@@ -239,6 +242,10 @@ const collectionRoutes = ({
   decorate = null,
   // async (before, after) => void; runs after a PATCH was saved. `before` is the record as it was.
   onUpdated = null,
+  // async (item, req) => void; runs after a POST was saved.
+  onCreated = null,
+  // Message for a 409 when a create breaks a unique index; without it the error passes through unchanged.
+  duplicateMessage = null,
 }) => {
   const router = Router();
   const policy = RESOURCE_POLICIES[policyKey] || null;
@@ -347,7 +354,13 @@ const collectionRoutes = ({
       }
       const data = normalizeIn ? normalizeIn(allowed) : allowed;
       const item = new Model(data);
-      await item.save();
+      try {
+        await item.save();
+      } catch (error) {
+        if (duplicateMessage && error?.code === DUPLICATE_KEY) throw new ApiError(409, duplicateMessage);
+        throw error;
+      }
+      if (onCreated) await onCreated(item, req);
 
       // SEC-017: audit log for create
       await auditReq(req, {
@@ -500,9 +513,48 @@ const assertOpportunityWritable = async (body, req) => {
   }
 };
 
+/** The ids a hirer's records may be stored under: their own user id and, on some records, their HirerAccount id. */
+const hirerOwnerIds = async (userId) => {
+  const account = await HirerAccount.findOne({ userId }).select('_id').lean();
+  return [userId, account?._id].filter(Boolean);
+};
+
+/** SEC-165: a company's review request, and the documents behind it, are for that company and the Desk only. */
+const verificationReadScope = (ownerField) => async (req) => {
+  if (req.auth?.role === ADMIN) return {};
+  return { [ownerField]: { $in: await hirerOwnerIds(req.auth.sub) } };
+};
+
+const REVIEW_ALREADY_REQUESTED = 'Your company has already been sent for review';
+
+/** SEC-165: a hirer may only add a document to their own company's request. */
+const assertVerificationDocumentWritable = async (body, req) => {
+  if (req.auth?.role === ADMIN || !body?.verificationCaseId) return;
+  const caseId = String(body.verificationCaseId);
+  const isOwn = mongoose.isValidObjectId(caseId)
+    && await CompanyVerification.exists({ _id: caseId, hirerId: { $in: await hirerOwnerIds(req.auth.sub) } });
+  if (!isOwn) throw new ApiError(403, 'You do not have permission to attach documents to this request');
+};
+
+/**
+ * SEC-165: a new document after a rejection puts the request back in the Desk's queue, which lists requests by status; otherwise nobody
+ * would know there is something new to look at. An approved request stays approved.
+ */
+const reopenRejectedReview = async (_document, req) => {
+  if (req.auth?.role === ADMIN) return;
+  await CompanyVerification.updateMany(
+    { hirerId: { $in: await hirerOwnerIds(req.auth.sub) }, overallStatus: 'rejected' },
+    { overallStatus: 'pending' },
+  );
+};
+
 /** SEC-062 / Q9: Enforce email verification on company verification registration */
 const assertVerificationCompanyWritable = async (body, req) => {
   if (req.auth?.role === ADMIN) return;
+  // The unique index only sees the id a request is stored under, and that can be either of the hirer's two.
+  if (req.method === 'POST' && await CompanyVerification.exists({ hirerId: { $in: await hirerOwnerIds(req.auth.sub) } })) {
+    throw new ApiError(409, REVIEW_ALREADY_REQUESTED);
+  }
   if (req.method === 'POST' && (!env.isTest || process.env.REQUIRE_EMAIL_VERIFICATION === 'true')) {
     const user = await User.findById(req.auth?.sub).select('emailVerified').lean();
     if (!user?.emailVerified) {
@@ -578,6 +630,20 @@ const VERIFICATION_NOTICES = Object.freeze({
 const tellHirerAboutVerification = async (before, after) => {
   const notice = before.overallStatus !== after.overallStatus && VERIFICATION_NOTICES[after.overallStatus];
   if (notice) await sendAlert(await findHirerUserId(after.hirerId), 'verificationUpdates', { ...notice, type: 'verification' });
+};
+
+/**
+ * SEC-165: the Desk's decision on a request also decides the "verified" mark on the company's account, which the app and the dashboard
+ * totals read. Then the hirer is told.
+ */
+const applyVerificationDecision = async (before, after) => {
+  if (before.overallStatus !== after.overallStatus && after.hirerId) {
+    await HirerAccount.updateOne(
+      { $or: [{ _id: after.hirerId }, { userId: after.hirerId }] },
+      { verified: after.overallStatus === 'approved' },
+    );
+  }
+  await tellHirerAboutVerification(before, after);
 };
 
 // --- Community ------------------------------------------------------------
@@ -899,7 +965,7 @@ const mountAdminDataRoutes = (router) => {
   adminCollection('/verification/companies', {
     Model: CompanyVerification, resourceName: 'Company verification', policyKey: 'verification/companies', screen: 'verification', // gitleaks:allow
     searchFields: ['name', 'industry', 'companyEmail'], filterFields: ['overallStatus'],
-    onUpdated: tellHirerAboutVerification,
+    onUpdated: applyVerificationDecision,
   });
   adminCollection('/verification/documents', {
     Model: VerificationDoc, resourceName: 'VerificationDoc', policyKey: 'verification/documents', screen: 'verification',
@@ -1945,8 +2011,10 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     searchFields: ['name', 'industry'],
     ownerField: 'hirerId',
     enablePopulate,
+    readScope: verificationReadScope('hirerId'),
     assertWritable: assertVerificationCompanyWritable,
-    onUpdated: tellHirerAboutVerification,
+    duplicateMessage: REVIEW_ALREADY_REQUESTED,
+    onUpdated: applyVerificationDecision,
   }));
 
   // Special nested routes
@@ -2082,10 +2150,12 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     if (req.auth.role !== ADMIN && String(req.params.companyId) !== req.auth.sub) {
       throw new ApiError(403, 'You do not have permission to attach documents to this company');
     }
+    await assertVerificationDocumentWritable(req.body, req);
 
     const doc = new VerificationDoc(buildCreatePayload(RESOURCE_POLICIES['verification/documents'], req.body));
     doc.set('companyId', req.params.companyId);
     await doc.save();
+    await reopenRejectedReview(doc, req);
     await auditReq(req, {
       action: AUDIT_ACTIONS.UPLOAD,
       resourceType: AUDIT_RESOURCE_TYPES.VERIFICATION_DOC,
@@ -2154,7 +2224,16 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
   }));
 
   router.use('/grant-applications', collectionRoutes({ Model: GrantApplication, resourceName: 'GrantApplication', policyKey: 'grant-applications', enablePopulate }));
-  router.use('/verification/documents', collectionRoutes({ Model: VerificationDoc, resourceName: 'VerificationDoc', policyKey: 'verification/documents', ownerField: 'companyId', enablePopulate }));
+  router.use('/verification/documents', collectionRoutes({
+    Model: VerificationDoc,
+    resourceName: 'VerificationDoc',
+    policyKey: 'verification/documents',
+    ownerField: 'companyId',
+    enablePopulate,
+    readScope: verificationReadScope('companyId'),
+    assertWritable: assertVerificationDocumentWritable,
+    onCreated: reopenRejectedReview,
+  }));
   router.use('/community/posts', collectionRoutes({ Model: ChannelPost, resourceName: 'ChannelPost', policyKey: 'community/posts', ownerField: 'authorId', enablePopulate, readScope: communityPostsReadScope }));
 
   /**
