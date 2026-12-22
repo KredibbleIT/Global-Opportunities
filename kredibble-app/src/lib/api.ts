@@ -293,7 +293,13 @@ export const setEmailVerificationHandler = (handler: (() => void) | null) => {
   emailVerificationHandler = handler;
 };
 
+/** Sends a request and returns its `data`. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await requestPayload(path, init)).data as T;
+}
+
+/** Sends a request and returns the whole reply: `data`, and `pagination` on lists. */
+async function requestPayload(path: string, init: RequestInit = {}): Promise<any> {
   const token = await getMobileToken();
   let response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -401,7 +407,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     throw apiError;
   }
 
-  return payload.data as T;
+  return payload;
 }
 
 export type ReferenceListKey = 'universities' | 'programs' | 'skills' | 'career-interests';
@@ -428,6 +434,7 @@ export const addReferenceListItem = async (group: string, key: ReferenceListKey,
     body: JSON.stringify(item ? { label, item } : { label }),
   });
 
+/** One page of opportunities (the newest 20 unless `limit` asks for more). Use `getAllOpportunities` for a list people browse. */
 export const getOpportunities = async (params?: Record<string, any>) => {
   if (params) {
     const query = new URLSearchParams();
@@ -883,14 +890,42 @@ const toQueryString = (params?: Record<string, any>): string => {
   return qs ? `?${qs}` : '';
 };
 
+/** The most items the API sends in one page. Asking for full pages keeps the number of requests low (the API limits them). */
+const LIST_PAGE_SIZE = 100;
+
+/**
+ * Reads every page of a list. The API sends 20 items unless asked for more, so a list read with `request` is cut short without saying so.
+ * A first page that fails rejects; a later one that fails is reported and leaves the other pages on screen.
+ */
+const requestAllPages = async (path: string, params?: Record<string, any>): Promise<any[]> => {
+  const readPage = (page: number) => requestPayload(`${path}${toQueryString({ ...params, limit: LIST_PAGE_SIZE, page: page > 1 ? page : undefined })}`);
+  const first = await readPage(1);
+  const pageCount = Number(first?.pagination?.pages) || 1;
+  const rest = await Promise.allSettled(Array.from({ length: pageCount - 1 }, (_, index) => readPage(index + 2)));
+  const failed = rest.filter((result) => result.status === 'rejected').length;
+  if (failed > 0) console.warn(`${path}: ${failed} of ${pageCount} pages could not be loaded, so the list is incomplete.`);
+  const items = [first, ...rest.map((result) => (result.status === 'fulfilled' ? result.value : null))].flatMap((payload) => (Array.isArray(payload?.data) ? payload.data : []));
+  // A listing posted between two page requests moves the rest down by one, so the same item can come twice.
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = String(item?.id ?? item?._id ?? '');
+    if (key && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+/** Every opportunity that matches, across all pages. `getOpportunities` reads one page only. */
+export const getAllOpportunities = (params?: Record<string, any>): Promise<any[]> => requestAllPages('/opportunities', params);
+
 /**
  * Reads two list endpoints and joins their results. Listings posted from the admin
  * dashboard live in `/opportunities` (type `event`, `grant`); `/events` and `/grants`
  * hold the older separate collections. One source failing still shows the other;
  * both failing rejects with the first error, so the screen can say so (GOD-T63).
  */
-const mergeListSources = async (paths: string[]): Promise<any[]> => {
-  const results = await Promise.allSettled(paths.map((path) => request<any[]>(path)));
+const mergeListSources = async (sources: { path: string; params?: Record<string, any> }[]): Promise<any[]> => {
+  const results = await Promise.allSettled(sources.map(({ path, params }) => requestAllPages(path, params)));
   const loaded = results.filter((result): result is PromiseFulfilledResult<any[]> => result.status === 'fulfilled');
   if (loaded.length === 0) {
     throw (results[0] as PromiseRejectedResult).reason;
@@ -952,9 +987,9 @@ const toEventShape = (item: any) => {
 /** Events: the dashboard's event listings plus the separate events collection. */
 export const getEvents = async (params?: Record<string, any>) => {
   const items = await mergeListSources([
-    `/opportunities${toQueryString({ type: 'event', q: params?.q })}`,
-    `/opportunities${toQueryString({ type: 'competition', q: params?.q })}`,
-    `/events${toQueryString(params)}`,
+    { path: '/opportunities', params: { type: 'event', q: params?.q } },
+    { path: '/opportunities', params: { type: 'competition', q: params?.q } },
+    { path: '/events', params },
   ]);
   return items.map(toEventShape);
 };
@@ -962,8 +997,8 @@ export const getEvents = async (params?: Record<string, any>) => {
 /** Grants: the dashboard's grant listings plus the separate grants collection (signed-in only). */
 export const getGrants = async (params?: Record<string, any>) =>
   mergeListSources([
-    `/opportunities${toQueryString({ type: 'grant', q: params?.q })}`,
-    `/grants${toQueryString(params)}`,
+    { path: '/opportunities', params: { type: 'grant', q: params?.q } },
+    { path: '/grants', params },
   ]);
 
 export const updateSeekerProfile = async (id: string, data: any) => {
@@ -1289,7 +1324,7 @@ export const joinChannel = async (channelId: string) => {
 
 /** The opportunities of several types in one list (a category such as "Careers" holds more than one type). A type that fails is skipped. */
 export const getOpportunitiesOfTypes = (types: string[], q?: string): Promise<any[]> =>
-  mergeListSources(types.map((type) => `/opportunities${toQueryString({ type, q })}`));
+  mergeListSources(types.map((type) => ({ path: '/opportunities', params: { type, q } })));
 
 /** How many listings each of the eight opportunity categories holds, by category key (GET /opportunities/category-counts). */
 export const getOpportunityCategoryCounts = () => request<Record<string, number>>('/opportunities/category-counts');
