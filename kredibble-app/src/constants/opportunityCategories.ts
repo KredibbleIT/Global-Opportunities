@@ -8,7 +8,7 @@ import type { ChipField, FacetField } from '../lib/opportunityListing';
  * - `card`: the card artwork (purple, with the category's 3D icon). The title and the number of listings are drawn on top of it.
  * - `key`: the category, also the key of its count in GET /opportunities/category-counts.
  * - `apiTypes`: the opportunity types the category's list asks the API for (the API matches a type's singular and plural spelling).
- * - `route`: the screen a card opens. Events, grants and jobs keep their own screens; the others share the category screen.
+ * - `route`: the screen a card opens. Every category shows the same list (CategoryList); events, funding and jobs have their own address for it.
  */
 export interface OpportunityCategory {
   key: string;
@@ -24,10 +24,10 @@ export interface OpportunityCategory {
 }
 
 export const OPPORTUNITY_CATEGORIES: OpportunityCategory[] = [
-  { key: 'events', title: 'Events', card: require('../../assets/images/opp_card_events.png'), apiTypes: ['event', 'competition'], route: '/events', list: { placeholder: 'Search', noun: 'listing', chips: ['format', 'duration', 'cost', 'place'], facets: [] } },
+  { key: 'events', title: 'Events', card: require('../../assets/images/opp_card_events.png'), apiTypes: ['event', 'competition'], route: '/events', list: { placeholder: 'Search events', noun: 'event', chips: ['format', 'duration', 'cost', 'place'], facets: ['funding', 'focus'] } },
   { key: 'volunteer', title: 'Volunteering', card: require('../../assets/images/opp_card_volunteer.png'), apiTypes: ['volunteer'], route: '/opportunities/category?key=volunteer', list: { placeholder: 'Search volunteer roles', noun: 'volunteer role', chips: ['focus', 'format', 'duration', 'certificate', 'place', 'cost'], facets: ['focus'], certificate: 'Certificate or training provided' } },
-  { key: 'funding', title: 'Funding', card: require('../../assets/images/opp_card_funding.png'), apiTypes: ['grant'], route: '/grants', list: { placeholder: 'Search', noun: 'listing', chips: ['format', 'duration', 'cost', 'place'], facets: [] } },
-  { key: 'jobs', title: 'Careers', card: require('../../assets/images/opp_card_jobs.png'), apiTypes: ['jobs', 'internships'], route: '/jobs', list: { placeholder: 'Search', noun: 'listing', chips: ['format', 'duration', 'cost', 'place'], facets: [] } },
+  { key: 'funding', title: 'Funding', card: require('../../assets/images/opp_card_funding.png'), apiTypes: ['grant'], route: '/grants', list: { placeholder: 'Search funding', noun: 'grant', chips: ['format', 'duration', 'cost', 'place'], facets: ['funding', 'level', 'focus'] } },
+  { key: 'jobs', title: 'Careers', card: require('../../assets/images/opp_card_jobs.png'), apiTypes: ['jobs', 'internships'], route: '/jobs', list: { placeholder: 'Search jobs and internships', noun: 'role', chips: ['format', 'duration', 'cost', 'place'], facets: ['level', 'focus'] } },
   { key: 'scholarships', title: 'Scholarships', card: require('../../assets/images/opp_card_scholarships.png'), apiTypes: ['scholarship'], route: '/opportunities/category?key=scholarships', list: { placeholder: 'Search scholarships', noun: 'scholarship', chips: ['funding', 'level', 'focus', 'place', 'duration', 'format'], facets: ['funding', 'level', 'focus'] } },
   { key: 'fellowships', title: 'Programmes', card: require('../../assets/images/opp_card_fellowships.png'), apiTypes: ['fellowship'], route: '/opportunities/category?key=fellowships', list: { placeholder: 'Search fellowships and exchanges', noun: 'fellowship', chips: ['funding', 'level', 'duration', 'focus', 'format', 'place'], facets: ['funding', 'level', 'focus'] } },
   { key: 'training', title: 'Training', card: require('../../assets/images/opp_card_training.png'), apiTypes: ['training', 'training-workshop'], route: '/opportunities/category?key=training', list: { placeholder: 'Search training and workshops', noun: 'training', chips: ['funding', 'level', 'format', 'certificate', 'duration', 'focus', 'place'], facets: ['funding', 'level', 'focus'], certificate: 'Certificate offered' } },

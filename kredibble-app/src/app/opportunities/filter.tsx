@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronDown, ChevronUp, Search, MapPin, Wallet, Layers, Tag, BadgeCheck } from 'lucide-react-native';
+import { ChevronLeft, ChevronDown, ChevronUp, MapPin, Wallet, Layers, Tag, BadgeCheck } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors } from '../../constants/design';
 import { getOpportunityCategory } from '../../constants/opportunityCategories';
@@ -9,13 +9,13 @@ import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { categoryFilterCount, categoryFilters } from '../../lib/categoryFilterStore';
 import { FACET_LABELS, type FacetField, type FacetSelection } from '../../lib/opportunityListing';
 
-// The filter page of an opportunity category (volunteering, scholarships, fellowships, training, mentorship), built like the Jobs and Events filter
-// pages: a header, the search bar, a "Filter" label, white sections that open to a list of choices, and Reset Filters / Apply Filters at the bottom.
+// The filter page of every opportunity category: a header, the place, white sections that open to a list of choices, and Reset Filters / Apply
+// Filters at the bottom.
 // The sections are the details the admin dashboard saved for the category; the choices are the values its listings really have.
 
 const SECTION_ICON = { funding: Wallet, level: Layers, focus: Tag } as const;
 
-// ─── Sub-components (the same as the Jobs filter) ─────────────────────────────
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
 const RadioButton = ({ selected }: { selected: boolean }) => (
   <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: selected ? Colors.primary : '#C4C4C4', justifyContent: 'center', alignItems: 'center' }}>
@@ -97,24 +97,12 @@ export default function FilterCategoryScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* Search bar */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 15, paddingHorizontal: 16, height: 50, marginBottom: 8 }}>
-          <Search size={18} color="#A1A1AA" style={{ marginRight: 10 }} />
-          <Text style={{ flex: 1, fontSize: 12, color: '#A1A1AA' }} className="font-sans">
-            {category?.list.placeholder ?? 'Search'}
-          </Text>
-        </View>
-
-        {/* Filter label */}
-        <View style={{ marginBottom: 16 }}>
-          <Text style={{ fontSize: 12, color: Colors.primary, fontWeight: '500' }} className="font-sans">Filter</Text>
-        </View>
-
         {/* Location */}
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 12, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center' }}>
           <MapPin size={18} color="#A1A1AA" style={{ marginRight: 12 }} />
           <TextInput
-            placeholder="Enter city, region or country"
+            placeholder="City, region or country"
+            accessibilityLabel="City, region or country"
             placeholderTextColor="#A1A1AA"
             value={location}
             onChangeText={setLocation}
@@ -155,11 +143,6 @@ export default function FilterCategoryScreen() {
           </View>
         )}
 
-        {facets.length === 0 && !category?.list.certificate && (
-          <Text style={{ color: '#8A8D9F', fontSize: 12, textAlign: 'center', paddingVertical: 24 }} className="font-sans">
-            There are no details to filter by yet. Search by city, region or country above.
-          </Text>
-        )}
       </ScrollView>
 
       {/* Bottom buttons */}
