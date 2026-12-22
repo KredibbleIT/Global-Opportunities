@@ -29,9 +29,14 @@ of the three Leaderboard scores.
 
 ## 3. How a referral is credited
 
-**a. Visits (referred clicks).** The ambassador shares a listing link carrying their code. The website reports each visit to the
-API with the code, and the visit is credited to that ambassador. The code is matched whatever its case; a code that doesn't
-exist is refused, so it never counts.
+**a. Visits (referred clicks).** An ambassador taps **Share** on a listing in the app (since GOD-T118). The link that is shared
+already carries their code: `https://api.globalopportunitydesk.com/s/<listing>?ref=GOD-AB12CD`. When someone opens it:
+
+- the ambassador gets one referred click. The same person opening the same listing again that day doesn't count twice, and the preview
+  a chat app makes of the link doesn't count;
+- the person lands on the listing's page on the website. If the website doesn't have that listing, they land on its application link.
+
+A wrong code still opens the listing, but credits nobody. People who aren't ambassadors share the same link without a code.
 
 **b. Applications in the app.** On a listing, staff can switch on **Referral code on apply** (Opportunities → the listing →
 Edit → "Referral code on apply"). Then:
@@ -58,8 +63,11 @@ month it was verified is the month it counts.
 
 - **Sign-ups are counted by hand.** The app's sign-up has no referral code field, so a referred sign-up is credited only once
   staff record and verify it (3c).
-- **App visits carry no code.** Opening a listing in the app doesn't record a referred view, because app links don't carry the
-  code. Referred clicks come from the website.
+- **Only share links count as clicks.** On 22 Dec 2026 the website had not reported any visit to the API (every listing had 0 website
+  views), so a website address copied from the browser credits nobody, even with `?ref=` added. If the website starts reporting visits
+  with the code, a share link would count twice (once here, once there): stop one of them first.
+- **Shares are still logged by staff.** Tapping Share in the app isn't added to the Shares score, because the phone can't tell us whether
+  the person really sent it.
 - **Hirer postings.** "Referral code on apply" is a setting on the desk's own listings. Jobs and internships posted by hirers don't
   ask for codes in the app.
 
@@ -72,8 +80,10 @@ month it was verified is the month it counts.
   referral code".
 - Views: `POST /api/v1/opportunities/:id/views` `{ referralCode, source, visitorId }` (public) writes an `OpportunityEngagement`
   `view` with `ambassadorId`.
+- Share links: `GET /api/v1/opportunities/:id/share-link` (signed in) returns `{ url, referral }`. `GET /s/:id?ref=` (public,
+  `routes/share.js`, `lib/share-links.js`) records the view and redirects. The person is known only by a hash that changes daily.
 - Applications: `POST /api/v1/opportunities/:id/applicants` reads `referralCode` only when the listing has `referralCodeOnApply`.
   It sets `Applicant.ambassadorId` and `referralCode` and writes an `application` engagement. The app sends it from
-  `src/app/opportunities/listing/[id].tsx` (`lib/referral.ts`).
+  `src/components/opportunities/ApplyActions.tsx` (`lib/referral.ts`).
 - Score: `calculateLeaderboard` (`routes/admin-api.js`): shares and their clicks from `AmbassadorAmplification`, plus referred
   views from `OpportunityEngagement`, plus verified `Beneficiary` rows with `ambassadorId` in the month.
