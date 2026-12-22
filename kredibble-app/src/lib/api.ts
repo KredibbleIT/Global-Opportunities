@@ -253,6 +253,18 @@ const deleteStoredItem = async (key: string): Promise<void> => {
   }
 };
 
+/** Saves a renewed session on this phone: the tokens change, the person and their "Remember me" choice stay. */
+const saveSessionTokens = async (token: string, refreshToken?: string): Promise<void> => {
+  try {
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+    if (refreshToken) {
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+    }
+  } catch (error) {
+    console.warn('Could not save the renewed session on this phone:', error);
+  }
+};
+
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
 
@@ -264,14 +276,23 @@ const onRefreshed = (token: string) => {
 export class ApiRequestError extends Error {
   status: number;
   code?: string;
+  /** False when the answer did not come from our API (it has no `error` body): a block or error page from something in between. */
+  fromApi: boolean;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, fromApi = true) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.code = code;
+    this.fromApi = fromApi;
   }
 }
+
+/**
+ * True when our API itself answered with a refusal (a 4xx with its own error body). Being busy (429), a timeout (408), a 5xx or a page from
+ * something in between (Cloudflare, a network's sign-in page) says nothing about the session, so it must not sign anyone out (GOD-T119).
+ */
+export const isApiRefusal = (status: number, fromApi: boolean): boolean => fromApi && status >= 400 && status < 500 && status !== 408 && status !== 429;
 
 const SESSION_EXPIRED_MESSAGE = 'Session expired. Please log in again.';
 /** SEC-160: the API refused the saved session (refresh token revoked, expired or unknown). */
@@ -339,24 +360,18 @@ async function requestPayload(path: string, init: RequestInit = {}): Promise<any
         if (refreshResponse.ok && refreshPayload?.data?.token) {
           const newToken = refreshPayload.data.token;
           const newRefreshToken = refreshPayload.data.refreshToken;
-          try {
-            await SecureStore.setItemAsync(TOKEN_KEY, newToken);
-            if (newRefreshToken) {
-              await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, newRefreshToken);
-            }
-          } catch (storeError) {
-            console.warn('Could not save the refreshed session on this phone:', storeError);
-          }
+          await saveSessionTokens(newToken, newRefreshToken);
           isRefreshing = false;
           onRefreshed(newToken);
-        } else if (refreshResponse.status >= 500 || refreshResponse.status === 429) {
-          // SEC-160: the API is down or busy, not refusing the session; keep it.
+        } else if (!isApiRefusal(refreshResponse.status, Boolean(refreshPayload?.error))) {
+          // SEC-160, GOD-T119: the API is down or busy, or the answer isn't from it; the session is not refused, so keep it.
           isRefreshing = false;
           onRefreshed('');
           throw new ApiRequestError(
             refreshPayload?.error?.message || `Request failed with status ${refreshResponse.status}`,
             refreshResponse.status,
             refreshPayload?.error?.code,
+            Boolean(refreshPayload?.error),
           );
         } else {
           isRefreshing = false;
@@ -396,7 +411,7 @@ async function requestPayload(path: string, init: RequestInit = {}): Promise<any
 
   if (!response.ok) {
     const errorMsg = payload?.error?.message || `Request failed with status ${response.status}`;
-    const apiError = new ApiRequestError(errorMsg, response.status, payload?.error?.code);
+    const apiError = new ApiRequestError(errorMsg, response.status, payload?.error?.code, Boolean(payload?.error));
     if (isEmailVerificationError(apiError) && emailVerificationHandler) {
       try {
         emailVerificationHandler();
@@ -1087,11 +1102,16 @@ export const resetPassword = async (data: { email: string; code: string; newPass
   });
 };
 
-export const changePassword = async (data: { currentPassword: string; newPassword: string }) => {
-  return request<AuthResponse>('/auth/password', {
+/**
+ * Changes the password. The server then ends every session of the account, on all devices, and answers with a new one for this phone, which is
+ * saved here; without it the next request would sign this phone out too (GOD-T119).
+ */
+export const changePassword = async (data: { currentPassword: string; newPassword: string }): Promise<void> => {
+  const session = await request<{ token: string; refreshToken?: string }>('/auth/password', {
     method: 'POST',
     body: JSON.stringify(data),
   });
+  await saveSessionTokens(session.token, session.refreshToken);
 };
 
 export const deleteMyAccount = async (password: string) => {
