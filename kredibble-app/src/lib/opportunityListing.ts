@@ -126,10 +126,11 @@ export const applyUrlOf = (item: Listing): string | null => {
 export const offersInAppApply = (item: Listing): boolean => !applyUrlOf(item) || item.inAppApply === true;
 
 /**
- * True when an event takes ticket bookings in the app: only one from the older events collection (it has no `moderationStatus`) without a
- * link of its own. The booking endpoint does not know events posted from the dashboard; those take applications like any other listing.
+ * True when a listing uses the app's own ticket or grant form: only one from the older events and grants collections (those have no
+ * `moderationStatus`) without a link of its own. The endpoints behind those forms do not know listings posted from the dashboard, which take
+ * applications through ApplyActions instead.
  */
-export const takesTicketBookings = (event: Listing): boolean => !applyUrlOf(event) && event.moderationStatus === undefined;
+export const usesOlderForm = (item: Listing): boolean => !applyUrlOf(item) && item.moderationStatus === undefined;
 
 /** A text block as bullet lines ("- a", "• a" or one per line); one line stays a paragraph. */
 export const toLines = (value: unknown): string[] =>
