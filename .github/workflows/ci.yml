@@ -233,6 +233,8 @@ jobs:
         run: node --test deploy/bin/god-restore.test.mjs
       - name: Smoke test suite
         run: node --test scripts/smoke.test.mjs
+      - name: Release retry tests
+        run: node --test scripts/cd-retry.test.mjs
       # SEC-110: UTF-16 workflow files are rejected by GitHub; Windows-1252 destroys task.md.
       - name: Text files are UTF-8
         run: node scripts/check-encoding.mjs
