@@ -61,8 +61,6 @@ export default function HirerNotificationsScreen() {
         <Text style={styles.sectionHeader} className="font-sans">Recruiting Activity</Text>
         <View style={styles.card}>
           {renderToggle('New applicants', 'newApplicants')}
-          <View style={styles.divider} />
-          {renderToggle('Candidate messages', 'candidateMessages')}
         </View>
 
         <Text style={styles.sectionHeader} className="font-sans">Community</Text>
@@ -73,11 +71,6 @@ export default function HirerNotificationsScreen() {
         <Text style={styles.sectionHeader} className="font-sans">Account</Text>
         <View style={styles.card}>
           {renderToggle('Verification updates', 'verificationUpdates')}
-        </View>
-
-        <Text style={styles.sectionHeader} className="font-sans">Marketing communication</Text>
-        <View style={styles.card}>
-          {renderToggle('Marketing communication updates', 'marketingUpdates')}
         </View>
       </ScrollView>
     </SafeAreaView>

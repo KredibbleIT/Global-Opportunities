@@ -3,27 +3,24 @@ import { getMe, updateAlertPreferences } from './api';
 
 export const ALERT_SAVE_FAILED_MESSAGE = 'We could not save your notification setting. Please try again.';
 
-/** A seeker's alert switches in Manage notifications, and what each is before the person changes it. */
+/**
+ * A seeker's alert switches in Manage notifications, and what each is before the person changes it. Only alerts the server really sends are here
+ * (checked by alert-switches.test.ts). The account also keeps choices made for alerts that are not built yet: aiRecommendations, jobActivity,
+ * savedJobs, recruiterViews, marketingUpdates and a hirer's candidateMessages. Add one back together with its notification (GOD-T120).
+ */
 export const SEEKER_ALERT_DEFAULTS = {
   jobAlerts: true,
-  aiRecommendations: true,
-  jobActivity: false,
-  savedJobs: true,
   statusUpdates: true,
   interviewInvites: true,
   newPosts: true,
-  recruiterViews: true,
-  marketingUpdates: false,
 };
 export type NotificationSettings = typeof SEEKER_ALERT_DEFAULTS;
 
 /** A hirer's alert switches in Manage notifications. */
 export const HIRER_ALERT_DEFAULTS = {
   newApplicants: true,
-  candidateMessages: true,
   channelActivity: true,
   verificationUpdates: true,
-  marketingUpdates: false,
 };
 export type HirerNotificationSettings = typeof HIRER_ALERT_DEFAULTS;
 

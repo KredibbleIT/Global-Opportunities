@@ -48,17 +48,26 @@ export default function ManageNotificationsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
+        {/* The master switch for pop-ups on the phone */}
+        <Text style={styles.sectionHeader} className="font-sans">Phone notifications</Text>
+        <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <Text style={styles.toggleLabel} className="font-sans">Push notifications</Text>
+            <Switch
+              value={push.enabled}
+              disabled={push.saving}
+              onValueChange={push.setEnabled}
+              trackColor={{ false: '#E5E6F2', true: Colors.primary }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor="#E5E6F2"
+            />
+          </View>
+        </View>
+
         {/* Opportunities Section */}
         <Text style={styles.sectionHeader} className="font-sans">Opportunities</Text>
         <View style={styles.card}>
           {renderToggle('New opportunities', settings.jobAlerts, 'jobAlerts')}
-          <View style={styles.divider} />
-          {renderToggle('AI Personalised job recommendations', settings.aiRecommendations, 'aiRecommendations')}
-          <View style={styles.divider} />
-          {renderToggle('Job activity', settings.jobActivity, 'jobActivity')}
-          <View style={styles.divider} />
-          {renderToggle('Saved jobs', settings.savedJobs, 'savedJobs')}
         </View>
 
         {/* Application Updates Section */}
@@ -74,31 +83,6 @@ export default function ManageNotificationsScreen() {
         <View style={styles.card}>
           {renderToggle('New posts', settings.newPosts, 'newPosts')}
         </View>
-
-        {/* Recruiter Section */}
-        <Text style={styles.sectionHeader} className="font-sans">Recruiter Notifications</Text>
-        <View style={styles.card}>
-          {renderToggle('Recruiter profile views', settings.recruiterViews, 'recruiterViews')}
-        </View>
-
-        {/* Marketing Section */}
-        <Text style={styles.sectionHeader} className="font-sans">Marketing communication</Text>
-        <View style={styles.card}>
-          {renderToggle('Marketing communication updates', settings.marketingUpdates, 'marketingUpdates')}
-          <View style={styles.divider} />
-          <View style={styles.toggleRow}>
-            <Text style={styles.toggleLabel} className="font-sans">Push notifications</Text>
-            <Switch
-              value={push.enabled}
-              disabled={push.saving}
-              onValueChange={push.setEnabled}
-              trackColor={{ false: '#E5E6F2', true: Colors.primary }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor="#E5E6F2"
-            />
-          </View>
-        </View>
-
       </ScrollView>
     </SafeAreaView>
   );

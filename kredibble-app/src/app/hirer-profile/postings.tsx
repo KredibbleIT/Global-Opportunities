@@ -3,85 +3,33 @@ import { Colors } from '../../constants/design';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight, Users, Briefcase, GraduationCap, Calendar, Award, Trash2, Plus } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Users, Briefcase, Trash2, Plus } from 'lucide-react-native';
 import { authStore, PostedOpportunity } from '../../constants/authStore';
-import { getAllOpportunities, deleteOpportunity } from '../../lib/api';
-import { postingReview, type PostingReviewTone } from '../../lib/posting-review';
+import { categoryOfApiType } from '../../constants/opportunityCategories';
+import { deleteOpportunity } from '../../lib/api';
+import { loadMyPostings } from '../../lib/my-postings';
+import { postingReview } from '../../lib/posting-review';
+import { PostingStatusPill } from '../../components/opportunities/PostingStatusPill';
 import { useToast } from '../../components/ui/ToastProvider';
-
-const TYPE_META: Record<PostedOpportunity['type'], { label: string; Icon: any; color: string }> = {
-  jobs: { label: 'Job', Icon: Briefcase, color: Colors.primary },
-  internships: { label: 'Internship', Icon: GraduationCap, color: '#F59E0B' },
-  events: { label: 'Event', Icon: Calendar, color: '#10B981' },
-  grants: { label: 'Funding', Icon: Award, color: '#EF4444' },
-};
-
-// SEC-151: the review state as a word on a tinted pill (never colour alone).
-const STATUS_STYLES: Record<PostingReviewTone, { pill: { backgroundColor: string }; text: { color: string } }> = {
-  live: { pill: { backgroundColor: '#ECFDF3' }, text: { color: '#067647' } },
-  review: { pill: { backgroundColor: '#FFFAEB' }, text: { color: '#B54708' } },
-  rejected: { pill: { backgroundColor: '#FEF3F2' }, text: { color: '#B42318' } },
-};
 
 export default function MyPostingsScreen() {
   const router = useRouter();
   const { showToast } = useToast();
   const [opportunities, setOpportunities] = useState<PostedOpportunity[]>(authStore.opportunities);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
-    const fetchMyPostings = async () => {
-      try {
-        const data = await getAllOpportunities();
-        const userId = authStore.user?.id;
-        const companyId = authStore.company?.id;
-
-        const myOpps = (Array.isArray(data) ? data : []).filter((o: any) => {
-          if (!userId && !companyId) return true;
-          const createdByMatch = o.createdBy === userId || o.createdBy?._id === userId;
-          const hirerMatch =
-            o.hirerId === userId ||
-            o.hirerId === companyId ||
-            o.hirerId?._id === companyId ||
-            o.hirerId?.userId === userId;
-          return createdByMatch || hirerMatch;
-        });
-
-        const mapped: PostedOpportunity[] = myOpps.map((opp: any) => ({
-          id: String(opp.id || opp._id),
-          title: opp.title || 'Untitled Opportunity',
-          type: (opp.type && ['jobs', 'internships', 'events', 'grants'].includes(String(opp.type).toLowerCase()))
-            ? (String(opp.type).toLowerCase() as PostedOpportunity['type'])
-            : 'jobs',
-          company: opp.company || authStore.company?.name || 'Company',
-          location: opp.location || 'Remote',
-          logoColor: opp.logoColor || '#6671E4',
-          initial: (opp.company || 'O').charAt(0).toUpperCase(),
-          description: opp.description || '',
-          applicantsCount: opp.applicantsCount || 0,
-          applicants: [],
-          date: opp.createdAt ? new Date(opp.createdAt).toLocaleDateString() : 'Recent',
-          moderationStatus: opp.moderationStatus,
-          rejectionReasonLabel: opp.rejectionReasonLabel,
-          rejectionNote: opp.rejectionNote,
-        }));
-
-        if (isMounted) {
-          setOpportunities(mapped);
-          authStore.setOpportunities(mapped);
-        }
-      } catch (err: any) {
+    loadMyPostings()
+      .then(() => { if (isMounted) setFailed(false); })
+      .catch((err) => {
         console.warn('Failed to load hirer postings:', err);
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchMyPostings();
+        if (isMounted) setFailed(true);
+      })
+      .finally(() => { if (isMounted) setLoading(false); });
     const unsubscribe = authStore.subscribe(() => {
       if (isMounted) {
         setOpportunities([...authStore.opportunities]);
@@ -91,10 +39,10 @@ export default function MyPostingsScreen() {
       isMounted = false;
       unsubscribe();
     };
-  }, []);
+  }, [attempt]);
 
-  const goToOpportunity = (_opp: PostedOpportunity) => {
-    router.push({ pathname: '/(tabs)/opportunities', params: { view: 'all' } });
+  const goToOpportunity = (opp: PostedOpportunity) => {
+    router.push({ pathname: '/opportunities/[id]', params: { id: opp.id } });
   };
 
   const handleDelete = (opp: PostedOpportunity) => {
@@ -128,7 +76,7 @@ export default function MyPostingsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Back">
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} className="font-sans">My Postings</Text>
@@ -136,18 +84,27 @@ export default function MyPostingsScreen() {
           onPress={() => router.push('/opportunities/create')}
           style={styles.addButton}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Add a post"
         >
-          <Plus size={20} color="#6671E4" />
+          <Plus size={20} color={Colors.primary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color="#6671E4" />
-            <Text style={{ marginTop: 12, color: '#8A8D9F', fontSize: 13 }} className="font-sans">
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={{ marginTop: 12, color: Colors.textMuted, fontSize: 13 }} className="font-sans">
               Loading your postings...
             </Text>
+          </View>
+        ) : failed && opportunities.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText} className="font-sans">Could not load your postings.</Text>
+            <TouchableOpacity style={styles.createButton} onPress={() => { setLoading(true); setAttempt((n) => n + 1); }} activeOpacity={0.8} accessibilityRole="button">
+              <Text style={styles.createButtonText} className="font-sans">Try again</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <>
@@ -174,7 +131,6 @@ export default function MyPostingsScreen() {
               </View>
             ) : (
               opportunities.map((opp) => {
-                const meta = TYPE_META[opp.type] || TYPE_META.jobs;
                 const isDeleting = deletingId === opp.id;
                 const review = postingReview(opp);
                 return (
@@ -185,26 +141,24 @@ export default function MyPostingsScreen() {
                         activeOpacity={0.8}
                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                       >
-                        <View style={[styles.typeIconWrap, { backgroundColor: meta.color }]}>
-                          <meta.Icon size={18} color="#FFFFFF" />
+                        <View style={styles.typeIconWrap}>
+                          <Briefcase size={18} color={Colors.white} />
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.cardTitle} numberOfLines={1} className="font-sans">
                             {opp.title}
                           </Text>
                           <Text style={styles.cardSubtitle} className="font-sans">
-                            {meta.label} • {opp.location}
+                            {[categoryOfApiType(opp.type)?.title ?? opp.type, opp.location].filter(Boolean).join(' • ')}
                           </Text>
                           <View style={styles.applicantsRow}>
-                            <Users size={12} color="#8A8D9F" style={{ marginRight: 4 }} />
+                            <Users size={12} color={Colors.textMuted} style={{ marginRight: 4 }} />
                             <Text style={styles.applicantsText} className="font-sans">
                               {opp.applicantsCount} applicant{opp.applicantsCount === 1 ? '' : 's'} • Posted {opp.date}
                             </Text>
                           </View>
-                          <View style={[styles.statusPill, STATUS_STYLES[review.tone].pill]} testID={`posting-status-${opp.id}`}>
-                            <Text style={[styles.statusText, STATUS_STYLES[review.tone].text]} className="font-sans">
-                              {review.label}
-                            </Text>
+                          <View style={{ marginTop: 8 }}>
+                            <PostingStatusPill review={review} testID={`posting-status-${opp.id}`} />
                           </View>
                         </View>
                       </TouchableOpacity>
@@ -217,6 +171,8 @@ export default function MyPostingsScreen() {
                             onPress={() => handleDelete(opp)}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                             style={styles.deleteButton}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Delete ${opp.title}`}
                           >
                             <Trash2 size={16} color="#EF4444" />
                           </TouchableOpacity>
@@ -266,18 +222,18 @@ const styles = StyleSheet.create({
   },
   addButton: {
     width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#E5E6F2',
-    backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: Colors.primaryTransparent, justifyContent: 'center', alignItems: 'center',
   },
   headerTitle: { fontSize: 17, fontWeight: '600', color: '#1A1A1A' },
   scrollContent: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
   sectionHeaderRow: { marginBottom: 12 },
-  sectionHeader: { fontSize: 13, color: '#8A8D9F', fontWeight: '500' },
+  sectionHeader: { fontSize: 13, color: Colors.textMuted, fontWeight: '500' },
   emptyState: { paddingVertical: 48, alignItems: 'center' },
   emptyTitle: { fontSize: 16, fontWeight: '600', color: '#1A1A1A', marginBottom: 6 },
-  emptyText: { fontSize: 13, color: '#8A8D9F', textAlign: 'center', marginBottom: 20 },
+  emptyText: { fontSize: 13, color: Colors.textMuted, textAlign: 'center', marginBottom: 20 },
   createButton: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#6671E4', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12,
+    backgroundColor: Colors.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12,
   },
   createButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   card: {
@@ -285,8 +241,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: '#E5E6F2', marginBottom: 12,
   },
   cardRow: { flexDirection: 'row', alignItems: 'center' },
-  statusPill: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  statusText: { fontSize: 11, fontWeight: '600' },
   rejectionBox: {
     marginTop: 12, padding: 12, borderRadius: 12,
     backgroundColor: '#FEF3F2', borderWidth: 1, borderColor: '#FECDCA',
@@ -302,11 +256,11 @@ const styles = StyleSheet.create({
   cardActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   deleteButton: { padding: 4 },
   typeIconWrap: {
-    width: 40, height: 40, borderRadius: 12,
+    width: 40, height: 40, borderRadius: 12, backgroundColor: Colors.primary,
     justifyContent: 'center', alignItems: 'center', marginRight: 12,
   },
   cardTitle: { fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' },
-  cardSubtitle: { fontSize: 12, color: '#8A8D9F', marginTop: 2 },
+  cardSubtitle: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
   applicantsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  applicantsText: { fontSize: 11, color: '#8A8D9F' },
+  applicantsText: { fontSize: 11, color: Colors.textMuted },
 });
