@@ -5,6 +5,7 @@ import { connectToDatabase } from './lib/mongodb.js';
 import logger from './lib/logger.js';
 import { completePendingDeletions } from './lib/account-deletion.js';
 import { publishDueArticles } from './lib/article-scheduler.js';
+import { sendDailyJobAlerts } from './lib/job-alerts.js';
 import { deliverDueNotifications } from './lib/notification-scheduler.js';
 import { checkPushReceipts } from './lib/push.js';
 import { isStorageConfigured } from './lib/storage.js';
@@ -44,6 +45,13 @@ const runScheduledNotifications = async () => {
     if (published > 0) logger.info({ published }, 'Scheduled articles published');
   } catch (error) {
     logger.error({ err: error.message }, 'Publishing scheduled articles failed');
+  }
+  // The day's job alert, once it is due.
+  try {
+    const { jobs, people } = await sendDailyJobAlerts();
+    if (people > 0) logger.info({ jobs, people }, 'Daily job alert sent');
+  } catch (error) {
+    logger.error({ err: error.message }, 'Sending the daily job alert failed');
   }
 };
 

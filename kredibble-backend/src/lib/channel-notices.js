@@ -1,17 +1,13 @@
 import { Channel, CommunityMembership } from '../models/Community.js';
-import { Notification } from '../models/Content.js';
 import { User } from '../models/User.js';
-import { emitToRoom } from '../socket.js';
 import logger from './logger.js';
-import { COMMUNITY_ALERT, sendAlert } from './alerts.js';
-import { sendPushToUsers } from './push.js';
+import { COMMUNITY_ALERT, sendAlert, sendToMany } from './alerts.js';
 
 /**
  * Tells people about activity in their community channels (GOD-T120): members about a new announcement or post, and an author about a reply.
  * Everyone can turn it off in Manage notifications. It runs after the answer has gone out, and a failure is logged and never undoes a post.
  */
 
-const BATCH_SIZE = 500;
 const MAX_NOTICE_LENGTH = 180;
 const running = new Set();
 
@@ -53,16 +49,8 @@ const interestedMembers = async (channel, authorId) => {
  */
 export const announceToMembers = ({ channel, authorId, authorName, text }) => inBackground(async () => {
   const userIds = await interestedMembers(channel, authorId);
-  if (userIds.length === 0) return;
-  const title = channel.name;
   const message = shorten(`${authorName || 'Someone'}${text?.trim() ? `: ${text}` : ' shared something new'}`);
-  const sentAt = new Date();
-  for (let start = 0; start < userIds.length; start += BATCH_SIZE) {
-    const batch = userIds.slice(start, start + BATCH_SIZE);
-    const saved = await Notification.insertMany(batch.map((userId) => ({ title, message, type: 'channel', audience: 'user', userId, isActive: true, sentAt })), { ordered: false });
-    for (const notice of saved) emitToRoom(`user_${notice.userId}`, 'notification', { id: String(notice._id), type: 'channel', title, message });
-    await sendPushToUsers(batch, { title, body: message, data: { type: 'channel', channelId: String(channel._id) } });
-  }
+  await sendToMany(userIds, { title: channel.name, message, type: 'channel' }, { channelId: String(channel._id) });
 });
 
 /**
