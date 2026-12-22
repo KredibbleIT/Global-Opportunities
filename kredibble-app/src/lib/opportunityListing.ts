@@ -125,6 +125,12 @@ export const applyUrlOf = (item: Listing): string | null => {
  */
 export const offersInAppApply = (item: Listing): boolean => !applyUrlOf(item) || item.inAppApply === true;
 
+/**
+ * True when an event takes ticket bookings in the app: only one from the older events collection (it has no `moderationStatus`) without a
+ * link of its own. The booking endpoint does not know events posted from the dashboard; those take applications like any other listing.
+ */
+export const takesTicketBookings = (event: Listing): boolean => !applyUrlOf(event) && event.moderationStatus === undefined;
+
 /** A text block as bullet lines ("- a", "• a" or one per line); one line stays a paragraph. */
 export const toLines = (value: unknown): string[] =>
   typeof value === 'string'
