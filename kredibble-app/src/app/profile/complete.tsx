@@ -73,7 +73,7 @@ export default function CompleteProfileScreen() {
                   <Text style={styles.rowTitle} className="font-sans">{step.label}</Text>
                   {!step.done && STEP_HELP[step.id] ? <Text style={styles.rowHelp} className="font-sans">{STEP_HELP[step.id]}</Text> : null}
                 </View>
-                <ChevronRight size={18} color="#A1A1AA" />
+                <ChevronRight size={18} color={Colors.textMuted} />
               </TouchableOpacity>
             ))}
           </>
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#D1D5DB', justifyContent: 'center', alignItems: 'center' },
   tickDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
   rowTitle: { fontSize: 15, fontWeight: '600', color: '#111827' },
-  rowHelp: { fontSize: 12, color: '#8A8D9F', marginTop: 2 },
+  rowHelp: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
 });

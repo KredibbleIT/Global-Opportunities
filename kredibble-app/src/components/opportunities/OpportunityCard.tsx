@@ -14,8 +14,8 @@ export type BadgeTone = 'soon' | 'open' | 'closed' | 'none';
 const BADGE: Record<BadgeTone, { bg: string; fg: string }> = {
   soon: { bg: '#FEF3C7', fg: '#B45309' },
   open: { bg: '#DCFCE7', fg: '#15803D' },
-  closed: { bg: '#FEE2E2', fg: '#DC2626' },
-  none: { bg: '#EEF0F6', fg: '#6B7280' },
+  closed: { bg: '#FEE2E2', fg: Colors.error },
+  none: { bg: '#EEF0F6', fg: Colors.textMuted },
 };
 
 export type OpportunityCardProps = {
@@ -52,7 +52,7 @@ export function OpportunityCard({ id, savedType, title, organization, typeLabel,
       <ListingBanner uri={imageUrl} style={{ height: BANNER_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: 'bold' }} className="font-heading">{letter}</Text>
         <View style={{ position: 'absolute', left: 12, bottom: 10, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 3 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
         </View>
       </ListingBanner>
 
@@ -71,9 +71,10 @@ export function OpportunityCard({ id, savedType, title, organization, typeLabel,
             onPress={(e) => { e.stopPropagation(); toggleSave(); }}
             accessibilityRole="button"
             accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
+            hitSlop={8}
             style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2', backgroundColor: isSaved ? Colors.primary : 'transparent', justifyContent: 'center', alignItems: 'center' }}
           >
-            <Bookmark size={16} color={isSaved ? '#FFFFFF' : '#8A8D9F'} fill={isSaved ? '#FFFFFF' : 'transparent'} />
+            <Bookmark size={16} color={isSaved ? '#FFFFFF' : Colors.textMuted} fill={isSaved ? '#FFFFFF' : 'transparent'} />
           </TouchableOpacity>
         </View>
 

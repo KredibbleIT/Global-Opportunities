@@ -9,6 +9,7 @@ import { getMe } from '../../lib/api';
 import { AmbassadorCta } from '../../components/ui/AmbassadorCta';
 import { ProfileCompletionCard } from '../../components/profile/ProfileCompletionCard';
 import { ProfilePicture } from '../../components/ui/ProfilePicture';
+import { Colors } from '../../constants/design';
 
 // Reuse LogoSVG from index
 const LogoSVG = () => (
@@ -94,18 +95,18 @@ export default function ProfileScreen() {
 
                 {company.verified && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#DCFCE7', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 }}>
-                    <Check size={12} color="#16A34A" strokeWidth={3} style={{ marginRight: 4 }} />
-                    <Text style={{ fontSize: 10, color: '#16A34A', fontWeight: 'bold' }} className="font-sans">Verified Enterprise</Text>
+                    <Check size={12} color={Colors.success} strokeWidth={3} style={{ marginRight: 4 }} />
+                    <Text style={{ fontSize: 11, color: Colors.success, fontWeight: 'bold' }} className="font-sans">Verified Enterprise</Text>
                   </View>
                 )}
 
                 <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A1A1A', marginTop: 8 }} className="font-sans">{company.recruiterName}</Text>
-                <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{company.recruiterRole} • {company.name}</Text>
+                <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }} className="font-sans">{company.recruiterRole} • {company.name}</Text>
               </View>
             </View>
           ) : (
             <View style={{ height: 200, justifyContent: 'center', alignItems: 'center' }}>
-              <Text className="font-sans text-[#8A8D9F]">Loading profile...</Text>
+              <Text style={{ color: Colors.textMuted }} className="font-sans">Loading profile...</Text>
             </View>
           )}
 
@@ -120,10 +121,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/company')}
             >
               <View style={styles.menuItemLeft}>
-                <Settings size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Settings size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">Company Profile</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -134,10 +135,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/recruiter')}
             >
               <View style={styles.menuItemLeft}>
-                <Settings size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Settings size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">Recruiter Details</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -148,10 +149,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/verification')}
             >
               <View style={styles.menuItemLeft}>
-                <Shield size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Shield size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">Verification Center</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -163,10 +164,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/postings')}
             >
               <View style={styles.menuItemLeft}>
-                <Bookmark size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Bookmark size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">My Postings</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -177,10 +178,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/channels')}
             >
               <View style={styles.menuItemLeft}>
-                <Target size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Target size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">My Channels</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -192,10 +193,10 @@ export default function ProfileScreen() {
               accessibilityRole="button"
             >
               <View style={styles.menuItemLeft}>
-                <Users size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Users size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">Meet our people</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -207,10 +208,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/notifications')}
             >
               <View style={styles.menuItemLeft}>
-                <Bell size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Bell size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">Manage notifications</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -221,10 +222,10 @@ export default function ProfileScreen() {
               onPress={() => router.push('/hirer-profile/security')}
             >
               <View style={styles.menuItemLeft}>
-                <Shield size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+                <Shield size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
                 <Text style={styles.menuText} className="font-sans">Manage security</Text>
               </View>
-              <ChevronRight size={18} color="#8A8D9F" />
+              <ChevronRight size={18} color={Colors.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.divider} />
@@ -235,10 +236,10 @@ export default function ProfileScreen() {
               onPress={() => setLogoutVisible(true)}
             >
               <View style={styles.menuItemLeft}>
-                <LogOut size={20} color="#ED4C5C" style={{ marginRight: 12 }} />
-                <Text style={[styles.menuText, { color: '#ED4C5C' }]} className="font-sans">Log Out</Text>
+                <LogOut size={20} color={Colors.error} style={{ marginRight: 12 }} />
+                <Text style={[styles.menuText, { color: Colors.error }]} className="font-sans">Log Out</Text>
               </View>
-              <ChevronRight size={18} color="#ED4C5C" />
+              <ChevronRight size={18} color={Colors.error} />
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -295,7 +296,7 @@ export default function ProfileScreen() {
           
           {(authUser?.seeker as any)?.verified && (
             <View style={styles.verifiedBadge}>
-              <Check size={12} color="#16A34A" strokeWidth={3} style={{ marginRight: 4 }} />
+              <Check size={12} color={Colors.success} strokeWidth={3} style={{ marginRight: 4 }} />
               <Text style={styles.verifiedText} className="font-sans">Verified</Text>
             </View>
           )}
@@ -315,10 +316,10 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/manage')}
           >
             <View style={styles.menuItemLeft}>
-              <Settings size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <Settings size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Manage profile</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -329,10 +330,10 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/saved')}
           >
             <View style={styles.menuItemLeft}>
-              <Bookmark size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <Bookmark size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Saved opportunities</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -343,10 +344,10 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/applications')}
           >
             <View style={styles.menuItemLeft}>
-              <Target size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <Target size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Applications Status</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -359,10 +360,10 @@ export default function ProfileScreen() {
             accessibilityRole="button"
           >
             <View style={styles.menuItemLeft}>
-              <BadgeCheck size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <BadgeCheck size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Expert listing</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -374,10 +375,10 @@ export default function ProfileScreen() {
             accessibilityRole="button"
           >
             <View style={styles.menuItemLeft}>
-              <Users size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <Users size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Meet our people</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -389,10 +390,10 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/notifications')}
           >
             <View style={styles.menuItemLeft}>
-              <Bell size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <Bell size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Manage notifications</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -403,10 +404,10 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/security')}
           >
             <View style={styles.menuItemLeft}>
-              <Shield size={20} color="#8A8D9F" style={{ marginRight: 12 }} />
+              <Shield size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
               <Text style={styles.menuText} className="font-sans">Manage security</Text>
             </View>
-            <ChevronRight size={18} color="#8A8D9F" />
+            <ChevronRight size={18} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -417,10 +418,10 @@ export default function ProfileScreen() {
             onPress={() => setLogoutVisible(true)}
           >
             <View style={styles.menuItemLeft}>
-              <LogOut size={20} color="#ED4C5C" style={{ marginRight: 12 }} />
-              <Text style={[styles.menuText, { color: '#ED4C5C' }]} className="font-sans">Log Out</Text>
+              <LogOut size={20} color={Colors.error} style={{ marginRight: 12 }} />
+              <Text style={[styles.menuText, { color: Colors.error }]} className="font-sans">Log Out</Text>
             </View>
-            <ChevronRight size={18} color="#ED4C5C" />
+            <ChevronRight size={18} color={Colors.error} />
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -505,8 +506,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   verifiedText: {
-    fontSize: 10,
-    color: '#16A34A',
+    fontSize: 11,
+    color: Colors.success,
     fontWeight: '600',
   },
   userName: {
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
   },
   userProfession: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '400',
   },
   menuCard: {
@@ -575,7 +576,7 @@ const styles = StyleSheet.create({
   },
   modalSubtitle: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 24,
@@ -601,7 +602,7 @@ const styles = StyleSheet.create({
   logoutConfirmButton: {
     flex: 1,
     height: 48,
-    backgroundColor: '#ED4C5C',
+    backgroundColor: Colors.error,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',

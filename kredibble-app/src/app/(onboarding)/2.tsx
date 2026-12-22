@@ -24,7 +24,7 @@ export default function Onboarding2Screen() {
           </View>
           
           {/* Skip Button */}
-          <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
+          <TouchableOpacity accessibilityRole="button" hitSlop={16} onPress={() => router.replace('/(auth)/login')}>
             <Text 
               className="text-white font-sans"
               style={{ fontSize: 15 }}

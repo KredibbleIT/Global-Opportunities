@@ -43,15 +43,15 @@ const LogoSVG = () => (
 const FieldLabel = ({ text, hint }: { text: string; hint?: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
     <Text style={{ fontSize: 13, color: '#1A1A1A', fontWeight: '500' }} className="font-sans">{text}</Text>
-    {hint ? <Text style={{ fontSize: 12, color: '#A1A1AA' }} className="font-sans">{hint}</Text> : null}
+    {hint ? <Text style={{ fontSize: 12, color: Colors.textMuted }} className="font-sans">{hint}</Text> : null}
   </View>
 );
 
 const FieldError = ({ message }: { message?: string }) =>
-  message ? <Text style={{ marginTop: 6, fontSize: 12, color: '#DC2626' }} className="font-sans">{message}</Text> : null;
+  message ? <Text style={{ marginTop: 6, fontSize: 12, color: Colors.error }} className="font-sans">{message}</Text> : null;
 
 const Hint = ({ children }: { children: string }) => (
-  <Text style={{ marginTop: 6, fontSize: 12, color: '#8A8D9F', lineHeight: 17 }} className="font-sans">{children}</Text>
+  <Text style={{ marginTop: 6, fontSize: 12, color: Colors.textMuted, lineHeight: 17 }} className="font-sans">{children}</Text>
 );
 
 // Module level so it is not re-created (and remounted) on every render of the screen.
@@ -65,20 +65,20 @@ const RoleCard = ({ label, active, onSelect, testID }: { label: string; active: 
   >
     <View
       style={{
-        width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: active ? Colors.primary : '#C4C4C4',
+        width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: active ? Colors.primary : Colors.borderInput,
         justifyContent: 'center', alignItems: 'center', marginBottom: 10,
       }}
     >
       {active && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary }} />}
     </View>
-    <Text style={{ fontSize: 13, fontWeight: '600', color: active ? Colors.primary : '#8A8D9F', lineHeight: 18 }} className="font-sans">{label}</Text>
+    <Text style={{ fontSize: 13, fontWeight: '600', color: active ? Colors.primary : Colors.textMuted, lineHeight: 18 }} className="font-sans">{label}</Text>
   </TouchableOpacity>
 );
 
 const inputBox = (error?: string) => ({
   height: 52,
   borderWidth: 1,
-  borderColor: error ? '#DC2626' : '#EBEBEE',
+  borderColor: error ? Colors.error : '#EBEBEE',
   borderRadius: 12,
   paddingHorizontal: 16,
   flexDirection: 'row' as const,
@@ -155,7 +155,7 @@ export default function SignupScreen() {
           <Text style={{ fontSize: 22, color: Colors.primary, fontWeight: 'bold', fontStyle: 'italic', marginBottom: 6 }} className="font-sans">
             Create your account
           </Text>
-          <Text style={{ fontSize: 13, color: '#8A8D9F', lineHeight: 20, marginBottom: 24 }} className="font-sans">
+          <Text style={{ fontSize: 13, color: Colors.textMuted, lineHeight: 20, marginBottom: 24 }} className="font-sans">
             It only takes a minute. You can add the rest of your profile once you are in.{' '}
             <Text style={{ color: Colors.primary, fontWeight: 'bold' }} onPress={() => router.replace('/(auth)/login')}>
               Go back to login
@@ -171,12 +171,12 @@ export default function SignupScreen() {
             <View style={{ flex: 1 }}>
               <FieldLabel text="First name" />
               <View style={inputBox(shown.firstName)}>
-                <TextInput
+                <TextInput accessibilityLabel="First name"
                   testID="signup-first-name"
                   value={firstName}
                   onChangeText={setFirstName}
                   placeholder="First name"
-                  placeholderTextColor="#A1A1AA"
+                  placeholderTextColor={Colors.textPlaceholder}
                   autoCapitalize="words"
                   autoComplete="given-name"
                   textContentType="givenName"
@@ -189,12 +189,12 @@ export default function SignupScreen() {
             <View style={{ flex: 1 }}>
               <FieldLabel text="Last name" />
               <View style={inputBox(shown.lastName)}>
-                <TextInput
+                <TextInput accessibilityLabel="Last name"
                   testID="signup-last-name"
                   value={lastName}
                   onChangeText={setLastName}
                   placeholder="Last name"
-                  placeholderTextColor="#A1A1AA"
+                  placeholderTextColor={Colors.textPlaceholder}
                   autoCapitalize="words"
                   autoComplete="family-name"
                   textContentType="familyName"
@@ -237,12 +237,12 @@ export default function SignupScreen() {
           <View style={{ height: 20 }} />
           <FieldLabel text="Email" />
           <View style={inputBox(shown.email)}>
-            <TextInput
+            <TextInput accessibilityLabel="Email"
               testID="signup-email"
               value={email}
               onChangeText={setEmail}
               placeholder="Enter your email address"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={Colors.textPlaceholder}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -256,12 +256,12 @@ export default function SignupScreen() {
           <View style={{ height: 20 }} />
           <FieldLabel text="Password" />
           <View style={inputBox(shown.password)}>
-            <TextInput
+            <TextInput accessibilityLabel="Password"
               testID="signup-password"
               value={password}
               onChangeText={setPassword}
               placeholder="Create a password"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={Colors.textPlaceholder}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoComplete="new-password"
@@ -270,7 +270,7 @@ export default function SignupScreen() {
               className="font-sans"
             />
             <TouchableOpacity onPress={() => setShowPassword((v) => !v)} style={{ padding: 4 }} accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
-              {showPassword ? <EyeOff size={18} color="#A1A1AA" /> : <Eye size={18} color="#A1A1AA" />}
+              {showPassword ? <EyeOff size={18} color={Colors.textMuted} /> : <Eye size={18} color={Colors.textMuted} />}
             </TouchableOpacity>
           </View>
           {shown.password ? (
@@ -309,7 +309,7 @@ export default function SignupScreen() {
           <Text style={{ marginVertical: 14, fontSize: 13, color: Colors.textBody, fontWeight: 'bold', textAlign: 'center' }} className="font-sans">OR</Text>
           <GoogleSignInButton label="Sign up with Google" initialRole={role} />
 
-          <Text style={{ marginTop: 16, fontSize: 12, color: '#8A8D9F', lineHeight: 18, textAlign: 'center' }} className="font-sans">
+          <Text style={{ marginTop: 16, fontSize: 12, color: Colors.textMuted, lineHeight: 18, textAlign: 'center' }} className="font-sans">
             By creating an account you agree to our{' '}
             <Text style={{ color: Colors.primary, fontWeight: '600' }} onPress={() => void openTermsOfService()}>Terms of Service</Text>
             {' '}and{' '}

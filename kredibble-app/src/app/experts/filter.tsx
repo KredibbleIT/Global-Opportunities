@@ -22,7 +22,7 @@ const RadioButton = ({ selected }: { selected: boolean }) => (
     height: 20,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: selected ? Colors.primary : '#C4C4C4',
+    borderColor: selected ? Colors.primary : Colors.borderInput,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: selected ? Colors.primary : 'transparent',
@@ -85,7 +85,7 @@ const SectionHeader = ({
           alignItems: 'center',
           marginLeft: 8,
         }}>
-          <Text style={{ color: Colors.white, fontSize: 10, fontWeight: 'bold' }}>{selectedCount}</Text>
+          <Text style={{ color: Colors.white, fontSize: 11, fontWeight: 'bold' }}>{selectedCount}</Text>
         </View>
       )}
       <View style={{ flex: 1 }} />
@@ -214,7 +214,7 @@ export default function FilterExpertsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 32 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={{ width: 32 }}>
           <ChevronLeft size={24} color={Colors.textHeading} />
         </TouchableOpacity>
         <Text style={{ flex: 1, textAlign: 'center', fontSize: FontSize.screenTitle, fontWeight: FontWeight.semibold, color: Colors.textHeading }} className="font-sans">
@@ -271,7 +271,7 @@ export default function FilterExpertsScreen() {
                 height: 40
               }}>
                 <MapPin size={16} color={Colors.textPlaceholder} style={{ marginRight: 8 }} />
-                <TextInput
+                <TextInput accessibilityLabel="City"
                   placeholder="Accra"
                   placeholderTextColor={Colors.textPlaceholder}
                   value={city}
@@ -305,7 +305,7 @@ export default function FilterExpertsScreen() {
                 marginBottom: 12
               }}>
                 <Search size={16} color={Colors.textPlaceholder} style={{ marginRight: 8 }} />
-                <TextInput
+                <TextInput accessibilityLabel="Search"
                   placeholder="Search..."
                   placeholderTextColor={Colors.textPlaceholder}
                   value={professionSearch}
@@ -396,7 +396,7 @@ export default function FilterExpertsScreen() {
                 marginBottom: 12
               }}>
                 <Search size={16} color={Colors.textPlaceholder} style={{ marginRight: 8 }} />
-                <TextInput
+                <TextInput accessibilityLabel="Search"
                   placeholder="Search..."
                   placeholderTextColor={Colors.textPlaceholder}
                   value={countrySearch}
