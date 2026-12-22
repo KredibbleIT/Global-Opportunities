@@ -13,7 +13,7 @@ const TYPE_META: Record<PostedOpportunity['type'], { label: string; Icon: any; c
   jobs: { label: 'Job', Icon: Briefcase, color: Colors.primary },
   internships: { label: 'Internship', Icon: GraduationCap, color: '#F59E0B' },
   events: { label: 'Event', Icon: Calendar, color: '#10B981' },
-  grants: { label: 'Grant', Icon: Award, color: '#EF4444' },
+  grants: { label: 'Funding', Icon: Award, color: '#EF4444' },
 };
 
 // SEC-151: the review state as a word on a tinted pill (never colour alone).

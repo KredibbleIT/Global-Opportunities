@@ -3,6 +3,8 @@ import { ApiError } from '../utils/http.js';
 
 /** Where a channel's picture is uploaded: a person's own folder in the app, the shared admin folder in the dashboard. */
 export const channelImageFolder = (userId) => `kredibble/${userId}/channel-avatars/`;
+/** Where a picture sent in a channel post is uploaded (POST /upload?purpose=post-images). */
+export const channelPostImageFolder = (userId) => `kredibble/${userId}/post-images/`;
 export const ADMIN_CHANNEL_IMAGE_FOLDER = 'kredibble/admin/channel-avatar/';
 
 /**

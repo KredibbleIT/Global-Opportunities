@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, Platform } from 'react-native';
+import { View, Text, Platform } from 'react-native';
 import { Tabs, useGlobalSearchParams } from 'expo-router';
 import { PlusCircle } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,10 +7,11 @@ import { authStore } from '../../constants/authStore';
 import { Colors, Size } from '../../constants/design';
 import { NavHome, NavDiscover, NavGoals, NavCommunity, NavProfile } from '../../components/ui/NavIcons';
 
-const TabIcon = ({ Icon, focused }: { Icon: any; focused: boolean }) => (
+const TabIcon = ({ Icon, focused, label }: { Icon: any; focused: boolean; label: string }) => (
   <View style={{
     alignItems: 'center',
     justifyContent: 'center',
+    width: 76,
     paddingTop: Platform.OS === 'ios' ? 4 : 0,
   }}>
     {Icon.isNavIcon ? (
@@ -19,13 +20,20 @@ const TabIcon = ({ Icon, focused }: { Icon: any; focused: boolean }) => (
     ) : (
       <Icon size={Size.tabIconSize} color={focused ? Colors.tabIconActive : Colors.tabIcon} />
     )}
+    <Text
+      numberOfLines={1}
+      style={{ fontSize: 10, marginTop: 4, color: focused ? Colors.tabIconActive : Colors.tabIcon, fontWeight: focused ? '600' : '400' }}
+      className="font-sans"
+    >
+      {label}
+    </Text>
     <View
       style={{
         width: Size.tabIndicatorW,
         height: Size.tabIndicatorH,
         backgroundColor: focused ? Colors.tabIndicator : 'transparent',
         borderRadius: Size.tabIndicatorH / 2,
-        marginTop: 8,
+        marginTop: 4,
       }}
     />
   </View>
@@ -34,7 +42,7 @@ const TabIcon = ({ Icon, focused }: { Icon: any; focused: boolean }) => (
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const TAB_PAD_TOP = 10;
-  const TAB_BAR_HEIGHT = (Platform.OS === 'ios' ? 49 : Size.tabBarHeight) + TAB_PAD_TOP + insets.bottom;
+  const TAB_BAR_HEIGHT = (Platform.OS === 'ios' ? 49 : Size.tabBarHeight) + TAB_PAD_TOP + insets.bottom + 6; // room for the names under the icons
   const [role, setRole] = useState(authStore.role);
   const params = useGlobalSearchParams();
   const viewMode = params.view;
@@ -67,11 +75,11 @@ export default function TabLayout() {
       <Tabs screenOptions={commonOptions}>
         <Tabs.Screen
           name="index"
-          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavHome} focused={focused} /> }}
+          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavHome} focused={focused} label="Home" /> }}
         />
         <Tabs.Screen
           name="career"
-          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavGoals} focused={focused} /> }}
+          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavGoals} focused={focused} label="Career" /> }}
         />
         <Tabs.Screen
           name="opportunities"
@@ -81,15 +89,15 @@ export default function TabLayout() {
               navigation.navigate('opportunities', { view: undefined });
             },
           })}
-          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={PlusCircle} focused={viewMode === 'all' ? false : focused} /> }}
+          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={PlusCircle} focused={viewMode === 'all' ? false : focused} label="Post" /> }}
         />
         <Tabs.Screen
           name="community"
-          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavCommunity} focused={focused} /> }}
+          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavCommunity} focused={focused} label="Community" /> }}
         />
         <Tabs.Screen
           name="profile"
-          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavProfile} focused={focused} /> }}
+          options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavProfile} focused={focused} label="Profile" /> }}
         />
       </Tabs>
     );
@@ -100,23 +108,23 @@ export default function TabLayout() {
     <Tabs screenOptions={commonOptions}>
       <Tabs.Screen
         name="index"
-        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavHome} focused={focused} /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavHome} focused={focused} label="Home" /> }}
       />
       <Tabs.Screen
         name="opportunities"
-        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavDiscover} focused={focused} /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavDiscover} focused={focused} label="Discover" /> }}
       />
       <Tabs.Screen
         name="career"
-        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavGoals} focused={focused} /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavGoals} focused={focused} label="Career" /> }}
       />
       <Tabs.Screen
         name="community"
-        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavCommunity} focused={focused} /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavCommunity} focused={focused} label="Community" /> }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavProfile} focused={focused} /> }}
+        options={{ tabBarIcon: ({ focused }) => <TabIcon Icon={NavProfile} focused={focused} label="Profile" /> }}
       />
     </Tabs>
   );

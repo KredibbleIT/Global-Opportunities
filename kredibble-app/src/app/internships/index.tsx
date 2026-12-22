@@ -1,15 +1,12 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
+import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { profileStore } from '../../constants/mockProfile';
-import { useToast } from '../../components/ui/ToastProvider';
 import { getOpportunities } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
-import { MatchBadge } from '../../components/ui/MatchBadge';
+import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
 
 // ─── Shared internship data ───────────────────────────────────────────────────
 
@@ -22,93 +19,24 @@ export type Internship = {
   initial?: string;
   description: string;
   viewed?: string;
+  imageUrl?: string | null;
 };
 
 // ─── Components ───────────────────────────────────────────────────────────────
 
-export const InternshipCard = ({ item, onPress }: { item: Internship; onPress: () => void }) => {
-  const { showToast } = useToast();
-  const [isSaved, setIsSaved] = useState(profileStore.isSaved(item.id, 'internships'));
-
-  useEffect(() => {
-    const unsubscribe = profileStore.subscribe(() => {
-      setIsSaved(profileStore.isSaved(item.id, 'internships'));
-    });
-    return unsubscribe;
-  }, [item.id]);
-
-  const handleToggleSave = () => {
-    profileStore.toggleSaved(item.id, 'internships');
-    if (!isSaved) {
-      showToast('Opportunity saved to your profile', 'success');
-    } else {
-      showToast('Removed from saved opportunities', 'info');
-    }
-  };
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.85}
-      onPress={onPress}
-      style={{
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <View style={{
-          width: 37, height: 37, borderRadius: 12,
-          backgroundColor: item.logoColor,
-          justifyContent: 'center', alignItems: 'center',
-          marginRight: 8,
-        }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }}>{item.initial}</Text>
-        </View>
-
-        <View style={{ flex: 1, marginRight: 8 }}>
-          <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">
-            {item.title}
-            <Text style={{ color: '#8A8D9F' }}> · {item.location}</Text>
-          </Text>
-          <Text style={{ fontSize: 12, fontWeight: '500', color: '#8A8D9F', marginTop: 2 }} className="font-sans">
-            {item.company}
-          </Text>
-        </View>
-
-        <TouchableOpacity 
-          onPress={handleToggleSave}
-          style={{
-            width: 34, height: 34, borderRadius: 17,
-            borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2',
-            backgroundColor: isSaved ? Colors.primary : 'transparent',
-            justifyContent: 'center', alignItems: 'center',
-          }}
-        >
-          <Bookmark size={16} color={isSaved ? "#FFFFFF" : "#8A8D9F"} fill={isSaved ? "#FFFFFF" : "transparent"} />
-        </TouchableOpacity>
-      </View>
-
-    <Text
-      style={{ fontSize: 10, color: '#8A8D9F', marginTop: 10, lineHeight: 16 }}
-      numberOfLines={2}
-      className="font-sans"
-    >
-      {previewText(item.description)}
-    </Text>
-
-    <View style={{ height: 1, backgroundColor: '#E5E6F2', marginTop: 10 }} />
-
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{item.viewed}</Text>
-      </View>
-      <MatchBadge id={item.id} />
-      </View>
-    </TouchableOpacity>
-  );
-};
+export const InternshipCard = ({ item, onPress }: { item: Internship; onPress: () => void }) => (
+  <OpportunityCard
+    id={item.id}
+    savedType="internships"
+    title={item.title}
+    organization={item.company}
+    typeLabel="Internship"
+    imageUrl={item.imageUrl}
+    facts={item.location ? [item.location] : []}
+    viewedBy={item.viewed}
+    onPress={onPress}
+  />
+);
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -147,6 +75,7 @@ export default function InternshipsScreen() {
     initial: (j.company || 'I').charAt(0).toUpperCase(),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
+    imageUrl: pictureOf(j),
   }));
 
   return (

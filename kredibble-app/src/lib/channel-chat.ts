@@ -60,4 +60,19 @@ export const followersLabel = (count: unknown): string => {
 };
 
 /** "10:42" in the phone's own clock style. */
+/** The title shown after a sender's name: the desk for admins, "Hirer" for hirers, nothing for other members. */
+export const senderTitleOf = (role?: string | null): string => (role === 'admin' ? 'Global Opportunity Desk' : role === 'hirer' ? 'Hirer' : '');
+
+/** The time on a channel row, as on WhatsApp: the clock time today, "Yesterday", then the date. Empty when there is no post yet. */
+export const channelListTime = (iso?: string | null, now: Date = new Date()): string => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
+  if (days <= 0) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (days === 1) return 'Yesterday';
+  return date.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
 export const timeOf = (iso: string): string => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

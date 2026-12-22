@@ -29,10 +29,11 @@ export const rejectAmbassadorRequestSchema = z.object({
 
 export const chatMessageSchema = z.object({
   body: z.object({
-    body: z.string().trim().min(1, 'Message cannot be empty').max(2000),
+    body: z.string().trim().max(2000).default(''),
+    imageUrl: z.string().trim().max(500).optional(),
     parentId: objectId.optional(),
     allowReplies: z.boolean().optional(),
-  }).strict(),
+  }).strict().refine((data) => data.body.length > 0 || Boolean(data.imageUrl), { message: 'Message cannot be empty', path: ['body'] }),
   query: z.any(),
   params: z.object({ channelId: objectId }),
 });

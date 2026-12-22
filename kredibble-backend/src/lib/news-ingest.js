@@ -1,6 +1,6 @@
 import { env } from '../config/env.js';
 import { fetchWithTimeout } from './fetch.js';
-import { NewsItem, NEWS_SOURCES } from '../models/Content.js';
+import { NewsItem, NEWS_SOURCES, OWN_NEWS_SOURCE } from '../models/Content.js';
 
 /**
  * News ingest (BE-022): pull Insight Ghana and The African Journal WordPress
@@ -11,6 +11,9 @@ import { NewsItem, NEWS_SOURCES } from '../models/Content.js';
  */
 
 export { NEWS_SOURCES };
+
+/** What the app shows as the source of an article the desk wrote itself. */
+export const OWN_NEWS_SOURCE_NAME = 'Global Opportunity Desk';
 
 const sourceConfig = () => ({
   insight_ghana: { name: 'Insight Ghana', url: env.insightGhanaWordpressUrl },
@@ -106,7 +109,7 @@ export const toPublicNewsItem = (doc) => {
   return {
     id: String(value._id || value.id),
     source: value.source,
-    sourceName: sources[value.source]?.name || value.source,
+    sourceName: value.source === OWN_NEWS_SOURCE ? OWN_NEWS_SOURCE_NAME : sources[value.source]?.name || value.source,
     title: value.title,
     summary: value.summary,
     content: value.content,

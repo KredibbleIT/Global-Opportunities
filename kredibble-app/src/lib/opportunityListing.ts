@@ -38,6 +38,11 @@ export const deadlineBadge = (item: Listing, now: Date = new Date()): { text: st
   return { text: `Closes in ${left} days`, tone: left <= 14 ? 'soon' : 'open' };
 };
 
+/** Statuses that mean a listing no longer takes applications. Anything else (open, published, active...) is live. */
+const ENDED_STATUSES = new Set(['closed', 'ended', 'expired', 'cancelled', 'canceled', 'archived', 'filled', 'rejected']);
+
+export const hasEndedStatus = (item: Listing): boolean => ENDED_STATUSES.has(String(item.status ?? '').toLowerCase());
+
 export const isClosed = (item: Listing, now: Date = new Date()): boolean => {
   const left = daysLeft(item, now);
   return left !== null && left < 0;

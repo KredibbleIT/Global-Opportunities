@@ -1,15 +1,13 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
+import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { profileStore } from '../../constants/mockProfile';
-import { useToast } from '../../components/ui/ToastProvider';
 import { getGrants } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
-import { MatchBadge } from '../../components/ui/MatchBadge';
+import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
+import { deadlineBadge, formatDeadline, hasEndedStatus, isClosed } from '../../lib/opportunityListing';
 
 // ─── Shared grant data ────────────────────────────────────────────────────────
 
@@ -25,117 +23,24 @@ export type GrantCardData = {
   viewed?: string;
   status?: 'ended' | 'deadline';
   deadline?: string;
-};
-
-const StatusBadge = ({ grant }: { grant: GrantCardData }) => {
-  if (grant.status === 'ended') {
-    return (
-      <View style={{
-        backgroundColor: '#FEE2E2', borderRadius: 8,
-        paddingHorizontal: 14, paddingVertical: 8,
-      }}>
-        <Text style={{ fontSize: 10, color: '#DC2626', fontWeight: '500' }} className="font-sans">
-          Ended
-        </Text>
-      </View>
-    );
-  }
-  // Live grants without a deadline show no badge rather than "Deadline: undefined".
-  if (!grant.deadline) return null;
-  return (
-    <View style={{
-      backgroundColor: '#DCFCE7', borderRadius: 8,
-      paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center',
-    }}>
-      <Text style={{ fontSize: 9, color: '#16A34A' }} className="font-sans">Deadline:</Text>
-      <Text style={{ fontSize: 10, color: '#16A34A', fontWeight: '500' }} className="font-sans">
-        {grant.deadline}
-      </Text>
-    </View>
-  );
+  imageUrl?: string | null;
 };
 
 export const GrantCard = ({ grant, onPress }: { grant: GrantCardData; onPress: () => void }) => {
-  const { showToast } = useToast();
-  const [isSaved, setIsSaved] = useState(profileStore.isSaved(grant.id, 'grants'));
-
-  useEffect(() => {
-    const unsubscribe = profileStore.subscribe(() => {
-      setIsSaved(profileStore.isSaved(grant.id, 'grants'));
-    });
-    return unsubscribe;
-  }, [grant.id]);
-
-  const handleToggleSave = () => {
-    profileStore.toggleSaved(grant.id, 'grants');
-    if (!isSaved) {
-      showToast('Opportunity saved to your profile', 'success');
-    } else {
-      showToast('Removed from saved opportunities', 'info');
-    }
-  };
-
+  const badge = grant.status === 'ended' ? { text: 'Ended', tone: 'closed' as const } : grant.deadline ? deadlineBadge({ deadline: grant.deadline }) : null;
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <OpportunityCard
+      id={grant.id}
+      savedType="grants"
+      title={grant.title}
+      organization={grant.org}
+      typeLabel="Funding"
+      imageUrl={grant.imageUrl}
+      facts={grant.deadline ? [`Deadline: ${formatDeadline({ deadline: grant.deadline }) ?? grant.deadline}`] : []}
+      status={badge}
+      viewedBy={grant.viewed}
       onPress={onPress}
-      style={{
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <View style={{
-          width: 37, height: 37, borderRadius: 12,
-          backgroundColor: grant.logoColor,
-          justifyContent: 'center', alignItems: 'center',
-          marginRight: 8,
-        }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }}>{grant.initial}</Text>
-        </View>
-
-        <View style={{ flex: 1, marginRight: 8 }}>
-          <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">
-            {grant.title}
-          </Text>
-          <Text style={{ fontSize: 12, fontWeight: '500', color: '#8A8D9F', marginTop: 2 }} className="font-sans">
-            {grant.org}
-          </Text>
-        </View>
-
-        <TouchableOpacity 
-          onPress={handleToggleSave}
-          style={{
-            width: 34, height: 34, borderRadius: 17,
-            borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2',
-            backgroundColor: isSaved ? Colors.primary : 'transparent',
-            justifyContent: 'center', alignItems: 'center',
-          }}
-        >
-          <Bookmark size={16} color={isSaved ? "#FFFFFF" : "#8A8D9F"} fill={isSaved ? "#FFFFFF" : "transparent"} />
-        </TouchableOpacity>
-      </View>
-
-    <Text
-      style={{ fontSize: 10, color: '#8A8D9F', marginTop: 10, lineHeight: 16 }}
-      numberOfLines={2}
-      className="font-sans"
-    >
-      {previewText(grant.description)}
-    </Text>
-
-    <View style={{ height: 1, backgroundColor: '#E5E6F2', marginTop: 10 }} />
-
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{grant.viewed}</Text>
-        <MatchBadge id={grant.id} />
-      </View>
-      <StatusBadge grant={grant} />
-      </View>
-    </TouchableOpacity>
+    />
   );
 };
 
@@ -174,8 +79,9 @@ export default function GrantsScreen() {
     initial: (j.org || j.company || j.funder || 'G').charAt(0).toUpperCase(),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
-    status: j.status && j.status !== 'open' ? 'ended' : 'deadline',
+    status: hasEndedStatus(j) || isClosed({ deadline: j.deadline }) ? 'ended' : 'deadline',
     deadline: j.deadline,
+    imageUrl: pictureOf(j),
   }));
 
   return (

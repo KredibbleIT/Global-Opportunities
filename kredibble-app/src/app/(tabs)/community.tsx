@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, Modal, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, X, Plus, ChevronRight, ImagePlus } from 'lucide-react-native';
+import { Search, X, Plus, ImagePlus } from 'lucide-react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { authStore } from '../../constants/authStore';
@@ -9,7 +9,7 @@ import { getChannels, createChannel, joinChannel, uploadFile } from '../../lib/a
 import { pickImage } from '../../lib/file-picker';
 import { useToast } from '../../components/ui/ToastProvider';
 import { useChannelRemoved } from '../../lib/useChannelRemoved';
-import { ChannelAvatar } from '../../components/community/ChannelAvatar';
+import { ChannelFindRow, ChannelListRow } from '../../components/community/ChannelRows';
 
 // ─── Logo ─────────────────────────────────────────────────────────────────────
 const LogoSVG = () => (
@@ -22,6 +22,9 @@ const LogoSVG = () => (
 
 // ─── Channel picture ──────────────────────────────────────────────────────────
 // The picture the channel's creator added; a channel without one shows a coloured circle with its first letter.
+/** Newest post first; channels with no post yet keep their order after the others. */
+const sortNewestFirst = (list: any[]) => [...list].sort((x, y) => String(y.lastMessageAt || '').localeCompare(String(x.lastMessageAt || '')));
+
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export default function CommunityScreen() {
   const router = useRouter();
@@ -84,11 +87,9 @@ export default function CommunityScreen() {
     }
   };
 
-  // Admin announcement channels open as posts with replies; other channels open as the usual feed.
+  // Every channel opens the same way, as a WhatsApp channel: the posts as bubbles, and a composer for the people who manage it.
   const openChannel = (channel: any) =>
-    channel.announcement
-      ? router.push({ pathname: '/community/chat', params: { id: channel.id, name: channel.name } } as any)
-      : router.push({ pathname: '/community/feed', params: { id: channel.id } });
+    router.push({ pathname: '/community/chat', params: { id: channel.id, name: channel.name } } as any);
 
   const handleDismiss = (id: string) => {
     // Local filter out
@@ -148,7 +149,8 @@ export default function CommunityScreen() {
   const recommendedChannels = filteredChannels.filter(c => !c.followed);
   
   // For Hirer managed tab, we just show channels they own (mocked as owner matching company name)
-  const managedGroups = channels.filter(c => c.owner === authStore.company?.name || c.id.startsWith('group-'));
+  const myId = authStore.user?.id;
+  const managedGroups = channels.filter(c => (myId && String(c.createdBy) === String(myId)) || c.owner === authStore.company?.name || c.id.startsWith('group-'));
 
   if (role === 'hirer') {
     return (
@@ -199,25 +201,13 @@ export default function CommunityScreen() {
               {/* Managed Groups List */}
               <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 12 }} className="font-sans">ACTIVE CHANNELS ({managedGroups.length})</Text>
               
-              <View style={{ gap: 16 }}>
-                {managedGroups.map(group => (
-                  <TouchableOpacity
-                    key={group.id}
-                    onPress={() => router.push({ pathname: '/community/feed', params: { id: group.id } })}
-                    style={{
-                      flexDirection: 'row', alignItems: 'center',
-                      backgroundColor: '#FFFFFF', borderRadius: 16,
-                      padding: 16, borderWidth: 1, borderColor: '#E5E6F2',
-                    }}
-                  >
-                    <ChannelAvatar uri={group.avatar} name={group.name} size={50} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">{group.name}</Text>
-                      <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{group.category} • {group.followers || group.members || '1 member'}</Text>
-                    </View>
-                    <ChevronRight size={18} color="#A1A1AA" />
-                  </TouchableOpacity>
+              <View>
+                {sortNewestFirst(managedGroups).map(group => (
+                  <ChannelListRow key={group.id} channel={group} fallback={group.category} onPress={() => openChannel(group)} />
                 ))}
+                {!isLoading && managedGroups.length === 0 && (
+                  <Text style={{ fontSize: 13, color: '#8A8D9F', textAlign: 'center', marginTop: 24 }} className="font-sans">You have not created a channel yet.</Text>
+                )}
               </View>
             </View>
           ) : (
@@ -242,66 +232,21 @@ export default function CommunityScreen() {
                 />
               </View>
 
-              {/* Channels this Hirer has joined — accessible above ALL COMMUNITIES */}
               {followedChannels.length > 0 && (
-                <View style={{ marginBottom: 24 }}>
-                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 12 }} className="font-sans">YOUR CHANNELS</Text>
-                  <View style={{ gap: 16 }}>
-                    {followedChannels.map(channel => (
-                      <TouchableOpacity
-                        key={channel.id}
-                        onPress={() => openChannel(channel)}
-                        style={{
-                          flexDirection: 'row', alignItems: 'center',
-                          backgroundColor: '#FFFFFF', borderRadius: 16,
-                          padding: 16, borderWidth: 1, borderColor: '#E5E6F2',
-                        }}
-                      >
-                        <ChannelAvatar uri={channel.avatar} name={channel.name} size={44} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">{channel.name}</Text>
-                          <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{channel.followers || '850 members'}</Text>
-                        </View>
-                        <ChevronRight size={18} color="#A1A1AA" />
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                <View style={{ marginBottom: 20 }}>
+                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 4 }} className="font-sans">YOUR CHANNELS</Text>
+                  {sortNewestFirst(followedChannels).map(channel => (
+                    <ChannelListRow key={channel.id} channel={channel} onPress={() => openChannel(channel)} />
+                  ))}
                 </View>
               )}
 
               {recommendedChannels.length > 0 && (
-                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 12 }} className="font-sans">ALL COMMUNITIES</Text>
+                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#8A8D9F', marginBottom: 4 }} className="font-sans">ALL COMMUNITIES</Text>
               )}
-
-              <View style={{ gap: 16 }}>
-                {recommendedChannels.map(channel => (
-                  <View
-                    key={channel.id}
-                    style={{
-                      flexDirection: 'row', alignItems: 'center',
-                      backgroundColor: '#FFFFFF', borderRadius: 16,
-                      padding: 16, borderWidth: 1, borderColor: '#E5E6F2',
-                    }}
-                  >
-                    <ChannelAvatar uri={channel.avatar} name={channel.name} size={44} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">{channel.name}</Text>
-                      <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 2 }} className="font-sans">{channel.followers || '850 members'}</Text>
-                    </View>
-                    <TouchableOpacity
-                      onPress={() => handleFollow(channel.id)}
-                      style={{
-                        backgroundColor: Colors.primaryTransparent,
-                        paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, color: Colors.primary, fontWeight: 'bold' }} className="font-sans">
-                        Join
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
+              {recommendedChannels.map(channel => (
+                <ChannelFindRow key={channel.id} channel={channel} onFollow={() => handleFollow(channel.id)} />
+              ))}
             </View>
           )}
         </ScrollView>
@@ -464,113 +409,25 @@ export default function CommunityScreen() {
           />
         </View>
 
-        {/* Followed Channels List */}
-        <View style={{ marginBottom: 24 }}>
-          {followedChannels.map(channel => (
-            <TouchableOpacity
-              key={channel.id}
-              activeOpacity={0.8}
-              onPress={() => openChannel(channel)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: Colors.transparent,
-                paddingVertical: 12,
-                borderBottomWidth: 1,
-                borderBottomColor: Colors.divider,
-              }}
-            >
-              <ChannelAvatar uri={channel.avatar} name={channel.name} size={50} />
-              <View style={{ flex: 1, marginRight: 8 }}>
-                <Text style={{ fontSize: 14, fontWeight: FontWeight.semibold, color: Colors.textHeading }} className="font-sans">
-                  {channel.name}
-                </Text>
-                {channel.lastMessage && (
-                  <Text numberOfLines={2} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 4, lineHeight: 16 }} className="font-sans">
-                    {channel.lastMessage}
-                  </Text>
-                )}
-              </View>
-              <View style={{ alignItems: 'flex-end', justifyContent: 'center', gap: 6 }}>
-                {channel.time && (
-                  <Text style={{ fontSize: 11, color: Colors.textPlaceholder }} className="font-sans">
-                    {channel.time}
-                  </Text>
-                )}
-                {channel.unreadCount && channel.unreadCount > 0 ? (
-                  <View style={{
-                    backgroundColor: Colors.primary,
-                    borderRadius: 12,
-                    minWidth: 20,
-                    height: 20,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    paddingHorizontal: 4,
-                  }}>
-                    <Text style={{ color: Colors.white, fontSize: 10, fontWeight: 'bold' }}>
-                      {channel.unreadCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </TouchableOpacity>
+        {/* Channels the person follows, newest post first, as on WhatsApp */}
+        {followedChannels.length > 0 && (
+          <Text style={{ fontSize: 20, fontWeight: FontWeight.bold, color: Colors.textHeading, marginBottom: 6 }} className="font-sans">Channels</Text>
+        )}
+        <View style={{ marginBottom: 20 }}>
+          {sortNewestFirst(followedChannels).map(channel => (
+            <ChannelListRow key={channel.id} channel={channel} onPress={() => openChannel(channel)} />
           ))}
         </View>
 
-        {/* Find Channels to Follow Header: only when there are channels to follow */}
         {recommendedChannels.length > 0 && (
-          <Text style={{ fontSize: 12, fontWeight: FontWeight.medium, color: Colors.textMuted, opacity: 0.6, marginBottom: 16 }} className="font-sans">
+          <Text style={{ fontSize: 16, fontWeight: FontWeight.semibold, color: Colors.textHeading, marginBottom: 6 }} className="font-sans">
             Find channels to follow
           </Text>
         )}
 
-        {/* Recommendations List */}
         {recommendedChannels.length > 0 ? (
           recommendedChannels.map(channel => (
-            <View
-              key={channel.id}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: Colors.transparent,
-                paddingVertical: 12,
-                borderBottomWidth: 1,
-                borderBottomColor: Colors.divider,
-              }}
-            >
-              <ChannelAvatar uri={channel.avatar} name={channel.name} size={50} />
-              <View style={{ flex: 1, marginRight: 8 }}>
-                <Text style={{ fontSize: 14, fontWeight: FontWeight.semibold, color: Colors.textHeading }} className="font-sans">
-                  {channel.name}
-                </Text>
-                <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 4 }} className="font-sans">
-                  {channel.followers}
-                </Text>
-              </View>
-              
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <TouchableOpacity
-                  onPress={() => handleFollow(channel.id)}
-                  style={{
-                    backgroundColor: Colors.primaryTransparent,
-                    paddingHorizontal: 16,
-                    paddingVertical: 8,
-                    borderRadius: 8,
-                  }}
-                >
-                  <Text style={{ fontSize: 12, color: Colors.primary, fontWeight: '600' }} className="font-sans">
-                    Follow
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => handleDismiss(channel.id)}
-                  style={{ padding: 4 }}
-                >
-                  <X size={16} color={Colors.textPlaceholder} />
-                </TouchableOpacity>
-              </View>
-            </View>
+            <ChannelFindRow key={channel.id} channel={channel} onFollow={() => handleFollow(channel.id)} onDismiss={() => handleDismiss(channel.id)} />
           ))
         ) : followedChannels.length === 0 ? (
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 80 }}>

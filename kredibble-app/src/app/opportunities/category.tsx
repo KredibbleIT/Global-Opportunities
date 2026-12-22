@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { previewText } from '../../lib/rich-text';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bookmark, ChevronLeft, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { ChevronLeft, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Colors, Radius } from '../../constants/design';
-import { useSaved } from '../../lib/useSaved';
-import { MatchBadge } from '../../components/ui/MatchBadge';
+import { Colors } from '../../constants/design';
+import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
+import { viewedByLabel } from '../../lib/views';
 import { getOpportunityCategory } from '../../constants/opportunityCategories';
 import { getOpportunitiesOfTypes } from '../../lib/api';
 import { categoryFilterCount, categoryFilters, EMPTY_CATEGORY_FILTERS, type CategoryFilterState } from '../../lib/categoryFilterStore';
 import {
   cardChips, daysLeft, deadlineBadge, facetValues, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf,
-  type DeadlineTone, type Listing,
+  type Listing,
 } from '../../lib/opportunityListing';
 
 // One opportunity category that has no screen of its own (volunteering, scholarships, fellowships, training, mentorship). It follows the Jobs and
@@ -27,13 +26,6 @@ const QUICK_FILTERS: { value: QuickFilter; label: string }[] = [
   { value: 'in-person', label: 'In person' },
   { value: 'hybrid', label: 'Hybrid' },
 ];
-
-const BADGE: Record<DeadlineTone, { bg: string; fg: string }> = {
-  soon: { bg: '#FEF3C7', fg: '#B45309' },
-  open: { bg: '#DCFCE7', fg: '#15803D' },
-  closed: { bg: '#FEE2E2', fg: '#DC2626' },
-  none: { bg: '#EEF0F6', fg: '#6B7280' },
-};
 
 /** Open listings first, the soonest deadline first; ones without a deadline next; closed ones last. */
 const byDeadline = (a: Listing, b: Listing): number => {
@@ -54,65 +46,23 @@ const matchesQuery = (item: Listing, query: string): boolean => {
   return [item.title, orgOf(item), item.description, item.location, item.country].some((value) => String(value ?? '').toLowerCase().includes(term));
 };
 
+const TYPE_LABELS: Record<string, string> = { volunteering: 'Volunteering', volunteer: 'Volunteering', scholarships: 'Scholarship', scholarship: 'Scholarship', fellowships: 'Programme', fellowship: 'Programme', training: 'Training', mentorship: 'Mentorship' };
+
 export function ListingCard({ item, chips, onPress }: { item: Listing; chips: string[]; onPress: () => void }) {
-  const [isSaved, toggleSave] = useSaved(String(item.id), 'jobs');
   const badge = deadlineBadge(item);
-  const colors = BADGE[badge.tone];
-  const org = orgOf(item);
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <OpportunityCard
+      id={String(item.id)}
+      savedType="jobs"
+      title={item.title}
+      organization={orgOf(item)}
+      typeLabel={TYPE_LABELS[String(item.type)] ?? 'Programme'}
+      imageUrl={pictureOf(item)}
+      facts={chips.slice(0, 2)}
+      status={badge}
+      viewedBy={viewedByLabel(item.viewersCount)}
       onPress={onPress}
-      accessibilityRole="button"
-      style={{ backgroundColor: Colors.bgCard, borderRadius: Radius.card, padding: 16, marginBottom: 12, opacity: badge.tone === 'closed' ? 0.7 : 1 }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' }}>{(org || item.title || '?').charAt(0).toUpperCase()}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, color: Colors.textBody }} className="font-heading font-semibold">
-            {item.title}
-          </Text>
-          {!!org && (
-            <Text numberOfLines={1} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }} className="font-sans">
-              {org}
-            </Text>
-          )}
-        </View>
-        <TouchableOpacity
-          onPress={toggleSave}
-          accessibilityRole="button"
-          accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
-          style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2', backgroundColor: isSaved ? Colors.primary : 'transparent', justifyContent: 'center', alignItems: 'center' }}
-        >
-          <Bookmark size={16} color={isSaved ? '#FFFFFF' : '#8A8D9F'} fill={isSaved ? '#FFFFFF' : 'transparent'} />
-        </TouchableOpacity>
-      </View>
-
-      {!!item.description && (
-        <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 19, color: Colors.textMuted, marginTop: 12 }} className="font-sans">
-          {previewText(String(item.description))}
-        </Text>
-      )}
-
-      {chips.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {chips.map((chip) => (
-            <View key={chip} style={{ backgroundColor: Colors.primary10, borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text numberOfLines={1} style={{ fontSize: 11, color: Colors.primary, fontWeight: '600' }} className="font-sans">{chip}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
-        <View style={{ backgroundColor: colors.bg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-          <Text style={{ fontSize: 11, color: colors.fg, fontWeight: '600' }} className="font-sans">{badge.text}</Text>
-        </View>
-        <MatchBadge id={String(item.id)} />
-      </View>
-    </TouchableOpacity>
+    />
   );
 }
 

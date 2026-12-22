@@ -152,6 +152,7 @@ export const RESOURCE_POLICIES = {
       'format',
       'eligibility',
       'benefits',
+      'imageUrl',
     ],
     updateFields: [
       'title',
@@ -175,6 +176,7 @@ export const RESOURCE_POLICIES = {
       'format',
       'eligibility',
       'benefits',
+      'imageUrl',
     ],
     // `moderationStatus` and `applicantsCount` are server/admin controlled.
     adminUpdateFields: ['moderationStatus', 'applicantsCount', 'status'],

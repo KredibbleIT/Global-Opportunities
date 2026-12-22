@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { CollapsibleRichText } from '../../components/ui/RichText';
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
+import { pictureOf } from '../../components/opportunities/OpportunityCard';
+import { deadlineBadge, formatDeadline, hasEndedStatus, type Listing } from '../../lib/opportunityListing';
+import { Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Bookmark, Calendar, Coins, Globe, Briefcase, Award, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Calendar, Coins, Globe, Briefcase, Award, MapPin } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useSaved } from '../../lib/useSaved';
-import { MatchBadge } from '../../components/ui/MatchBadge';
-import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { Colors } from '../../constants/design';
 import { getGrantById, Grant } from '../../lib/api';
-import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
-import { recordView } from '../../lib/views';
+import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function GrantDetailScreen() {
   const router = useRouter();
@@ -21,9 +20,6 @@ export default function GrantDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [bookmarked, toggleBookmark] = useSaved(id, 'grants');
-  const [expanded, setExpanded] = useState(false);
-  const [showAllDetails, setShowAllDetails] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -77,333 +73,44 @@ export default function GrantDetailScreen() {
     );
   }
 
+  const item = grant as unknown as Listing;
+  const badge = hasEndedStatus(item) ? { text: 'Ended', tone: 'closed' as const } : deadlineBadge(item);
+  const deadlineText = formatDeadline(item);
+  const budget = item.budget || item.grantBudgetRange;
+  const agency = item.fundingAgency || item.grantFundingAgency || grant.org;
+  const country = item.location || item.grantCountry || item.country;
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
-      {/* Navigation Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/opportunities')}
-          style={styles.circleHeaderButton}
-        >
-          <ChevronLeft size={20} color={Colors.textHeading} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }} />
-        <TouchableOpacity
-          onPress={toggleBookmark}
-          style={[styles.circleHeaderButton, bookmarked && styles.bookmarkActive]}
-        >
-          <Bookmark
-            size={20}
-            color={bookmarked ? Colors.white : Colors.textMuted}
-            fill={bookmarked ? Colors.white : 'transparent'}
-          />
-        </TouchableOpacity>
-      </View>
+    <OpportunityDetail
+      id={String(grant.id)}
+      savedType="grants"
+      title={grant.title}
+      organization={grant.org}
+      typeLabel="Funding"
+      imageUrl={pictureOf(item)}
+      facts={[budget ? `Funding: ${budget}` : '']}
+      status={badge}
+      viewedBy={viewedByLabel(item.viewersCount)}
+      fallbackRoute="/grants"
+      cta={{ label: badge.tone === 'closed' ? 'Applications closed' : 'Apply for funding', onPress: handleApply, disabled: badge.tone === 'closed' }}
+    >
+      <OverviewSection text={grant.description || 'No description provided.'} />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Organization Logo & Info Header Section */}
-        <View style={styles.logoHeaderContainer}>
-          <View
-            style={[styles.logoCircle, { backgroundColor: grant.logoColor }]}
-          >
-            <Text style={styles.logoText}>{grant.initial}</Text>
-          </View>
-          <Text style={styles.companyName} className="font-sans">
-            {grant.org}
-          </Text>
-          <Text style={styles.grantTitle} className="font-sans">
-            {grant.title}
-          </Text>
-          <Text style={styles.grantLocation} className="font-sans">
-            {grant.location}
-          </Text>
-        </View>
+      <DetailSection title="Good to know">
+        <InfoRow icon={Coins} label="Budget" value={budget} />
+        <InfoRow icon={Calendar} label="Deadline" value={deadlineText} />
+        <InfoRow icon={Briefcase} label="Sector" value={item.sector || item.grantSector} />
+        <InfoRow icon={Globe} label="Languages" value={item.languages} />
+      </DetailSection>
 
-        {/* Title Meta Card */}
-        <View style={styles.metaCard}>
-          <View style={{ flex: 1, marginRight: 12 }}>
-            <Text style={styles.metaLabel} className="font-sans">Funding Capacity</Text>
-            <Text style={styles.metaValue} className="font-sans">{grant.budget}</Text>
-          </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText} className="font-sans">
-              {grant.openStatus || 'Active'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Panel 1: Collapsible Description */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} className="font-sans">
-            Overview
-          </Text>
-          <CollapsibleRichText text={grant.description || 'No description provided.'} expanded={expanded} collapsedLines={3} textStyle={styles.bodyText} />
-          <TouchableOpacity
-            style={styles.readMoreButton}
-            onPress={() => setExpanded(!expanded)}
-          >
-            <Text style={styles.readMoreText} className="font-sans">
-              {expanded ? 'Read less' : 'Read more'}
-            </Text>
-            {expanded ? <ChevronUp size={14} color={Colors.primary} /> : <ChevronDown size={14} color={Colors.primary} />}
-          </TouchableOpacity>
-        </View>
-
-        {/* Panel 2: Good to know (Key Specs) */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} className="font-sans">
-            Good to know
-          </Text>
-          <MatchBadge id={grant.id} row style={{ marginBottom: 10 }} />
-          <View style={styles.infoRow}>
-            <Coins size={16} color={Colors.success} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Budget: {grant.budget}
-            </Text>
-          </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <Calendar size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Deadline: {grant.deadline || 'N/A'}
-            </Text>
-          </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <Briefcase size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Sector: {grant.sector || 'Community Project'}
-            </Text>
-          </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <Globe size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Languages: {grant.languages || 'English'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Panel 3: Detailed Specifications (Collapsible) */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} className="font-sans">
-            Detailed Specifications
-          </Text>
-          
-          <DetailInfoRow icon={MapPin} label="Eligible Countries" value={grant.location} />
-          <DetailInfoRow icon={Award} label="Funding Agency" value={grant.fundingAgency} />
-          
-          {showAllDetails && (
-            <View style={{ marginTop: 12 }}>
-              <DetailInfoRow icon={Coins} label="Award Ceiling" value={grant.awardCeiling} />
-              <DetailInfoRow icon={Coins} label="Award Floor" value={grant.awardFloor} />
-              <DetailInfoRow icon={Globe} label="Eligible Applicants" value={grant.eligibleApplicants} />
-              <DetailInfoRow icon={Calendar} label="Date Posted" value={grant.datePosted} />
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={[styles.readMoreButton, { marginTop: 12 }]}
-            onPress={() => setShowAllDetails(!showAllDetails)}
-          >
-            <Text style={styles.readMoreText} className="font-sans">
-              {showAllDetails ? 'See Less' : 'See All Details'}
-            </Text>
-            {showAllDetails ? <ChevronUp size={14} color={Colors.primary} /> : <ChevronDown size={14} color={Colors.primary} />}
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-
-      {/* Sticky Footer Apply CTA */}
-      <BottomSafeBar style={styles.footer}>
-        <TouchableOpacity
-          onPress={handleApply}
-          style={styles.applyButton}
-        >
-          <Text style={styles.applyButtonText} className="font-sans">
-            Apply for Grant
-          </Text>
-        </TouchableOpacity>
-      </BottomSafeBar>
-    </SafeAreaView>
+      <DetailSection title="Detailed specifications">
+        <InfoRow icon={MapPin} label="Eligible countries" value={country} />
+        <InfoRow icon={Award} label="Funding agency" value={agency} />
+        <InfoRow icon={Coins} label="Award ceiling" value={item.awardCeiling} />
+        <InfoRow icon={Coins} label="Award floor" value={item.awardFloor} />
+        <InfoRow icon={Globe} label="Eligible applicants" value={item.eligibleApplicants || item.grantApplicantType} />
+        <InfoRow icon={Calendar} label="Date posted" value={item.datePosted ? new Date(item.datePosted).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''} />
+      </DetailSection>
+    </OpportunityDetail>
   );
 }
-
-const DetailInfoRow = ({ icon: Icon, label, value }: { icon: any; label: string; value?: string }) => (
-  <View style={styles.detailInfoRow}>
-    <Icon size={16} color={Colors.textMuted} style={{ marginRight: 10, marginTop: 1 }} />
-    <View style={{ flex: 1 }}>
-      <Text style={styles.detailInfoLabel} className="font-sans">{label}</Text>
-      <Text style={styles.detailInfoValue} className="font-sans">{value || 'N/A'}</Text>
-    </View>
-  </View>
-);
-
-const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.bgScreen,
-  },
-  circleHeaderButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Colors.borderDefault,
-    backgroundColor: Colors.white,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  bookmarkActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  scrollContent: {
-    paddingBottom: 100,
-  },
-  logoHeaderContainer: {
-    alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 24,
-    paddingHorizontal: 20,
-  },
-  logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
-  companyName: {
-    fontSize: 12,
-    fontWeight: FontWeight.medium,
-    color: Colors.textMuted,
-    marginBottom: 4,
-  },
-  grantTitle: {
-    fontSize: 17,
-    fontWeight: FontWeight.bold,
-    color: Colors.textHeading,
-    textAlign: 'center',
-    marginBottom: 6,
-    paddingHorizontal: 12,
-    lineHeight: 22,
-  },
-  grantLocation: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    textAlign: 'center',
-  },
-  metaCard: {
-    backgroundColor: Colors.white,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderDefault,
-  },
-  metaLabel: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginBottom: 2,
-  },
-  metaValue: {
-    fontSize: 13,
-    fontWeight: FontWeight.medium,
-    color: Colors.textHeading,
-  },
-  badge: {
-    backgroundColor: Colors.primaryChip,
-    borderRadius: Radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  badgeText: {
-    color: Colors.primary,
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.medium,
-  },
-  section: {
-    backgroundColor: Colors.white,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderDefault,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: FontWeight.semibold,
-    color: Colors.textHeading,
-    marginBottom: 12,
-  },
-  bodyText: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    lineHeight: 18,
-  },
-  readMoreButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  readMoreText: {
-    fontSize: 13,
-    color: Colors.primary,
-    fontWeight: FontWeight.medium,
-    marginRight: 4,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  infoText: {
-    fontSize: 13,
-    color: Colors.textBody,
-  },
-  detailInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  detailInfoLabel: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginBottom: 1,
-  },
-  detailInfoValue: {
-    fontSize: 13,
-    color: Colors.textBody,
-    lineHeight: 18,
-  },
-  footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: Colors.white,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderDefault,
-  },
-  applyButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: 8,
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  applyButtonText: {
-    color: Colors.white,
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-});

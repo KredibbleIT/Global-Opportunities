@@ -41,17 +41,17 @@ const TYPE_LABELS: Record<string, string> = {
   job: 'Job',
   internship: 'Internship',
   scholarship: 'Scholarship',
-  fellowship: 'Fellowship',
+  fellowship: 'Programme',
   competition: 'Competition',
   'training-workshop': 'Training',
   training: 'Training',
-  grant: 'Grant',
+  grant: 'Funding',
   event: 'Event',
   volunteer: 'Volunteering',
   mentorship: 'Mentorship',
 };
 
-/** "Fellowship" for "fellowship" or "fellowships"; "" when the type is missing or unknown. */
+/** "Programme" for "fellowship" or "fellowships"; "" when the type is missing or unknown. */
 export function typeLabelOf(rawType: unknown): string {
   const type = String(rawType ?? '').trim().toLowerCase();
   return TYPE_LABELS[type] ?? TYPE_LABELS[type.replace(/s$/, '')] ?? '';

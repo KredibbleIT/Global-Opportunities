@@ -144,3 +144,86 @@ describe('BE-022 admin news moderation', () => {
     ).toBe(404);
   });
 });
+
+describe('Articles the desk writes itself', () => {
+  const article = { title: 'Desk Fellowship opens', content: 'Applications are open.\nApply by March.', summary: 'Open now.' };
+
+  it('publishes into the same feed, edits, hides and deletes', async () => {
+    const admin = await createAdmin();
+    const created = await request(app).post(api('/admin/news')).set('Cookie', adminCookie(admin)).send(article);
+    expect(created.status).toBe(201);
+    expect(created.body.data).toMatchObject({ source: 'kredibble', title: 'Desk Fellowship opens', hidden: false });
+
+    const feed = await request(app).get(api('/news'));
+    expect(feed.body.data.map((item) => item.title)).toContain('Desk Fellowship opens');
+    expect(feed.body.data.find((item) => item.title === 'Desk Fellowship opens')).toMatchObject({ sourceName: 'Global Opportunity Desk', url: '' });
+    const onlyOurs = await request(app).get(api('/news?source=kredibble'));
+    expect(onlyOurs.body.data).toHaveLength(1);
+
+    const id = created.body.data.id;
+    const edited = await request(app).put(api(`/admin/news/${id}`)).set('Cookie', adminCookie(admin)).send({ title: 'Desk Fellowship now open', imageUrl: 'https://example.com/a.jpg' });
+    expect(edited.status).toBe(200);
+    expect(edited.body.data).toMatchObject({ title: 'Desk Fellowship now open', imageUrl: 'https://example.com/a.jpg' });
+
+    await request(app).patch(api(`/admin/news/${id}`)).set('Cookie', adminCookie(admin)).send({ hidden: true });
+    expect((await request(app).get(api('/news'))).body.data).toHaveLength(0);
+
+    const removed = await request(app).delete(api(`/admin/news/${id}`)).set('Cookie', adminCookie(admin));
+    expect(removed.status).toBe(200);
+    expect(await NewsItem.countDocuments({})).toBe(0);
+    expect(await AuditLog.countDocuments({ action: { $in: ['news.create', 'news.update', 'news.delete'] } })).toBe(4);
+  });
+
+  it('refuses bad input, imported articles and people without access', async () => {
+    const admin = await createAdmin();
+    const seeker = await createSeeker();
+    const post = (body) => request(app).post(api('/admin/news')).set('Cookie', adminCookie(admin)).send(body);
+    expect((await post({ title: '', content: 'x' })).status).toBe(400);
+    expect((await post({ ...article, link: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await post({ ...article, imageUrl: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await post({ ...article, source: 'insight_ghana' })).status).toBe(400);
+
+    const imported = await NewsItem.create({ externalId: 'insight_ghana:1', source: 'insight_ghana', title: 'Imported', publishedAt: new Date() });
+    const edit = await request(app).put(api(`/admin/news/${imported.id}`)).set('Cookie', adminCookie(admin)).send({ title: 'Changed' });
+    expect(edit.status).toBe(400);
+    const del = await request(app).delete(api(`/admin/news/${imported.id}`)).set('Cookie', adminCookie(admin));
+    expect(del.status).toBe(400);
+    expect(await NewsItem.countDocuments({})).toBe(1);
+
+    expect((await request(app).post(api('/admin/news')).set(bearer(seeker)).send(article)).status).toBeGreaterThanOrEqual(401);
+    expect((await request(app).post(api('/admin/news')).send(article)).status).toBeGreaterThanOrEqual(401);
+  });
+});
+
+describe('Writing news in the admin dashboard', () => {
+  const article = { title: 'Desk Fellowship opens', content: 'Applications are open.' };
+
+  it('reads one article, and saves a draft that stays out of the app until it is switched on', async () => {
+    const admin = await createAdmin();
+    const cookie = adminCookie(admin);
+    const draft = await request(app).post(api('/admin/news')).set('Cookie', cookie).send({ ...article, hidden: true });
+    expect(draft.status).toBe(201);
+    expect(draft.body.data).toMatchObject({ hidden: true, source: 'kredibble' });
+    expect((await request(app).get(api('/news'))).body.data).toHaveLength(0);
+
+    const one = await request(app).get(api(`/admin/news/${draft.body.data.id}`)).set('Cookie', cookie);
+    expect(one.status).toBe(200);
+    expect(one.body.data).toMatchObject({ title: 'Desk Fellowship opens', content: 'Applications are open.' });
+    expect((await request(app).get(api('/admin/news/64b64b64b64b64b64b64b64b')).set('Cookie', cookie)).status).toBe(404);
+
+    const shown = await request(app).put(api(`/admin/news/${draft.body.data.id}`)).set('Cookie', cookie).send({ hidden: false });
+    expect(shown.status).toBe(200);
+    expect(shown.body.data.hidden).toBe(false);
+    expect((await request(app).get(api('/news'))).body.data).toHaveLength(1);
+  });
+
+  it('lets people who can edit News upload its picture, and nobody else', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const admin = await createAdmin();
+    const ok = await request(app).post(api('/admin/upload')).query({ purpose: 'news-image' }).set('Cookie', adminCookie(admin)).attach('file', png, 'news.png');
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.folder).toContain('kredibble/admin/news-image');
+    const asUser = await request(app).post(api('/admin/upload')).query({ purpose: 'news-image' }).set(bearer(admin)).attach('file', png, 'news.png');
+    expect(asUser.status).toBe(401);
+  });
+});

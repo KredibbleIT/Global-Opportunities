@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
+import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
-import { profileStore } from '../../constants/mockProfile';
-import { useToast } from '../../components/ui/ToastProvider';
 import { getEvents } from '../../lib/api';
+import { viewedByLabel } from '../../lib/views';
+import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
 
 // ─── Shared events data ────────────────────────────────────────────────────────
 
@@ -30,86 +30,29 @@ export type EventItem = {
   eventType?: string;
   logoColor?: string;
   description: string;
+  imageUrl?: string | null;
+  viewed?: string;
 };
 
 // ─── Event Card Component ──────────────────────────────────────────────────────
 
-export const EventCard = ({ event, onPress }: { event: EventItem; onPress: () => void }) => {
-  const { showToast } = useToast();
-  const [bookmarked, setBookmarked] = useState(profileStore.isSaved(event.id, 'events'));
-
-  useEffect(() => {
-    const unsubscribe = profileStore.subscribe(() => {
-      setBookmarked(profileStore.isSaved(event.id, 'events'));
-    });
-    return unsubscribe;
-  }, [event.id]);
-
-  const handleToggleSave = () => {
-    profileStore.toggleSaved(event.id, 'events');
-    if (!bookmarked) {
-      showToast('Event saved to your profile', 'success');
-    } else {
-      showToast('Removed from saved events', 'info');
-    }
-  };
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.85}
-      onPress={onPress}
-      style={styles.cardContainer}
-    >
-      {/* Banner design - beautiful styled abstract gradient block */}
-      <View style={[styles.banner, { backgroundColor: event.logoColor }]}>
-        <View style={styles.bannerOverlay} />
-        <Text style={styles.bannerTheme} className="font-sans" numberOfLines={2}>
-          {event.theme}
-        </Text>
-      </View>
-
-      {/* Details block */}
-      <View style={styles.cardDetails}>
-        <View style={styles.cardHeaderRow}>
-          <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={styles.cardTitle} className="font-sans" numberOfLines={2}>
-              {event.title}
-            </Text>
-            <Text style={styles.cardMetaText} className="font-sans" numberOfLines={1}>
-              {event.location}
-            </Text>
-            <Text style={styles.cardMetaText} className="font-sans" numberOfLines={1}>
-              {event.date}
-            </Text>
-          </View>
-
-          {/* Bookmark Button */}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={(e) => {
-              e.stopPropagation();
-              handleToggleSave();
-            }}
-            style={[styles.bookmarkButton, bookmarked && styles.bookmarkActive]}
-          >
-            <Bookmark size={16} color={bookmarked ? '#FFFFFF' : '#8A8D9F'} fill={bookmarked ? '#FFFFFF' : 'transparent'} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Footer row containing cost badge */}
-        <View style={styles.cardFooter}>
-          {!!event.price && (
-            <View style={styles.priceBadge}>
-              <Text style={styles.priceText} className="font-sans">
-                {event.price}
-              </Text>
-            </View>
-          )}
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-};
+export const EventCard = ({ event, onPress }: { event: EventItem; onPress: () => void }) => (
+  <OpportunityCard
+    id={event.id}
+    savedType="events"
+    title={event.title}
+    organization={event.organizer}
+    typeLabel="Event"
+    imageUrl={event.imageUrl}
+    facts={[
+      [event.date !== 'Upcoming' ? event.date : '', event.location].filter(Boolean).join(' · '),
+      event.price ? (/^\d/.test(event.price) ? `Ticket: ${event.price}` : event.price) : '',
+    ]}
+    status={{ text: 'Upcoming', tone: 'open' }}
+    viewedBy={event.viewed}
+    onPress={onPress}
+  />
+);
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -181,6 +124,8 @@ export default function EventsScreen() {
     eventType: j.eventStyle || 'In-person',
     logoColor: Colors.primary,
     description: j.description || '',
+    imageUrl: pictureOf(j),
+    viewed: viewedByLabel(j.viewersCount),
   })).filter(event => {
     if (params.date) {
       const dates = params.date.split(',');

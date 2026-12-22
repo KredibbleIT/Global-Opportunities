@@ -138,7 +138,7 @@ export default function MyChannelsScreen() {
                 return (
                   <View key={group.id} style={styles.card}>
                     <TouchableOpacity
-                      onPress={() => router.push({ pathname: '/community/feed', params: { id: group.id } })}
+                      onPress={() => router.push({ pathname: '/community/chat', params: { id: group.id, name: group.name } } as any)}
                       activeOpacity={0.8}
                       style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
                     >

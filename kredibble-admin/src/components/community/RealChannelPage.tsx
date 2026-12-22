@@ -135,7 +135,7 @@ export function RealChannelPage() {
         <EditChannelDialog
           channel={channel}
           categories={[]}
-          allowImage={false}
+          allowImage
           onClose={() => setEditing(false)}
           onSave={async (values) => {
             const result = await saveChannelEdit(channel.id, values);

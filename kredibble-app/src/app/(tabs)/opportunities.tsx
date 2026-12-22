@@ -3,14 +3,13 @@ import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { View, Text, TouchableOpacity, ScrollView, Image, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bookmark, Plus, Briefcase } from 'lucide-react-native';
+import { Plus, Briefcase } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { authStore } from '../../constants/authStore';
 import { getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory, type OpportunityCategory } from '../../constants/opportunityCategories';
-import { useSaved } from '../../lib/useSaved';
 import { viewedByLabel } from '../../lib/views';
-import { MatchBadge } from '../../components/ui/MatchBadge';
+import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
 import { byMatch, useMatches } from '../../lib/matches';
 
 // ─── Logo ─────────────────────────────────────────────────────────────────────
@@ -64,6 +63,7 @@ type Job = {
   initial: string;
   description: string;
   viewed: string;
+  imageUrl: string | null;
 };
 
 // Real listings from the API, so saved ids match the Saved opportunities list.
@@ -76,98 +76,22 @@ const toJob = (o: any): Job => ({
   initial: (o.company || 'J').charAt(0).toUpperCase(),
   description: o.description || '',
   viewed: viewedByLabel(o.viewersCount),
+  imageUrl: pictureOf(o),
 });
 
-const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => {
-  const [isSaved, toggleSave] = useSaved(job.id, 'jobs');
-  return (
-  <TouchableOpacity
-    activeOpacity={0.8}
+const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => (
+  <OpportunityCard
+    id={job.id}
+    savedType="jobs"
+    title={job.title}
+    organization={job.company}
+    typeLabel="Job"
+    imageUrl={job.imageUrl}
+    facts={job.location ? [job.location] : []}
+    viewedBy={job.viewed}
     onPress={onPress}
-    style={{
-      backgroundColor: '#FFFFFF',
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 12,
-    }}
-  >
-    {/* Logo + title + bookmark */}
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-      <View
-        style={{
-          width: 37,
-          height: 37,
-          borderRadius: 12,
-          backgroundColor: job.logoColor,
-          justifyContent: 'center',
-          alignItems: 'center',
-          marginRight: 8,
-        }}
-      >
-        <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: 'bold' }}>{job.initial}</Text>
-      </View>
-
-      <View style={{ flex: 1, marginRight: 8 }}>
-        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">
-          {job.title}
-          <Text style={{ color: '#8A8D9F' }}> · {job.location}</Text>
-        </Text>
-        <Text style={{ fontSize: 13, fontWeight: '500', color: '#8A8D9F', marginTop: 2 }} className="font-sans">
-          {job.company}
-        </Text>
-      </View>
-
-      <TouchableOpacity
-        onPress={toggleSave}
-        accessibilityRole="button"
-        accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 17,
-          borderWidth: 1,
-          borderColor: isSaved ? Colors.primary : '#E5E6F2',
-          backgroundColor: isSaved ? Colors.primary : 'transparent',
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        <Bookmark size={16} color={isSaved ? '#FFFFFF' : '#8A8D9F'} fill={isSaved ? '#FFFFFF' : 'transparent'} />
-      </TouchableOpacity>
-    </View>
-
-    {/* Description */}
-    <Text
-      style={{ fontSize: 13, color: '#8A8D9F', marginTop: 10, lineHeight: 18 }}
-      numberOfLines={2}
-      className="font-sans"
-    >
-      {previewText(job.description)}
-    </Text>
-
-    {/* Divider */}
-    <View style={{ height: 1, backgroundColor: '#E5E6F2', marginTop: 10 }} />
-
-    {/* Avatars + match badge */}
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginTop: 10,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">
-          {job.viewed}
-        </Text>
-      </View>
-
-      <MatchBadge id={job.id} />
-    </View>
-  </TouchableOpacity>
-  );
-};
+  />
+);
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 

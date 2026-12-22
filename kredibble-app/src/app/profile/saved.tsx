@@ -15,6 +15,7 @@ import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
 import { EventCard, EventItem } from '../events/index';
 import { GrantCard } from '../grants/index';
+import { pictureOf } from '../../components/opportunities/OpportunityCard';
 import { viewedByLabel } from '../../lib/views';
 
 type CategoryType = 'jobs' | 'internships' | 'programmes' | 'events' | 'grants';
@@ -83,6 +84,7 @@ export default function SavedOpportunitiesScreen() {
             initial: (o.company || 'C').charAt(0).toUpperCase(),
             description: o.description || '',
             viewed: viewedByLabel(o.viewersCount),
+            imageUrl: pictureOf(o),
           };
           if (isIntern) {
             internshipsList.push(mapped);
@@ -111,6 +113,8 @@ export default function SavedOpportunitiesScreen() {
           price: e.price !== undefined ? String(e.price) : '',
           priceNum: Number(e.priceNum) || 0,
           logoColor: Colors.primary,
+          imageUrl: pictureOf(e),
+          viewed: viewedByLabel(e.viewersCount),
         }));
         setAllEvents(mappedEvents);
 
@@ -125,6 +129,7 @@ export default function SavedOpportunitiesScreen() {
           viewed: viewedByLabel(g.viewersCount),
           status: g.status,
           deadline: g.deadline,
+          imageUrl: pictureOf(g),
         }));
         setAllGrants(mappedGrants);
 
