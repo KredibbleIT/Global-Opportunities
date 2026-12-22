@@ -4,6 +4,7 @@ import { Camera, ImageIcon, Trash2 } from 'lucide-react-native';
 import { pickCameraImage, pickImage } from '../../lib/file-picker';
 import { updateMyAvatar, uploadFile } from '../../lib/api';
 import { useToast } from './ToastProvider';
+import { Colors } from '../../constants/design';
 
 interface ProfilePictureProps {
   name?: string;
@@ -91,7 +92,7 @@ export function ProfilePicture({ name, avatarUrl, onChanged, style }: ProfilePic
             <Text style={styles.title} className="font-sans">Profile picture</Text>
             <Option icon={<ImageIcon size={20} color="#111827" />} label="Choose from library" onPress={() => choose(false)} />
             <Option icon={<Camera size={20} color="#111827" />} label="Take a photo" onPress={() => choose(true)} />
-            {avatarUrl ? <Option icon={<Trash2 size={20} color="#DC2626" />} label="Remove picture" danger onPress={remove} /> : null}
+            {avatarUrl ? <Option icon={<Trash2 size={20} color={Colors.error} />} label="Remove picture" danger onPress={remove} /> : null}
             <TouchableOpacity onPress={() => setSheetOpen(false)} style={styles.cancel} accessibilityRole="button">
               <Text style={styles.cancelText} className="font-sans">Cancel</Text>
             </TouchableOpacity>
@@ -106,7 +107,7 @@ function Option({ icon, label, onPress, danger }: { icon: React.ReactNode; label
   return (
     <TouchableOpacity onPress={onPress} style={styles.option} accessibilityRole="button" accessibilityLabel={label}>
       {icon}
-      <Text style={[styles.optionText, danger && { color: '#DC2626' }]} className="font-sans">{label}</Text>
+      <Text style={[styles.optionText, danger && { color: Colors.error }]} className="font-sans">{label}</Text>
     </TouchableOpacity>
   );
 }

@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   author: { fontSize: 14, fontWeight: FontWeight.semibold, color: Colors.textHeading },
   meta: { fontSize: 11, color: Colors.textMuted, marginTop: 1 },
   pinned: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: Colors.primaryTransparent, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
-  pinnedText: { fontSize: 10, color: Colors.primary, fontWeight: FontWeight.semibold },
+  pinnedText: { fontSize: 11, color: Colors.primary, fontWeight: FontWeight.semibold },
   title: { fontSize: 15, fontWeight: FontWeight.bold, color: Colors.textHeading, marginBottom: 4 },
   body: { fontSize: 14, color: Colors.textBody, lineHeight: 21 },
   grid: { flexDirection: 'row', gap: 4, marginTop: 12 },

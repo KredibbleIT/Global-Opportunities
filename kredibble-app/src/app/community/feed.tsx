@@ -26,7 +26,7 @@ type AddressKind = 'video' | 'link';
 
 const ATTACH_ITEMS: { label: string; Icon: any; color: string; action: AttachAction }[] = [
   { label: 'Photo', Icon: ImageIcon, color: '#8B5CF6', action: 'photo' },
-  { label: 'Camera', Icon: Camera, color: '#EF4444', action: 'camera' },
+  { label: 'Camera', Icon: Camera, color: Colors.error, action: 'camera' },
   { label: 'Video', Icon: Video, color: '#EC4899', action: 'video' },
   { label: 'Link', Icon: LinkIcon, color: '#0EA5E9', action: 'link' },
   { label: 'Poll', Icon: BarChart3, color: '#10B981', action: 'Poll' },
@@ -403,7 +403,7 @@ export default function ChannelFeedScreen() {
           zIndex: 10,
         }}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.back()}
           style={{
             width: 38,
@@ -441,7 +441,7 @@ export default function ChannelFeedScreen() {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <TouchableOpacity onPress={handleToggleMute} style={{ padding: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={notificationsMuted ? 'Turn on notifications' : 'Mute notifications'} hitSlop={10} onPress={handleToggleMute} style={{ padding: 8 }}>
             {notificationsMuted ? (
               <BellOff size={20} color={Colors.textPlaceholder} />
             ) : (
@@ -449,7 +449,7 @@ export default function ChannelFeedScreen() {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => setShowDropdown(prev => !prev)} style={{ padding: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => setShowDropdown(prev => !prev)} style={{ padding: 8 }}>
             <MoreHorizontal size={20} color={Colors.textHeading} />
           </TouchableOpacity>
         </View>
@@ -506,10 +506,10 @@ export default function ChannelFeedScreen() {
                 paddingVertical: 12,
               }}
             >
-              <Text style={{ fontSize: 13, color: '#EF4444', fontWeight: '500' }} className="font-sans">
+              <Text style={{ fontSize: 13, color: Colors.error, fontWeight: '500' }} className="font-sans">
                 Unfollow channel
               </Text>
-              <LogOut size={16} color="#EF4444" />
+              <LogOut size={16} color={Colors.error} />
             </TouchableOpacity>
           )}
         </View>
@@ -637,7 +637,7 @@ export default function ChannelFeedScreen() {
               )}
             </TouchableOpacity>
 
-            <TextInput
+            <TextInput accessibilityLabel={hasAttachments ? 'Add a caption' : `Post an update to ${channel.name}`}
               placeholder={hasAttachments ? 'Add a caption' : `Post an update to ${channel.name}`}
               placeholderTextColor={Colors.textPlaceholder}
               value={announceText}
@@ -680,10 +680,10 @@ export default function ChannelFeedScreen() {
               </TouchableOpacity>
             ) : (
               <>
-                <TouchableOpacity onPress={() => handlePickImage(true)} style={{ padding: 4 }} disabled={isPosting}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a photo" hitSlop={10} onPress={() => handlePickImage(true)} style={{ padding: 4 }} disabled={isPosting}>
                   <Camera size={22} color={Colors.textMuted} />
                 </TouchableOpacity>
-                <TouchableOpacity onPress={handleMicPress} style={{ padding: 4 }} disabled={isPosting}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Record a voice note" hitSlop={10} onPress={handleMicPress} style={{ padding: 4 }} disabled={isPosting}>
                   <Mic size={22} color={Colors.textMuted} />
                 </TouchableOpacity>
               </>
@@ -752,7 +752,7 @@ export default function ChannelFeedScreen() {
                 ? 'Paste a YouTube or Vimeo link, or a link to a video file.'
                 : 'People can open it from the post.'}
             </Text>
-            <TextInput
+            <TextInput accessibilityLabel="Link address"
               value={addressInput}
               onChangeText={text => { setAddressInput(text); setAddressError(null); }}
               placeholder="https://"
@@ -761,11 +761,11 @@ export default function ChannelFeedScreen() {
               autoCorrect={false}
               keyboardType="url"
               autoFocus
-              style={{ borderWidth: 1, borderColor: addressError ? '#EF4444' : Colors.divider, borderRadius: 12, paddingHorizontal: 14, height: 48, fontSize: 14, color: Colors.textBody }}
+              style={{ borderWidth: 1, borderColor: addressError ? Colors.error : Colors.divider, borderRadius: 12, paddingHorizontal: 14, height: 48, fontSize: 14, color: Colors.textBody }}
               className="font-sans"
             />
             {addressSheet === 'link' && (
-              <TextInput
+              <TextInput accessibilityLabel="Link text"
                 value={addressLabel}
                 onChangeText={setAddressLabel}
                 placeholder="Link text (optional), e.g. How to apply"
@@ -775,7 +775,7 @@ export default function ChannelFeedScreen() {
                 className="font-sans"
               />
             )}
-            {addressError && <Text style={{ fontSize: 12, color: '#EF4444' }} className="font-sans">{addressError}</Text>}
+            {addressError && <Text style={{ fontSize: 12, color: Colors.error }} className="font-sans">{addressError}</Text>}
             <TouchableOpacity
               onPress={saveAddress}
               disabled={!addressInput.trim()}
@@ -836,7 +836,7 @@ export default function ChannelFeedScreen() {
                   Create {interactiveKind}
                 </Text>
               </View>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}
                 onPress={() => setInteractiveModalOpen(false)}
                 disabled={isPosting}
                 style={{
@@ -856,7 +856,7 @@ export default function ChannelFeedScreen() {
             <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.textMuted, marginBottom: 6 }} className="font-sans">
               Topic or Headline (optional)
             </Text>
-            <TextInput
+            <TextInput accessibilityLabel="Topic or Headline (optional)"
               placeholder={`e.g. Weekly ${interactiveKind}`}
               placeholderTextColor={Colors.textPlaceholder}
               value={interactiveTitle}
@@ -883,6 +883,7 @@ export default function ChannelFeedScreen() {
                 : 'Question Details'}
             </Text>
             <TextInput
+              accessibilityLabel={`${interactiveKind} text`}
               placeholder={
                 interactiveKind === 'Poll'
                   ? 'Ask a question and list options for members to respond...'

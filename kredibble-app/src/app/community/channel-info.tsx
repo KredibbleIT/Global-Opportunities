@@ -161,7 +161,7 @@ export default function ChannelInfoScreen() {
               </TouchableOpacity>
               {editing && (!!picture || (!!channel.avatar && !removePicture)) && (
                 <TouchableOpacity onPress={() => { setPicture(null); setRemovePicture(true); }} accessibilityRole="button" style={{ marginTop: 12 }}>
-                  <Text style={{ color: '#DC2626', fontSize: 13 }} className="font-sans font-medium">Remove picture</Text>
+                  <Text style={{ color: Colors.error, fontSize: 13 }} className="font-sans font-medium">Remove picture</Text>
                 </TouchableOpacity>
               )}
               {!editing && (

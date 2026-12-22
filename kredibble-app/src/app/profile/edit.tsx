@@ -244,7 +244,7 @@ export default function EditProfileScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -260,7 +260,7 @@ export default function EditProfileScreen() {
         {/* Basic Fields */}
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Full name*</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="Full name" 
             style={styles.input} 
             value={user.name} 
             onChangeText={(txt) => updateField('name', txt)}
@@ -270,7 +270,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Email address*</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="Email address" 
             style={styles.input} 
             value={user.email} 
             editable={false}
@@ -281,7 +281,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Phone number*</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="Phone number" 
             style={styles.input} 
             value={user.phone} 
             onChangeText={(txt) => updateField('phone', txt)}
@@ -292,7 +292,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Profession*</Text>
-          <TextInput 
+          <TextInput accessibilityLabel="Profession" 
             style={styles.input} 
             value={user.profession} 
             onChangeText={(txt) => updateField('profession', txt)}
@@ -306,7 +306,7 @@ export default function EditProfileScreen() {
             <Text style={styles.fieldLabel} className="font-sans">Professional summary*</Text>
             <Text style={styles.charCount} className="font-sans">{user.professionalSummary.length}/250</Text>
           </View>
-          <TextInput 
+          <TextInput accessibilityLabel="Professional summary" 
             style={[styles.input, styles.textArea]} 
             value={user.professionalSummary} 
             onChangeText={(txt) => updateField('professionalSummary', txt.slice(0, 250))}
@@ -336,8 +336,8 @@ export default function EditProfileScreen() {
             {user.technicalSkills.map((skill, idx) => (
               <View key={idx} style={styles.editableTag}>
                 <Text style={styles.tagText} className="font-sans">{skill}</Text>
-                <TouchableOpacity onPress={() => removeSkill(skill, true)} style={styles.removeTag}>
-                  <X size={12} color="#8A8D9F" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${skill}`} hitSlop={10} onPress={() => removeSkill(skill, true)} style={styles.removeTag}>
+                  <X size={12} color={Colors.textMuted} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -348,8 +348,8 @@ export default function EditProfileScreen() {
             {user.softSkills.map((skill, idx) => (
               <View key={idx} style={styles.editableTag}>
                 <Text style={styles.tagText} className="font-sans">{skill}</Text>
-                <TouchableOpacity onPress={() => removeSkill(skill, false)} style={styles.removeTag}>
-                  <X size={12} color="#8A8D9F" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${skill}`} hitSlop={10} onPress={() => removeSkill(skill, false)} style={styles.removeTag}>
+                  <X size={12} color={Colors.textMuted} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -365,33 +365,33 @@ export default function EditProfileScreen() {
             <View key={idx} style={styles.itemEditorCard}>
               <View style={styles.editorCardHeader}>
                 <Text style={styles.editorCardIndex} className="font-sans">Experience #{idx + 1}</Text>
-                <TouchableOpacity onPress={() => removeWorkExperience(idx)}>
-                  <Trash2 size={16} color="#ED4C5C" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete experience ${idx + 1}`} hitSlop={10} onPress={() => removeWorkExperience(idx)}>
+                  <Trash2 size={16} color={Colors.error} />
                 </TouchableOpacity>
               </View>
 
-              <TextInput 
+              <TextInput accessibilityLabel="Role" 
                 placeholder="Role (e.g. UI/UX Designer)" 
                 value={exp.role} 
                 onChangeText={(t) => updateWorkExperience(idx, 'role', t)}
                 style={styles.inputCompact}
                 className="font-sans"
               />
-              <TextInput 
+              <TextInput accessibilityLabel="Company" 
                 placeholder="Company (e.g. Ogabassey)" 
                 value={exp.company} 
                 onChangeText={(t) => updateWorkExperience(idx, 'company', t)}
                 style={styles.inputCompact}
                 className="font-sans"
               />
-              <TextInput 
+              <TextInput accessibilityLabel="Location" 
                 placeholder="Location (e.g. Accra, Ghana)" 
                 value={exp.location} 
                 onChangeText={(t) => updateWorkExperience(idx, 'location', t)}
                 style={styles.inputCompact}
                 className="font-sans"
               />
-              <TextInput 
+              <TextInput accessibilityLabel="Duration" 
                 placeholder="Duration (e.g. 2022 – Present)" 
                 value={exp.duration} 
                 onChangeText={(t) => updateWorkExperience(idx, 'duration', t)}
@@ -403,15 +403,15 @@ export default function EditProfileScreen() {
               <Text style={styles.bulletsLabel} className="font-sans">Responsibilities / Accomplishments</Text>
               {exp.bullets.map((b, bIdx) => (
                 <View key={bIdx} style={styles.bulletRow}>
-                  <TextInput 
+                  <TextInput accessibilityLabel="Responsibility" 
                     placeholder="Enter responsibility bullet item"
                     value={b}
                     onChangeText={(t) => updateExperienceBullet(idx, bIdx, t)}
                     style={[styles.inputCompact, { flex: 1, marginBottom: 0 }]}
                     className="font-sans"
                   />
-                  <TouchableOpacity onPress={() => removeExperienceBullet(idx, bIdx)} style={{ marginLeft: 8 }}>
-                    <X size={16} color="#8A8D9F" />
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove this line" hitSlop={10} onPress={() => removeExperienceBullet(idx, bIdx)} style={{ marginLeft: 8 }}>
+                    <X size={16} color={Colors.textMuted} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -445,26 +445,26 @@ export default function EditProfileScreen() {
             <View key={idx} style={styles.itemEditorCard}>
               <View style={styles.editorCardHeader}>
                 <Text style={styles.editorCardIndex} className="font-sans">Education #{idx + 1}</Text>
-                <TouchableOpacity onPress={() => removeEducation(idx)}>
-                  <Trash2 size={16} color="#ED4C5C" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete education ${idx + 1}`} hitSlop={10} onPress={() => removeEducation(idx)}>
+                  <Trash2 size={16} color={Colors.error} />
                 </TouchableOpacity>
               </View>
 
-              <TextInput 
+              <TextInput accessibilityLabel="Degree" 
                 placeholder="Degree (e.g. B.Sc in Computer Science)" 
                 value={edu.degree} 
                 onChangeText={(t) => updateEducation(idx, 'degree', t)}
                 style={styles.inputCompact}
                 className="font-sans"
               />
-              <TextInput 
+              <TextInput accessibilityLabel="Institution" 
                 placeholder="Institution (e.g. University of Ghana)" 
                 value={edu.institution} 
                 onChangeText={(t) => updateEducation(idx, 'institution', t)}
                 style={styles.inputCompact}
                 className="font-sans"
               />
-              <TextInput 
+              <TextInput accessibilityLabel="Duration" 
                 placeholder="Duration (e.g. 2022 – 2024)" 
                 value={edu.duration} 
                 onChangeText={(t) => updateEducation(idx, 'duration', t)}
@@ -492,12 +492,12 @@ export default function EditProfileScreen() {
             <View key={idx} style={styles.itemEditorCard}>
               <View style={styles.editorCardHeader}>
                 <Text style={styles.editorCardIndex} className="font-sans">Project #{idx + 1}</Text>
-                <TouchableOpacity onPress={() => removeProject(idx)}>
-                  <Trash2 size={16} color="#ED4C5C" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete project ${idx + 1}`} hitSlop={10} onPress={() => removeProject(idx)}>
+                  <Trash2 size={16} color={Colors.error} />
                 </TouchableOpacity>
               </View>
 
-              <TextInput 
+              <TextInput accessibilityLabel="Project Name" 
                 placeholder="Project Name" 
                 value={proj.name} 
                 onChangeText={(t) => updateProject(idx, 'name', t)}
@@ -508,15 +508,15 @@ export default function EditProfileScreen() {
               <Text style={styles.bulletsLabel} className="font-sans">Project Details / Bullets</Text>
               {proj.bullets.map((b, bIdx) => (
                 <View key={bIdx} style={styles.bulletRow}>
-                  <TextInput 
+                  <TextInput accessibilityLabel="Project detail" 
                     placeholder="Enter project detail bullet"
                     value={b}
                     onChangeText={(t) => updateProjectBullet(idx, bIdx, t)}
                     style={[styles.inputCompact, { flex: 1, marginBottom: 0 }]}
                     className="font-sans"
                   />
-                  <TouchableOpacity onPress={() => removeProjectBullet(idx, bIdx)} style={{ marginLeft: 8 }}>
-                    <X size={16} color="#8A8D9F" />
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove this line" hitSlop={10} onPress={() => removeProjectBullet(idx, bIdx)} style={{ marginLeft: 8 }}>
+                    <X size={16} color={Colors.textMuted} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -548,15 +548,15 @@ export default function EditProfileScreen() {
           
           {user.certifications.map((cert, idx) => (
             <View key={idx} style={[styles.bulletRow, { marginBottom: 10 }]}>
-              <TextInput 
+              <TextInput accessibilityLabel="Certification Name" 
                 placeholder="Certification Name" 
                 value={cert} 
                 onChangeText={(t) => updateCertification(idx, t)}
                 style={[styles.inputCompact, { flex: 1, marginBottom: 0 }]}
                 className="font-sans"
               />
-              <TouchableOpacity onPress={() => removeCertification(idx)} style={{ marginLeft: 8 }}>
-                <Trash2 size={16} color="#ED4C5C" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Delete certification ${idx + 1}`} hitSlop={10} onPress={() => removeCertification(idx)} style={{ marginLeft: 8 }}>
+                <Trash2 size={16} color={Colors.error} />
               </TouchableOpacity>
             </View>
           ))}
@@ -589,8 +589,8 @@ export default function EditProfileScreen() {
             {user.tools.map((tool, idx) => (
               <View key={idx} style={styles.editableTag}>
                 <Text style={styles.tagText} className="font-sans">{tool}</Text>
-                <TouchableOpacity onPress={() => removeTool(tool)} style={styles.removeTag}>
-                  <X size={12} color="#8A8D9F" />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${tool}`} hitSlop={10} onPress={() => removeTool(tool)} style={styles.removeTag}>
+                  <X size={12} color={Colors.textMuted} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -619,7 +619,7 @@ export default function EditProfileScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle} className="font-sans">Select a Skill</Text>
-              <TouchableOpacity onPress={() => setSkillModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={() => setSkillModalVisible(false)}>
                 <X size={20} color="#1A1A1A" />
               </TouchableOpacity>
             </View>
@@ -655,7 +655,7 @@ export default function EditProfileScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle} className="font-sans">Select a Tool</Text>
-              <TouchableOpacity onPress={() => setToolModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={() => setToolModalVisible(false)}>
                 <X size={20} color="#1A1A1A" />
               </TouchableOpacity>
             </View>
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
   },
   charCount: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   labelRow: {
     flexDirection: 'row',
@@ -765,6 +765,7 @@ const styles = StyleSheet.create({
   addButtonInline: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 40,
     gap: 4,
   },
   addButtonInlineText: {
@@ -775,7 +776,7 @@ const styles = StyleSheet.create({
   skillLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 8,
     marginBottom: 8,
   },
@@ -797,12 +798,12 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 11,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '500',
   },
   removeTag: {
     marginLeft: 6,
-    padding: 2,
+    padding: 4,
   },
   itemEditorCard: {
     backgroundColor: '#FFFFFF',
@@ -821,7 +822,7 @@ const styles = StyleSheet.create({
   editorCardIndex: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   inputCompact: {
     height: 44,
@@ -837,7 +838,7 @@ const styles = StyleSheet.create({
   bulletsLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 6,
     marginBottom: 8,
   },
@@ -850,7 +851,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 4,
+    minHeight: 40,
   },
   addBulletText: {
     fontSize: 12,

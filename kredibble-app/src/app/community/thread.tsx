@@ -126,7 +126,7 @@ export default function ThreadScreen() {
                   {post.senderName}{!!senderTitleOf(post.senderRole) && <Text style={{ fontWeight: '600', color: Colors.primary }}>{'  ·  ' + senderTitleOf(post.senderRole)}</Text>}
                 </Text>
                 <Text style={{ fontSize: 15, lineHeight: 22, color: Colors.textBody }} className="font-sans">{post.body}</Text>
-                <Text style={{ fontSize: 10, marginTop: 6, alignSelf: 'flex-end', color: Colors.textMuted }} className="font-sans">{timeOf(post.createdAt)}</Text>
+                <Text style={{ fontSize: 11, marginTop: 6, alignSelf: 'flex-end', color: Colors.textMuted }} className="font-sans">{timeOf(post.createdAt)}</Text>
               </View>
             }
             ListEmptyComponent={
@@ -150,7 +150,7 @@ export default function ThreadScreen() {
                       </Text>
                     )}
                     <Text style={{ fontSize: 14, lineHeight: 20, color: mine ? Colors.white : Colors.textBody }} className="font-sans">{item.body}</Text>
-                    <Text style={{ fontSize: 10, marginTop: 4, alignSelf: 'flex-end', color: mine ? 'rgba(255,255,255,0.8)' : Colors.textMuted }} className="font-sans">
+                    <Text style={{ fontSize: 11, marginTop: 4, alignSelf: 'flex-end', color: mine ? 'rgba(255,255,255,0.8)' : Colors.textMuted }} className="font-sans">
                       {timeOf(item.createdAt)}
                     </Text>
                   </View>
@@ -162,7 +162,7 @@ export default function ThreadScreen() {
 
         {post && (isManager || post.allowReplies ? (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 12, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: Colors.borderDefault }}>
-            <TextInput
+            <TextInput accessibilityLabel="Write a reply"
               value={draft}
               onChangeText={setDraft}
               placeholder="Write a reply"

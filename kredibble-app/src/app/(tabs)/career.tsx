@@ -185,12 +185,15 @@ export default function CareerScreen() {
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => router.push({ pathname: '/experts/filter', params })}
+              accessibilityRole="button"
+              accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
+              hitSlop={8}
               style={{ width: 32, height: 32, justifyContent: 'center', alignItems: 'center' }}
             >
               <SlidersHorizontal size={18} color={Colors.primary} />
               {filterCount > 0 && (
                 <View style={{ position: 'absolute', top: -2, right: -2, backgroundColor: Colors.primary, borderRadius: 9, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 }}>
-                  <Text style={{ color: Colors.white, fontSize: 10, fontWeight: 'bold' }}>{filterCount}</Text>
+                  <Text style={{ color: Colors.white, fontSize: 11, fontWeight: 'bold' }}>{filterCount}</Text>
                 </View>
               )}
             </TouchableOpacity>

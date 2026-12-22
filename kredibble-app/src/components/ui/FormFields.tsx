@@ -8,17 +8,17 @@ import { Colors } from '../../constants/design';
 export const FieldLabel = ({ text, hint }: { text: string; hint?: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 4 }}>
     <Text style={{ fontSize: 13, color: '#1A1A1A', fontWeight: '500' }} className="font-sans">{text}</Text>
-    {hint ? <Text style={{ fontSize: 12, color: '#A1A1AA' }} className="font-sans">{hint}</Text> : null}
+    {hint ? <Text style={{ fontSize: 12, color: Colors.textMuted }} className="font-sans">{hint}</Text> : null}
   </View>
 );
 
 export const FieldError = ({ message }: { message?: string }) =>
-  message ? <Text style={{ marginTop: 6, fontSize: 12, color: '#DC2626' }} className="font-sans">{message}</Text> : null;
+  message ? <Text style={{ marginTop: 6, fontSize: 12, color: Colors.error }} className="font-sans">{message}</Text> : null;
 
 const boxStyle = (error?: string) => ({
   minHeight: 52,
   borderWidth: 1,
-  borderColor: error ? '#DC2626' : '#EBEBEE',
+  borderColor: error ? Colors.error : '#EBEBEE',
   borderRadius: 12,
   paddingHorizontal: 16,
   flexDirection: 'row' as const,
@@ -45,12 +45,12 @@ export const TextField = ({ label, hint, value, onChangeText, placeholder, keybo
   <View style={{ marginBottom: 20 }}>
     <FieldLabel text={label} hint={hint} />
     <View style={[boxStyle(error), multiline ? { alignItems: 'flex-start', paddingVertical: 12 } : null]}>
-      <TextInput
+      <TextInput accessibilityLabel={label}
         testID={testID}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#A1A1AA"
+        placeholderTextColor={Colors.textPlaceholder}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         multiline={multiline}
@@ -78,8 +78,8 @@ export const DropdownField = ({ label, hint, value, placeholder, onPress, error,
   <View style={{ marginBottom: 20 }}>
     <FieldLabel text={label} hint={hint} />
     <TouchableOpacity testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value || placeholder}`} style={boxStyle(error)}>
-      <Text style={{ fontSize: 14, color: value ? '#1A1A1A' : '#A1A1AA', flex: 1 }} className="font-sans">{value || placeholder}</Text>
-      <ChevronDown size={18} color="#A1A1AA" />
+      <Text style={{ fontSize: 14, color: value ? '#1A1A1A' : Colors.textMuted, flex: 1 }} className="font-sans">{value || placeholder}</Text>
+      <ChevronDown size={18} color={Colors.textMuted} />
     </TouchableOpacity>
     <FieldError message={error} />
   </View>
@@ -92,7 +92,7 @@ export const ChipList = ({ values, onRemove }: { values: string[]; onRemove: (va
       {values.map((value) => (
         <View key={value} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(121, 46, 164, 0.12)', borderRadius: 16, paddingLeft: 12, paddingRight: 6, height: 32 }}>
           <Text style={{ fontSize: 12, color: Colors.primary, fontWeight: '500' }} className="font-sans">{value}</Text>
-          <TouchableOpacity onPress={() => onRemove(value)} accessibilityLabel={`Remove ${value}`} style={{ padding: 6 }}>
+          <TouchableOpacity onPress={() => onRemove(value)} accessibilityLabel={`Remove ${value}`} hitSlop={8} style={{ padding: 6 }}>
             <X size={12} color={Colors.primary} />
           </TouchableOpacity>
         </View>
