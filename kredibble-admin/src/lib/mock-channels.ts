@@ -20,6 +20,10 @@ export interface Channel {
   /** The description (bio) and the profile image URL, when the channel has them. */
   bio?: string;
   avatar?: string;
+  /** Private: only members can find and read it. Missing means public. */
+  visibility?: 'public' | 'private';
+  /** Who a public channel is open to. Missing means everyone. */
+  segments?: string[];
   category: string;
   followers: string;
   postsCount: number;

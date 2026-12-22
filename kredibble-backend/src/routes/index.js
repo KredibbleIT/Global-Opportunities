@@ -52,6 +52,7 @@ import { postChannelMessage, listChannelMessages, getThread, findPost, channelLi
 import { sendAlert } from '../lib/alerts.js';
 import { announceToMembers } from '../lib/channel-notices.js';
 import { unreadCounts } from '../lib/channel-unread.js';
+import { settleVisibilitySwitch, switchVisibility } from '../lib/channel-visibility.js';
 import { evictFromChannelRoom } from '../socket.js';
 import { chatMessageSchema } from '../schemas/ambassador.js';
 import {
@@ -1384,8 +1385,11 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
       const oldPath = previousImage && previousImage !== updates.avatar ? storedPathFromUrl(previousImage) : null;
       if (oldPath?.startsWith('kredibble/')) await deleteImage(oldPath.replace(/\.[a-z0-9]+$/i, '')).catch(() => undefined);
     }
-    Object.assign(channel, updates);
+    const { visibility, ...details } = updates;
+    Object.assign(channel, details);
+    const visibilitySwitch = switchVisibility(channel, visibility, details.requiresApproval);
     await channel.save();
+    if (visibilitySwitch) await settleVisibilitySwitch(channel, req.auth.sub);
     itemResponse(res, toClientObject(channel));
   }));
 

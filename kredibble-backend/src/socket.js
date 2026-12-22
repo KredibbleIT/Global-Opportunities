@@ -147,6 +147,21 @@ export const evictFromChannelRoom = (channelId, userId) => {
   if (io && channelId && userId) io.in(`user_${userId}`).socketsLeave(`channel_${channelId}`);
 };
 
+/**
+ * Take everyone who may no longer read a channel out of its live chat (it was made private). Their app hears `channel_removed`, as for a deleted
+ * channel, so it leaves the channel's screen and drops it from the list.
+ */
+export const evictOutsidersFromChannelRoom = async (channel) => {
+  if (!io) return;
+  const room = `channel_${channel._id}`;
+  const sockets = await io.in(room).fetchSockets();
+  await Promise.all(sockets.map(async (socket) => {
+    if (await canAccessChannel(channel, socket.data.auth)) return;
+    socket.leave(room);
+    socket.emit('channel_removed', { channelId: String(channel._id) });
+  }));
+};
+
 export const getIO = () => {
   if (!io) {
     throw new Error('Socket.io is not initialized!');

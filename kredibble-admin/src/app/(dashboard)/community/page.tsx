@@ -42,6 +42,8 @@ const loadChannels = async (): Promise<Channel[]> => {
     owner: c.visibility === "private" ? `${c.owner ?? "Admin"} (private)` : c.owner ?? "Public",
     bio: c.bio,
     avatar: c.avatar,
+    visibility: c.visibility,
+    segments: c.segments,
     category: c.category,
     followers: c.followers ?? "",
     postsCount: c.postsCount ?? 0,

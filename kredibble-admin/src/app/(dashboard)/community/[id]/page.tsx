@@ -159,6 +159,7 @@ function MockChannelReviewPage() {
             <InfoCard title="Details">
               <KeyValueList
                 items={[
+                  { label: "Visibility", value: channel.visibility === "private" ? "Private (invite only)" : "Public" },
                   { label: "Category", value: channel.category },
                   { label: "Description", value: channel.bio },
                   { label: "Owner", value: channel.owner },
