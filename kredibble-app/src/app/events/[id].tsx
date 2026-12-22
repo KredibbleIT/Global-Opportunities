@@ -10,7 +10,7 @@ import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingBanner } from '../../components/opportunities/ListingBanner';
 import { listingCoverOf } from '../../lib/listing-image';
 import { getEventById, EventItem } from '../../lib/api';
-import { applyUrlOf, offersInAppApply, takesTicketBookings, type Listing } from '../../lib/opportunityListing';
+import { applyUrlOf, offersInAppApply, usesOlderForm, type Listing } from '../../lib/opportunityListing';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
 
@@ -238,7 +238,7 @@ export default function EventDetailScreen() {
 
       {/* Pinned at the bottom: the event's own website and/or the in-app application; tickets for older events */}
       <BottomSafeBar style={styles.footer}>
-        {takesTicketBookings(event) ? (
+        {usesOlderForm(event) ? (
           <TouchableOpacity
             onPress={() => router.push({
               pathname: '/events/booking',

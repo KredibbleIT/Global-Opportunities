@@ -7,9 +7,10 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { MatchBadge } from '../../components/ui/MatchBadge';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { detailPictureOf } from '../../lib/listing-image';
-import { grantDeadlineLabel, isGrantEnded } from '../../lib/opportunityListing';
+import { applyUrlOf, fundingOf, grantDeadlineLabel, isGrantEnded, offersInAppApply, orgOf, usesOlderForm } from '../../lib/opportunityListing';
 import { getGrantById, Grant } from '../../lib/api';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
@@ -81,6 +82,10 @@ export default function GrantDetailScreen() {
   }
 
   const picture = detailPictureOf(grant);
+  const organisation = grant.org || orgOf(grant);
+  const budget = grant.budget || fundingOf(grant);
+  // The footer covers the end of the page, so two buttons need more room below the text.
+  const hasTwoButtons = !!applyUrlOf(grant) && offersInAppApply(grant);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
@@ -105,12 +110,12 @@ export default function GrantDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoButtons && { paddingBottom: 170 }]} showsVerticalScrollIndicator={false}>
         {/* Organization Logo & Info Header Section */}
         <View style={styles.logoHeaderContainer}>
-          <ListingTile uri={picture.uri} fit={picture.fit} initial={grant.initial || (grant.org || grant.company || grant.title || 'G').charAt(0).toUpperCase()} color={grant.logoColor} size={80} radius={16} fontSize={28} style={{ marginBottom: 16 }} />
+          <ListingTile uri={picture.uri} fit={picture.fit} initial={grant.initial || (organisation || grant.title || 'G').charAt(0).toUpperCase()} color={grant.logoColor} size={80} radius={16} fontSize={28} style={{ marginBottom: 16 }} />
           <Text style={styles.companyName} className="font-sans">
-            {grant.org}
+            {organisation}
           </Text>
           <Text style={styles.grantTitle} className="font-sans">
             {grant.title}
@@ -124,7 +129,7 @@ export default function GrantDetailScreen() {
         <View style={styles.metaCard}>
           <View style={{ flex: 1, marginRight: 12 }}>
             <Text style={styles.metaLabel} className="font-sans">Funding Capacity</Text>
-            <Text style={styles.metaValue} className="font-sans">{grant.budget}</Text>
+            <Text style={styles.metaValue} className="font-sans">{budget || 'Not stated'}</Text>
           </View>
           <View style={styles.badge}>
             <Text style={styles.badgeText} className="font-sans">
@@ -156,30 +161,36 @@ export default function GrantDetailScreen() {
             Good to know
           </Text>
           <MatchBadge id={grant.id} row style={{ marginBottom: 10 }} />
+          {!!budget && (
+            <View style={[styles.infoRow, { marginBottom: 10 }]}>
+              <Coins size={16} color={Colors.success} style={{ marginRight: 8 }} />
+              <Text style={styles.infoText} className="font-sans">
+                Budget: {budget}
+              </Text>
+            </View>
+          )}
           <View style={styles.infoRow}>
-            <Coins size={16} color={Colors.success} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Budget: {grant.budget}
-            </Text>
-          </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
             <Calendar size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
             <Text style={styles.infoText} className="font-sans">
-              Deadline: {grantDeadlineLabel(grant) || 'N/A'}
+              Deadline: {grantDeadlineLabel(grant) || 'Not stated'}
             </Text>
           </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <Briefcase size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Sector: {grant.sector || 'Community Project'}
-            </Text>
-          </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <Globe size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              Languages: {grant.languages || 'English'}
-            </Text>
-          </View>
+          {!!grant.sector && (
+            <View style={[styles.infoRow, { marginTop: 10 }]}>
+              <Briefcase size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
+              <Text style={styles.infoText} className="font-sans">
+                Sector: {grant.sector}
+              </Text>
+            </View>
+          )}
+          {!!grant.languages && (
+            <View style={[styles.infoRow, { marginTop: 10 }]}>
+              <Globe size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
+              <Text style={styles.infoText} className="font-sans">
+                Languages: {grant.languages}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Panel 3: Detailed Specifications (Collapsible) */}
@@ -189,7 +200,7 @@ export default function GrantDetailScreen() {
           </Text>
           
           <DetailInfoRow icon={MapPin} label="Eligible Countries" value={grant.location} />
-          <DetailInfoRow icon={Award} label="Funding Agency" value={grant.fundingAgency} />
+          <DetailInfoRow icon={Award} label="Funding Agency" value={grant.fundingAgency || organisation} />
           
           {showAllDetails && (
             <View style={{ marginTop: 12 }}>
@@ -214,14 +225,18 @@ export default function GrantDetailScreen() {
 
       {/* Sticky Footer Apply CTA */}
       <BottomSafeBar style={styles.footer}>
-        <TouchableOpacity
-          onPress={handleApply}
-          style={styles.applyButton}
-        >
-          <Text style={styles.applyButtonText} className="font-sans">
-            Apply for Grant
-          </Text>
-        </TouchableOpacity>
+        {usesOlderForm(grant) ? (
+          <TouchableOpacity
+            onPress={handleApply}
+            style={styles.applyButton}
+          >
+            <Text style={styles.applyButtonText} className="font-sans">
+              Apply for Grant
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <ApplyActions item={grant} />
+        )}
       </BottomSafeBar>
     </SafeAreaView>
   );

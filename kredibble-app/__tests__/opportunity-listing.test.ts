@@ -1,5 +1,5 @@
 import {
-  applyUrlOf, offersInAppApply, takesTicketBookings, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
+  applyUrlOf, offersInAppApply, usesOlderForm, cardChips, daysLeft, deadlineBadge, facetCount, facetValue, facetValues, fundingOf, isClosed, isClosingSoon, matchesFacets, orgOf, placeOf, toLines,
 } from '../src/lib/opportunityListing';
 
 // The helpers behind the category list and the listing screen. ALL DATA IS FAKE.
@@ -75,12 +75,14 @@ describe('apply and text blocks', () => {
     expect(offersInAppApply({ applyUrl: 'javascript:alert(1)' })).toBe(true); // an unusable link counts as none
   });
 
-  // Every event showed "Get tickets", even with a link, and the ticket form cannot find events posted from the dashboard (GOD-T116).
-  it('takes ticket bookings only for an older event without a link', () => {
-    expect(takesTicketBookings({ capacity: 50, status: 'upcoming' })).toBe(true);
-    expect(takesTicketBookings({ capacity: 50, applyUrl: 'https://example.com/event' })).toBe(false);
-    expect(takesTicketBookings({ moderationStatus: 'published', applyUrl: 'https://example.com/event' })).toBe(false);
-    expect(takesTicketBookings({ moderationStatus: 'published' })).toBe(false);
+  // Every event showed "Get tickets" (GOD-T116) and every grant "Apply for Grant" (GOD-T117), even with a link. Neither form can find
+  // listings posted from the dashboard.
+  it('uses the ticket or grant form only for an older event or grant without a link', () => {
+    expect(usesOlderForm({ capacity: 50, status: 'upcoming' })).toBe(true);
+    expect(usesOlderForm({ fundingPool: 5000, status: 'open' })).toBe(true);
+    expect(usesOlderForm({ fundingPool: 5000, applyUrl: 'https://example.com/grant' })).toBe(false);
+    expect(usesOlderForm({ moderationStatus: 'published', applyUrl: 'https://example.com/event' })).toBe(false);
+    expect(usesOlderForm({ moderationStatus: 'published' })).toBe(false);
   });
 
   it('splits a text block into bullet lines', () => {
