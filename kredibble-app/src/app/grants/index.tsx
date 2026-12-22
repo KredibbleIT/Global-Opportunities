@@ -1,6 +1,8 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
+import { ListingTile } from '../../components/opportunities/ListingTile';
+import { listingCoverOf } from '../../lib/listing-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -21,6 +23,7 @@ export type GrantCardData = {
   org: string;
   logoColor?: string;
   initial?: string;
+  imageUri?: string | null;
   description: string;
   viewed?: string;
   status?: 'ended' | 'deadline';
@@ -87,14 +90,7 @@ export const GrantCard = ({ grant, onPress }: { grant: GrantCardData; onPress: (
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <View style={{
-          width: 37, height: 37, borderRadius: 12,
-          backgroundColor: grant.logoColor,
-          justifyContent: 'center', alignItems: 'center',
-          marginRight: 8,
-        }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }}>{grant.initial}</Text>
-        </View>
+        <ListingTile uri={grant.imageUri} initial={grant.initial} color={grant.logoColor} size={37} radius={12} fontSize={16} style={{ marginRight: 8 }} />
 
         <View style={{ flex: 1, marginRight: 8 }}>
           <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">
@@ -172,6 +168,7 @@ export default function GrantsScreen() {
     org: j.org || j.company || j.funder || 'Organization',
     logoColor: j.logoColor || Colors.purple700,
     initial: (j.org || j.company || j.funder || 'G').charAt(0).toUpperCase(),
+    imageUri: listingCoverOf(j),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
     status: j.status && j.status !== 'open' ? 'ended' : 'deadline',

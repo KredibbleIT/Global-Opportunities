@@ -6,6 +6,8 @@ import { ChevronLeft, Bookmark, Clock, MapPin, Copy, ChevronDown, ChevronUp, Glo
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSaved } from '../../lib/useSaved';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ListingBanner } from '../../components/opportunities/ListingBanner';
+import { listingCoverOf } from '../../lib/listing-image';
 import { getEventById, EventItem } from '../../lib/api';
 import { applyUrlOf, type Listing } from '../../lib/opportunityListing';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
@@ -112,12 +114,12 @@ export default function EventDetailScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Main Banner Image Placeholder */}
-        <View style={[styles.banner, { backgroundColor: event.logoColor }]}>
+        <ListingBanner uri={listingCoverOf(event)} style={[styles.banner, { backgroundColor: event.logoColor || Colors.primary }]}>
           <View style={styles.bannerOverlay} />
           <Text style={styles.bannerTheme} className="font-sans">
             {event.theme}
           </Text>
-        </View>
+        </ListingBanner>
 
         {/* Title & Metadata Card */}
         <View style={styles.metaCard}>

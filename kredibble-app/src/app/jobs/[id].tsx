@@ -9,6 +9,8 @@ import { getOpportunityById, applyForOpportunity } from '../../lib/api';
 import { askForCv, lacksCv } from '../../lib/apply-prompt';
 import { stepRoute } from '../../lib/profile-prompts';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ListingTile } from '../../components/opportunities/ListingTile';
+import { detailPictureOf } from '../../lib/listing-image';
 import { useToast } from '../../components/ui/ToastProvider';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
@@ -111,6 +113,8 @@ export default function JobDetailScreen() {
     : [];
   const initial = (job.company || 'J').charAt(0).toUpperCase();
 
+  const picture = detailPictureOf(job);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Navigation Header */}
@@ -137,11 +141,7 @@ export default function JobDetailScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Company Logo Header Section (Centered) */}
         <View style={styles.logoHeaderContainer}>
-          <View
-            style={[styles.logoCircle, { backgroundColor: job.logoColor || Colors.primary }]}
-          >
-            <Text style={styles.logoText}>{initial}</Text>
-          </View>
+          <ListingTile uri={picture.uri} fit={picture.fit} initial={initial} color={job.logoColor} size={74} radius={37} fontSize={24} style={{ marginBottom: 16 }} />
           <Text style={styles.companyName} className="font-sans">
             {job.company}
           </Text>
@@ -269,19 +269,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
     paddingHorizontal: 20,
-  },
-  logoCircle: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: 'bold',
   },
   companyName: {
     fontSize: 12,

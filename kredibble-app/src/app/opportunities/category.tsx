@@ -7,6 +7,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Radius } from '../../constants/design';
 import { useSaved } from '../../lib/useSaved';
 import { MatchBadge } from '../../components/ui/MatchBadge';
+import { ListingTile } from '../../components/opportunities/ListingTile';
+import { listingCoverOf } from '../../lib/listing-image';
 import { getOpportunityCategory } from '../../constants/opportunityCategories';
 import { getOpportunitiesOfTypes } from '../../lib/api';
 import { categoryFilterCount, categoryFilters, EMPTY_CATEGORY_FILTERS, type CategoryFilterState } from '../../lib/categoryFilterStore';
@@ -67,9 +69,7 @@ export function ListingCard({ item, chips, onPress }: { item: Listing; chips: st
       style={{ backgroundColor: Colors.bgCard, borderRadius: Radius.card, padding: 16, marginBottom: 12, opacity: badge.tone === 'closed' ? 0.7 : 1 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' }}>{(org || item.title || '?').charAt(0).toUpperCase()}</Text>
-        </View>
+        <ListingTile uri={listingCoverOf(item)} initial={(org || item.title || '?').charAt(0).toUpperCase()} size={44} radius={12} fontSize={18} />
         <View style={{ flex: 1 }}>
           <Text numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, color: Colors.textBody }} className="font-heading font-semibold">
             {item.title}

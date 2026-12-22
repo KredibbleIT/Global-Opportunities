@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Colors } from '../../constants/design';
+import { listingCoverOf } from '../../lib/listing-image';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -81,6 +82,7 @@ export default function SavedOpportunitiesScreen() {
             company: o.company || 'Company',
             logoColor: o.logoColor || (isIntern ? '#34D399' : Colors.primary),
             initial: (o.company || 'C').charAt(0).toUpperCase(),
+            imageUri: listingCoverOf(o),
             description: o.description || '',
             viewed: viewedByLabel(o.viewersCount),
           };
@@ -111,6 +113,7 @@ export default function SavedOpportunitiesScreen() {
           price: e.price !== undefined ? String(e.price) : '',
           priceNum: Number(e.priceNum) || 0,
           logoColor: Colors.primary,
+          imageUri: listingCoverOf(e),
         }));
         setAllEvents(mappedEvents);
 
@@ -121,6 +124,7 @@ export default function SavedOpportunitiesScreen() {
           org: g.org || g.funder || 'Foundation',
           logoColor: g.logoColor || Colors.purple700,
           initial: (g.org || g.funder || 'G').charAt(0).toUpperCase(),
+          imageUri: listingCoverOf(g),
           description: g.description || '',
           viewed: viewedByLabel(g.viewersCount),
           status: g.status,

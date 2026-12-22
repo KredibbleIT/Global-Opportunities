@@ -53,6 +53,8 @@ export type Grant = {
   id: string;
   title: string;
   org?: string;
+  /** Dashboard grants name the organisation here instead of in `org`. */
+  company?: string;
   funder?: string;
   fundingAgency?: string;
   description: string;

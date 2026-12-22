@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
+import { ListingBanner } from '../../components/opportunities/ListingBanner';
+import { listingCoverOf } from '../../lib/listing-image';
 import { profileStore } from '../../constants/mockProfile';
 import { useToast } from '../../components/ui/ToastProvider';
 import { getEvents } from '../../lib/api';
@@ -29,6 +31,7 @@ export type EventItem = {
   ticketType?: string;
   eventType?: string;
   logoColor?: string;
+  imageUri?: string | null;
   description: string;
 };
 
@@ -61,12 +64,12 @@ export const EventCard = ({ event, onPress }: { event: EventItem; onPress: () =>
       style={styles.cardContainer}
     >
       {/* Banner design - beautiful styled abstract gradient block */}
-      <View style={[styles.banner, { backgroundColor: event.logoColor }]}>
+      <ListingBanner uri={event.imageUri} style={[styles.banner, { backgroundColor: event.logoColor || Colors.primary }]}>
         <View style={styles.bannerOverlay} />
         <Text style={styles.bannerTheme} className="font-sans" numberOfLines={2}>
           {event.theme}
         </Text>
-      </View>
+      </ListingBanner>
 
       {/* Details block */}
       <View style={styles.cardDetails}>
@@ -180,6 +183,7 @@ export default function EventsScreen() {
     ticketType: j.eventTicketType || 'Free',
     eventType: j.eventStyle || 'In-person',
     logoColor: Colors.primary,
+    imageUri: listingCoverOf(j),
     description: j.description || '',
   })).filter(event => {
     if (params.date) {
