@@ -3,6 +3,7 @@ import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { listingCoverOf } from '../../lib/listing-image';
+import { grantDeadlineLabel, isGrantEnded } from '../../lib/opportunityListing';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -171,8 +172,8 @@ export default function GrantsScreen() {
     imageUri: listingCoverOf(j),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
-    status: j.status && j.status !== 'open' ? 'ended' : 'deadline',
-    deadline: j.deadline,
+    status: isGrantEnded(j) ? 'ended' : 'deadline',
+    deadline: grantDeadlineLabel(j),
   }));
 
   return (

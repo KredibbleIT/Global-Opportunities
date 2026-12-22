@@ -9,6 +9,7 @@ import { MatchBadge } from '../../components/ui/MatchBadge';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { ListingTile } from '../../components/opportunities/ListingTile';
 import { detailPictureOf } from '../../lib/listing-image';
+import { grantDeadlineLabel, isGrantEnded } from '../../lib/opportunityListing';
 import { getGrantById, Grant } from '../../lib/api';
 import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
 import { recordView } from '../../lib/views';
@@ -127,7 +128,7 @@ export default function GrantDetailScreen() {
           </View>
           <View style={styles.badge}>
             <Text style={styles.badgeText} className="font-sans">
-              {grant.openStatus || 'Active'}
+              {isGrantEnded(grant) ? 'Ended' : grant.openStatus || 'Active'}
             </Text>
           </View>
         </View>
@@ -164,7 +165,7 @@ export default function GrantDetailScreen() {
           <View style={[styles.infoRow, { marginTop: 10 }]}>
             <Calendar size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
             <Text style={styles.infoText} className="font-sans">
-              Deadline: {grant.deadline || 'N/A'}
+              Deadline: {grantDeadlineLabel(grant) || 'N/A'}
             </Text>
           </View>
           <View style={[styles.infoRow, { marginTop: 10 }]}>

@@ -9,7 +9,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { profileStore } from '../../constants/mockProfile';
 import { useToast } from '../../components/ui/ToastProvider';
-import { getOpportunities } from '../../lib/api';
+import { getAllOpportunities } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
 import { MatchBadge } from '../../components/ui/MatchBadge';
 
@@ -120,7 +120,7 @@ export default function InternshipsScreen() {
     const fetchInternships = async () => {
       setIsLoading(true);
       try {
-        const data = await getOpportunities({
+        const data = await getAllOpportunities({
           type: 'internships',
           q: params.query
         });

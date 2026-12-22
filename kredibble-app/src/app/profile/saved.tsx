@@ -8,7 +8,7 @@ import { ChevronLeft, Bookmark } from 'lucide-react-native';
 import { profileStore } from '../../constants/mockProfile';
 import { getOpportunities, getOpportunityById, getEvents, getGrants } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES } from '../../constants/opportunityCategories';
-import { cardChips, type Listing } from '../../lib/opportunityListing';
+import { cardChips, grantDeadlineLabel, isGrantEnded, type Listing } from '../../lib/opportunityListing';
 import { ListingCard } from '../opportunities/category';
 
 // Import components and types
@@ -127,8 +127,8 @@ export default function SavedOpportunitiesScreen() {
           imageUri: listingCoverOf(g),
           description: g.description || '',
           viewed: viewedByLabel(g.viewersCount),
-          status: g.status,
-          deadline: g.deadline,
+          status: isGrantEnded(g) ? 'ended' : 'deadline',
+          deadline: grantDeadlineLabel(g),
         }));
         setAllGrants(mappedGrants);
 
