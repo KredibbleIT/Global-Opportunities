@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { ChannelMessage, ChannelMessageReaction, ChannelMessageView } from '../models/Community.js';
 import { emitToRoom } from '../socket.js';
 import { POST_REACTIONS } from './channel-posts.js';
+import { markReadUpTo } from './channel-unread.js';
 
 /**
  * Reactions and views on channel announcements, as on a WhatsApp channel. Everyone who can read the channel sees each announcement's
@@ -72,10 +73,12 @@ export async function setMessageReaction({ message, userId, emoji }) {
 
 /**
  * Records that the caller saw these announcements. Each person counts once per announcement, and the sender seeing their own does not.
+ * The channel is then read up to the newest of them (GOD-T120).
  * @param {{ channelId: mongoose.Types.ObjectId, messageIds: string[], userId: string }} input
  * @returns {Promise<number>} how many new views were counted
  */
 export async function recordMessageViews({ channelId, messageIds, userId }) {
+  await markReadUpTo({ Model: ChannelMessage, channelId, ids: messageIds, userId });
   const messages = await ChannelMessage.find({ _id: { $in: messageIds }, channelId, parentId: null, senderId: { $ne: userId } }).select('_id').lean();
   if (messages.length === 0) return 0;
   const result = await ChannelMessageView.bulkWrite(

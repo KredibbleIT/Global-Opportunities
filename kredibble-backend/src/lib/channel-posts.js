@@ -8,6 +8,8 @@
 import mongoose from 'mongoose';
 import { ChannelPost, ChannelPostReaction, ChannelPostResponse, ChannelPostView } from '../models/Community.js';
 import { assertChannelImage } from './channel-image.js';
+import { announceReply } from './channel-notices.js';
+import { markReadUpTo } from './channel-unread.js';
 
 /** The reactions people can pick, in the order the app shows them. */
 export const POST_REACTIONS = ['👍', '❤️', '🎉', '👏', '💡', '🙏'];
@@ -100,6 +102,8 @@ export async function setReaction({ post, userId, emoji }) {
  * @returns {Promise<number>} how many new views were counted
  */
 export async function recordViews({ channelId, postIds, userId }) {
+  // The feed is then read up to the newest of them (GOD-T120).
+  await markReadUpTo({ Model: ChannelPost, channelId, ids: postIds, userId });
   const posts = await ChannelPost.find({ _id: { $in: postIds }, channelId, authorId: { $ne: userId } }).select('_id').lean();
   if (posts.length === 0) return 0;
   const result = await ChannelPostView.bulkWrite(
@@ -142,6 +146,7 @@ export async function addResponse({ post, author, body }) {
     postId: post._id, channelId: post.channelId, authorId: author._id, authorName: author.name || 'Community member', body,
   });
   await ChannelPost.updateOne({ _id: post._id }, { $inc: { responseCount: 1 } });
+  announceReply({ channelId: post.channelId, authorId: post.authorId, replierId: author._id, replierName: author.name, text: body });
   return toResponse(row);
 }
 

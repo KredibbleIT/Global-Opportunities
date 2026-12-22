@@ -4,7 +4,7 @@ import {
 } from '../models/User.js';
 import { SeekerProfile, HirerAccount } from '../models/Profiles.js';
 import { Applicant, Event, EventAttendee, CompanyVerification, VerificationDoc, Opportunity, GrantApplication } from '../models/Platform.js';
-import { Channel, ChannelPost, ChannelPostReaction, ChannelPostResponse, ChannelPostView, CommunityMembership } from '../models/Community.js';
+import { Channel, ChannelPost, ChannelPostReaction, ChannelPostResponse, ChannelPostView, ChannelRead, CommunityMembership } from '../models/Community.js';
 import { Testimonial, Beneficiary } from '../models/AdminPortal.js';
 import { deleteUserMedia } from './storage.js';
 import { env } from '../config/env.js';
@@ -114,6 +114,7 @@ export async function purgeUserData(user, { deleteMedia = deleteUserMedia } = {}
     ChannelPostResponse.updateMany(where.postResponses, { $set: { authorName: DELETED_NAME, authorId: null } }),
     ChannelPostReaction.deleteMany(where.postReactions),
     ChannelPostView.deleteMany(where.postViews),
+    ChannelRead.deleteMany({ userId }),
     Channel.updateMany(where.channels, { $set: { createdBy: null } }),
     Opportunity.updateMany(
       { ...where.opportunities, moderationStatus: { $in: LIVE_OPPORTUNITY_STATUSES } },

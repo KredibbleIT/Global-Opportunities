@@ -1,6 +1,7 @@
 import { ChannelMessage } from '../models/Community.js';
 import { emitToRoom } from '../socket.js';
 import { withMessageEngagement } from './channel-message-engagement.js';
+import { announceReply, announceToMembers } from './channel-notices.js';
 
 /**
  * Channel messages work like WhatsApp Channels:
@@ -24,7 +25,10 @@ export const toChatMessage = (message, replyCount = 0) => ({
   createdAt: message.createdAt,
 });
 
-/** Persist one message and broadcast the saved record to everyone in the channel room. */
+/**
+ * Persist one message and broadcast the saved record to everyone in the channel room. Members are notified of an announcement, and the
+ * author of an announcement of a reply to it (GOD-T120).
+ */
 export const postChannelMessage = async ({ channel, sender, body, parentId = null, allowReplies = false }) => {
   const message = await ChannelMessage.create({
     channelId: channel._id,
@@ -38,6 +42,12 @@ export const postChannelMessage = async ({ channel, sender, body, parentId = nul
   });
   const payload = toChatMessage(message);
   emitToRoom(`channel_${channel._id}`, 'chat_message', payload);
+  if (parentId) {
+    const parent = await ChannelMessage.findById(parentId).select('senderId').lean();
+    announceReply({ channelId: channel._id, authorId: parent?.senderId, replierId: sender._id, replierName: sender.name, text: body });
+  } else {
+    announceToMembers({ channel, authorId: sender._id, authorName: sender.name, text: body });
+  }
   return payload;
 };
 

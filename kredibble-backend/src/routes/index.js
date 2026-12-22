@@ -49,6 +49,9 @@ import { shareLinkFor } from '../lib/share-links.js';
 import { searchLimiter, chatLimiter, testimonialLimiter, referenceDataLimiter } from '../lib/rate-limiters.js';
 import { normalizeLegacyRole } from '../lib/permissions.js';
 import { postChannelMessage, listChannelMessages, getThread, findPost } from '../lib/chat.js';
+import { sendAlert } from '../lib/alerts.js';
+import { announceToMembers } from '../lib/channel-notices.js';
+import { unreadCounts } from '../lib/channel-unread.js';
 import { evictFromChannelRoom } from '../socket.js';
 import { chatMessageSchema } from '../schemas/ambassador.js';
 import {
@@ -233,6 +236,8 @@ const collectionRoutes = ({
   populateAlways = false,
   // async (items, req) => items; runs on presented items for GET / and GET /:id.
   decorate = null,
+  // async (before, after) => void; runs after a PATCH was saved. `before` is the record as it was.
+  onUpdated = null,
 }) => {
   const router = Router();
   const policy = RESOURCE_POLICIES[policyKey] || null;
@@ -395,6 +400,7 @@ const collectionRoutes = ({
           metadata: { updatedFields: Object.keys(data), adminFields: Object.keys(data).filter(k => policy.adminUpdateFields?.includes(k)) },
         });
       }
+      if (onUpdated) await onUpdated(existing, item);
 
       itemResponse(res, normalizeOut ? normalizeOut(item) : toClientObject(item));
     }),
@@ -544,6 +550,25 @@ const notificationReadScope = (req) => {
       ...(req.auth?.sub ? [{ userId: req.auth.sub }] : []),
     ],
   };
+};
+
+/** The user behind a hirer reference: some records hold the hirer's account id, others the user's own id. */
+const findHirerUserId = async (...ids) => {
+  const known = ids.filter((id) => id && mongoose.isValidObjectId(String(id)));
+  if (known.length === 0) return null;
+  const account = await HirerAccount.findOne({ $or: [{ _id: { $in: known } }, { userId: { $in: known } }] }).select('userId').lean();
+  return account?.userId ?? null;
+};
+
+const VERIFICATION_NOTICES = Object.freeze({
+  approved: { title: 'Company verified', message: 'Your company has been verified by the Global Opportunity Desk.' },
+  rejected: { title: 'Company verification update', message: 'We could not verify your company with the documents you sent. Open Verification to see what is needed.' },
+});
+
+/** GOD-T120: tells the hirer when the Desk decides on their company ("Verification updates" in Manage notifications). */
+const tellHirerAboutVerification = async (before, after) => {
+  const notice = before.overallStatus !== after.overallStatus && VERIFICATION_NOTICES[after.overallStatus];
+  if (notice) await sendAlert(await findHirerUserId(after.hirerId), 'verificationUpdates', { ...notice, type: 'verification' });
 };
 
 // --- Community ------------------------------------------------------------
@@ -865,6 +890,7 @@ const mountAdminDataRoutes = (router) => {
   adminCollection('/verification/companies', {
     Model: CompanyVerification, resourceName: 'Company verification', policyKey: 'verification/companies', screen: 'verification', // gitleaks:allow
     searchFields: ['name', 'industry', 'companyEmail'], filterFields: ['overallStatus'],
+    onUpdated: tellHirerAboutVerification,
   });
   adminCollection('/verification/documents', {
     Model: VerificationDoc, resourceName: 'VerificationDoc', policyKey: 'verification/documents', screen: 'verification',
@@ -1270,10 +1296,14 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const memberOf = new Set(membershipChannelIds.map(String));
     const creatorIds = [...new Set(channels.map((c) => toId(c.createdBy)).filter(Boolean))];
     const adminCreators = new Set((await User.find({ _id: { $in: creatorIds }, role: ADMIN }).select('_id').lean()).map((u) => String(u._id)));
+    const isFollowed = (channel) => Boolean(me) && (memberOf.has(String(channel._id)) || isChannelCreator(channel, req.auth) || isLegacyMember(channel, me));
+    // `unreadCount` (GOD-T120): what is new in a channel the caller follows.
+    const unread = me ? await unreadCounts(channels.filter(isFollowed), me) : new Map();
     listResponse(res, channels.map((channel) => ({
       ...toClientObject(channel),
-      followed: Boolean(me) && (memberOf.has(String(channel._id)) || isChannelCreator(channel, req.auth) || isLegacyMember(channel, me)),
+      followed: isFollowed(channel),
       announcement: adminCreators.has(toId(channel.createdBy)),
+      ...(unread.has(String(channel._id)) ? { unreadCount: unread.get(String(channel._id)) } : {}),
     })), total, page, limit);
   }));
 
@@ -1522,6 +1552,7 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     });
     await post.save();
     await Channel.findByIdAndUpdate(channel._id, { $inc: { postsCount: 1 } });
+    announceToMembers({ channel, authorId: req.auth.sub, authorName: author?.name, text: title || body });
 
     await auditReq(req, {
       action: AUDIT_ACTIONS.ADMIN_USER_UPDATE,
@@ -1889,6 +1920,7 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     ownerField: 'hirerId',
     enablePopulate,
     assertWritable: assertVerificationCompanyWritable,
+    onUpdated: tellHirerAboutVerification,
   }));
 
   // Special nested routes
@@ -1937,6 +1969,11 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
       outcome: 'success',
       metadata: { opportunityId: String(opportunity._id), referred: Boolean(ambassador) },
     });
+    const hirerUserId = await findHirerUserId(opportunity.hirerId, opportunity.createdBy);
+    if (String(hirerUserId) !== req.auth.sub) {
+      const person = applicant.name || (await User.findById(req.auth.sub).select('name').lean())?.name || 'Someone';
+      await sendAlert(hirerUserId, 'newApplicants', { title: 'New applicant', message: `${person} applied for ${opportunity.title}.`, type: 'applicant' });
+    }
 
     res.status(201).json({ data: toClientObject(applicant) });
   }));
@@ -2068,8 +2105,18 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const applicant = await verifyApplicantAccess(req, req.params.id);
     // SEC-056: Hirers can update status; Seekers can't update status, but can update resume
     const updates = buildUpdatePayload(RESOURCE_POLICIES.applicants, req.body, req.auth.role);
+    const previousStatus = applicant.status;
     Object.assign(applicant, updates);
     await applicant.save();
+    if (applicant.status !== previousStatus) {
+      // "Interview invitations" and "Application status updates" are two switches in Manage notifications.
+      const opportunity = await Opportunity.findById(applicant.opportunityId).select('title company').lean();
+      const role = `${opportunity?.title ?? 'an opportunity'}${opportunity?.company ? ` at ${opportunity.company}` : ''}`;
+      const isInterview = /^interview/i.test(applicant.status);
+      await sendAlert(applicant.seekerId, isInterview ? 'interviewInvites' : 'statusUpdates', isInterview
+        ? { title: 'Interview invitation', message: `You have been selected for an interview for ${role}.`, type: 'application', priority: 'high' }
+        : { title: 'Application update', message: `Your application for ${role} is now: ${applicant.status}.`, type: 'application' });
+    }
     itemResponse(res, toClientObject(applicant));
   }));
 
