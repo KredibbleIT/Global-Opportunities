@@ -22,7 +22,9 @@ const TabIcon = ({ Icon, focused, label }: { Icon: any; focused: boolean; label:
     )}
     <Text
       numberOfLines={1}
-      style={{ fontSize: 10, marginTop: 4, color: focused ? Colors.tabIconActive : Colors.tabIcon, fontWeight: focused ? '600' : '400' }}
+      // Five names share the width of the screen: they grow with the phone's text size only as far as they fit.
+      maxFontSizeMultiplier={1.3}
+      style={{ fontSize: 11, marginTop: 4, color: focused ? Colors.tabIconActive : Colors.tabIcon, fontWeight: focused ? '600' : '400' }}
       className="font-sans"
     >
       {label}

@@ -49,7 +49,7 @@ export default function ManageProfileScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.replace('/(tabs)/profile')}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -61,6 +61,8 @@ export default function ManageProfileScreen() {
           onPress={() => router.push('/profile/edit')}
           style={styles.editButton}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          hitSlop={8}
         >
           <Text style={styles.editButtonText} className="font-sans">Edit</Text>
         </TouchableOpacity>
@@ -73,7 +75,7 @@ export default function ManageProfileScreen() {
           
           {user.verified && (
             <View style={styles.verifiedBadge}>
-              <Check size={12} color="#16A34A" strokeWidth={3} style={{ marginRight: 4 }} />
+              <Check size={12} color={Colors.success} strokeWidth={3} style={{ marginRight: 4 }} />
               <Text style={styles.verifiedText} className="font-sans">Verified</Text>
             </View>
           )}
@@ -105,7 +107,7 @@ export default function ManageProfileScreen() {
               onPress={() => user.email && handleCopy(user.email, 'Email')}
             >
               <Text style={styles.contactLabel} className="font-sans">Email</Text>
-              <Copy size={11} color="#8A8D9F" style={{ marginLeft: 4 }} />
+              <Copy size={11} color={Colors.textMuted} style={{ marginLeft: 4 }} />
             </TouchableOpacity>
             <Text numberOfLines={1} style={styles.contactValue} className="font-sans">{user.email}</Text>
           </View>
@@ -135,7 +137,7 @@ export default function ManageProfileScreen() {
               onPress={() => user.phone && handleCopy(user.phone, 'Phone Number')}
             >
               <Text style={styles.contactLabel} className="font-sans">Number</Text>
-              <Copy size={11} color="#8A8D9F" style={{ marginLeft: 4 }} />
+              <Copy size={11} color={Colors.textMuted} style={{ marginLeft: 4 }} />
             </TouchableOpacity>
             <Text numberOfLines={1} style={styles.contactValue} className="font-sans">{user.phone || 'Not added'}</Text>
           </View>
@@ -304,7 +306,7 @@ const styles = StyleSheet.create({
   },
   emptyHint: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 4,
   },
   avatar: {
@@ -324,8 +326,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   verifiedText: {
-    fontSize: 10,
-    color: '#16A34A',
+    fontSize: 11,
+    color: Colors.success,
     fontWeight: '600',
   },
   userName: {
@@ -385,7 +387,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   contactLabel: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#17121F',
     fontWeight: '300',
   },

@@ -70,7 +70,7 @@ export default function ApplicationsStatusScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -110,7 +110,7 @@ export default function ApplicationsStatusScreen() {
           </View>
         ) : error ? (
           <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: '#ED4C5C', marginBottom: 12 }]} className="font-sans">{error}</Text>
+            <Text style={[styles.emptyText, { color: Colors.error, marginBottom: 12 }]} className="font-sans">{error}</Text>
             <TouchableOpacity onPress={handleRetry} style={[styles.subFilterPill, styles.activeSubFilterPill]}>
               <Text style={styles.activeSubFilterText} className="font-sans">Retry</Text>
             </TouchableOpacity>
@@ -216,7 +216,8 @@ const styles = StyleSheet.create({
   },
   subFilterPill: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    minHeight: 40,
+    justifyContent: 'center',
     borderRadius: 9999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
   },
   subFilterText: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '500',
   },
   activeSubFilterText: {
@@ -278,12 +279,12 @@ const styles = StyleSheet.create({
   },
   companyText: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 2,
   },
   descriptionText: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     lineHeight: 18,
     marginTop: 12,
   },
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
   },
   appliedCountText: {
     fontSize: 11,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   statusBadge: {
     paddingHorizontal: 12,
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   emptyTextCentered: {
     textAlign: 'center',

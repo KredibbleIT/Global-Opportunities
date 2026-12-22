@@ -19,8 +19,8 @@ const HERO_HEIGHT = 220;
 const TONES: Record<BadgeTone, { bg: string; fg: string }> = {
   soon: { bg: '#FEF3C7', fg: '#B45309' },
   open: { bg: '#DCFCE7', fg: '#15803D' },
-  closed: { bg: '#FEE2E2', fg: '#DC2626' },
-  none: { bg: '#EEF0F6', fg: '#6B7280' },
+  closed: { bg: '#FEE2E2', fg: Colors.error },
+  none: { bg: '#EEF0F6', fg: Colors.textMuted },
 };
 
 export type DetailButton = { label: string; onPress: () => void; disabled?: boolean; testID?: string; hint?: string };
@@ -171,7 +171,7 @@ export function OverviewSection({ title = 'Overview', text }: { title?: string; 
   return (
     <DetailSection title={title}>
       <CollapsibleRichText text={text} expanded={expanded} collapsedLines={3} textStyle={{ fontSize: 13, color: Colors.textMuted, lineHeight: 18 }} />
-      <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} onPress={() => setExpanded(!expanded)}>
+      <TouchableOpacity accessibilityRole="button" hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 8 }} onPress={() => setExpanded(!expanded)}>
         <Text style={{ fontSize: 13, color: Colors.primary, marginRight: 4 }} className="font-sans font-medium">{expanded ? 'Read less' : 'Read more'}</Text>
         {expanded ? <ChevronUp size={14} color={Colors.primary} /> : <ChevronDown size={14} color={Colors.primary} />}
       </TouchableOpacity>

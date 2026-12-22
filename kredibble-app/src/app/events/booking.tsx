@@ -123,7 +123,7 @@ export default function TicketBookingScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.canGoBack() ? router.back() : router.replace(`/events/${event.id}`)}
           style={styles.backButton}
         >
@@ -195,7 +195,7 @@ export default function TicketBookingScreen() {
 
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel} className="font-sans">Full name*</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Full name"
                 placeholder="e.g. Enoch Mensah"
                 placeholderTextColor={Colors.textPlaceholder}
                 value={fullName}
@@ -207,7 +207,7 @@ export default function TicketBookingScreen() {
 
             <View style={[styles.inputGroup, { marginTop: 16 }]}>
               <Text style={styles.inputLabel} className="font-sans">Email address*</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Email address"
                 placeholder="e.g. enoch@example.com"
                 placeholderTextColor={Colors.textPlaceholder}
                 keyboardType="email-address"
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(22, 163, 74, 0.1)',
   },
   freeBadgeText: {
-    color: '#16A34A',
+    color: Colors.success,
     fontWeight: FontWeight.bold,
   },
   paidBadge: {
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: Colors.primaryTransparent,
     borderRadius: 10,
     padding: 12,
     marginBottom: 16,

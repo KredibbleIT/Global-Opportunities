@@ -240,7 +240,7 @@ export default function LoginScreen() {
             Welcome Back
           </Text>
           <Text
-            style={{ fontSize: 14, color: '#8A8D9F', marginBottom: 14 }}
+            style={{ fontSize: 14, color: Colors.textMuted, marginBottom: 14 }}
             className="font-sans"
           >
             Continue exploring global opportunities.
@@ -250,9 +250,11 @@ export default function LoginScreen() {
           <View style={{ flexDirection: 'row', backgroundColor: '#EBEBEE', borderRadius: 10, padding: 4, marginBottom: 16 }}>
             <TouchableOpacity
               onPress={() => setRole('seeker')}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: role === 'seeker' }}
               style={{
                 flex: 1,
-                paddingVertical: 10,
+                minHeight: 44,
                 justifyContent: 'center',
                 alignItems: 'center',
                 backgroundColor: role === 'seeker' ? '#FFFFFF' : 'transparent',
@@ -263,7 +265,7 @@ export default function LoginScreen() {
                 style={{
                   fontSize: 13,
                   fontWeight: '600',
-                  color: role === 'seeker' ? Colors.primary : '#8A8D9F',
+                  color: role === 'seeker' ? Colors.primary : Colors.textMuted,
                 }}
                 className="font-sans"
               >
@@ -272,9 +274,11 @@ export default function LoginScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setRole('hirer')}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: role === 'hirer' }}
               style={{
                 flex: 1,
-                paddingVertical: 10,
+                minHeight: 44,
                 justifyContent: 'center',
                 alignItems: 'center',
                 backgroundColor: role === 'hirer' ? '#FFFFFF' : 'transparent',
@@ -287,7 +291,7 @@ export default function LoginScreen() {
                 style={{
                   fontSize: 13,
                   fontWeight: '600',
-                  color: role === 'hirer' ? Colors.primary : '#8A8D9F',
+                  color: role === 'hirer' ? Colors.primary : Colors.textMuted,
                 }}
                 className="font-sans"
               >
@@ -302,11 +306,11 @@ export default function LoginScreen() {
               Email
             </Text>
             <View style={{ height: 48, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
-              <TextInput
+              <TextInput accessibilityLabel="Email"
                 value={email}
                 onChangeText={setEmail}
                 placeholder={role === 'hirer' ? 'Enter company email address' : 'Enter your email address'}
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={Colors.textPlaceholder}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
@@ -321,17 +325,17 @@ export default function LoginScreen() {
               Password
             </Text>
             <View style={{ height: 48, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF' }}>
-              <TextInput
+              <TextInput accessibilityLabel="Password"
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Enter your password"
-                placeholderTextColor="#A1A1AA"
+                placeholderTextColor={Colors.textPlaceholder}
                 secureTextEntry={!showPassword}
                 style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
                 className="font-sans"
               />
-              <TouchableOpacity onPress={() => setShowPassword(v => !v)} style={{ padding: 4 }}>
-                {showPassword ? <EyeOff size={18} color="#A1A1AA" /> : <Eye size={18} color="#A1A1AA" />}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} hitSlop={10} onPress={() => setShowPassword(v => !v)} style={{ padding: 4 }}>
+                {showPassword ? <EyeOff size={18} color={Colors.textMuted} /> : <Eye size={18} color={Colors.textMuted} />}
               </TouchableOpacity>
             </View>
           </View>
@@ -349,19 +353,19 @@ export default function LoginScreen() {
             >
               <View style={{
                 width: 16, height: 16, borderWidth: 1,
-                borderColor: rememberMe ? Colors.primary : '#C4C4C4',
+                borderColor: rememberMe ? Colors.primary : Colors.borderInput,
                 borderRadius: 4,
                 backgroundColor: rememberMe ? Colors.primary : 'transparent',
                 justifyContent: 'center', alignItems: 'center', marginRight: 8,
               }}>
                 {rememberMe && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
               </View>
-              <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">
+              <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">
                 Remember me
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={openForgotSheet}>
+            <TouchableOpacity onPress={openForgotSheet} accessibilityRole="button" hitSlop={14}>
               <Text style={{ fontSize: 13, color: Colors.primary, textDecorationLine: 'underline' }} className="font-sans">
                 Forgot password?
               </Text>
@@ -369,7 +373,7 @@ export default function LoginScreen() {
           </View>
 
           {authError ? (
-            <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 12 }} className="font-sans">
+            <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 12 }} className="font-sans">
               {authError}
             </Text>
           ) : null}
@@ -379,12 +383,12 @@ export default function LoginScreen() {
             disabled={!isLoginActive}
             onPress={handleLogin}
             style={{
-              height: Size.controlHeight, backgroundColor: isLoginActive ? Colors.primary : Colors.primary10, borderRadius: Radius.control,
+              height: Size.controlHeight, backgroundColor: isLoginActive ? Colors.primary : Colors.divider, borderRadius: Radius.control,
               justifyContent: 'center', alignItems: 'center', marginBottom: 18,
 
             }}
           >
-            <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }} className="font-sans">
+            <Text style={{ fontSize: 15, color: isLoginActive ? Colors.white : Colors.textMuted, fontWeight: 'bold' }} className="font-sans">
               {isSubmitting ? 'Logging in...' : 'Login'}
             </Text>
           </TouchableOpacity>
@@ -417,7 +421,7 @@ export default function LoginScreen() {
             <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">
               Don&apos;t have an account?{' '}
             </Text>
-            <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
+            <TouchableOpacity onPress={() => router.push('/(auth)/signup')} accessibilityRole="button" hitSlop={14}>
               <Text style={{ fontSize: 13, color: Colors.primary, fontWeight: 'bold' }} className="font-sans">
                 Sign up
               </Text>
@@ -438,7 +442,7 @@ export default function LoginScreen() {
           <Text style={{ fontSize: 18, fontWeight: 'bold', color: Colors.primary, textAlign: 'center', marginBottom: 10 }} className="font-sans">
             Password Reset Successful
           </Text>
-          <Text style={{ fontSize: 14, color: '#8A8D9F', textAlign: 'center', lineHeight: 22, marginBottom: 40 }} className="font-sans">
+          <Text style={{ fontSize: 14, color: Colors.textMuted, textAlign: 'center', lineHeight: 22, marginBottom: 40 }} className="font-sans">
             Your password has been updated successfully.
           </Text>
 
@@ -492,7 +496,7 @@ export default function LoginScreen() {
                   Forgot Password?
                 </Text>
 
-                <Text style={{ fontSize: 12, color: '#8A8D9F', lineHeight: 18, marginBottom: 28 }} className="font-sans">
+                <Text style={{ fontSize: 12, color: Colors.textMuted, lineHeight: 18, marginBottom: 28 }} className="font-sans">
                   Enter your email address and we&apos;ll send you a link to reset your password.
                 </Text>
 
@@ -501,11 +505,11 @@ export default function LoginScreen() {
                 </Text>
 
                 <View style={{ height: 48, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#FFFFFF', marginBottom: 16 }}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Email"
                     value={forgotEmail}
                     onChangeText={setForgotEmail}
                     placeholder="Enter your email address"
-                    placeholderTextColor="#A1A1AA"
+                    placeholderTextColor={Colors.textPlaceholder}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
@@ -514,7 +518,7 @@ export default function LoginScreen() {
                 </View>
 
                 {forgotError ? (
-                  <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 16 }} className="font-sans">
+                  <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 16 }} className="font-sans">
                     {forgotError}
                   </Text>
                 ) : null}
@@ -522,9 +526,9 @@ export default function LoginScreen() {
                 <TouchableOpacity
                   disabled={!isForgotValid}
                   onPress={handleSendCode}
-                  style={{ height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isForgotValid ? Colors.primary : Colors.primary10 }}
+                  style={{ height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isForgotValid ? Colors.primary : Colors.divider }}
                 >
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">
+                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: isForgotValid ? Colors.white : Colors.textMuted }} className="font-sans">
                     {isForgotSubmitting ? 'Sending...' : 'Send'}
                   </Text>
                 </TouchableOpacity>
@@ -535,7 +539,7 @@ export default function LoginScreen() {
                   Enter Verification code
                 </Text>
 
-                <Text style={{ fontSize: 12, color: '#8A8D9F', lineHeight: 18, marginBottom: 32 }} className="font-sans">
+                <Text style={{ fontSize: 12, color: Colors.textMuted, lineHeight: 18, marginBottom: 32 }} className="font-sans">
                   We have sent a code to{' '}
                   <Text style={{ color: '#1A1A1A', fontWeight: 'bold' }}>{forgotEmail}</Text>
                 </Text>
@@ -543,7 +547,7 @@ export default function LoginScreen() {
                 {/* OTP boxes */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
                   {otpValues.map((val, i) => (
-                    <TextInput
+                    <TextInput accessibilityLabel={`Digit ${i + 1} of the code`}
                       key={i}
                       ref={el => { otpRefs.current[i] = el; }}
                       value={val}
@@ -569,19 +573,19 @@ export default function LoginScreen() {
                 </View>
 
                 {forgotError ? (
-                  <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 16 }} className="font-sans">
+                  <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 16 }} className="font-sans">
                     {forgotError}
                   </Text>
                 ) : null}
 
                 {/* Resend countdown */}
                 <View style={{ flexDirection: 'row', marginBottom: 32 }}>
-                  <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Resend code </Text>
+                  <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Resend code </Text>
                   <TouchableOpacity
                     disabled={timeLeft > 0 || isForgotSubmitting}
                     onPress={handleResendCode}
                   >
-                    <Text style={{ fontSize: 13, color: timeLeft > 0 || isForgotSubmitting ? '#8A8D9F' : Colors.primary, fontWeight: 'bold' }} className="font-sans">
+                    <Text style={{ fontSize: 13, color: timeLeft > 0 || isForgotSubmitting ? Colors.textMuted : Colors.primary, fontWeight: 'bold' }} className="font-sans">
                       {timeLeft > 0 ? `(${countdownLabel})` : isForgotSubmitting ? '(Sending...)' : 'Resend'}
                     </Text>
                   </TouchableOpacity>
@@ -593,9 +597,9 @@ export default function LoginScreen() {
                     setForgotError('');
                     setForgotStep('reset');
                   }}
-                  style={{ height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isVerifyActive ? Colors.primary : Colors.primary10 }}
+                  style={{ height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isVerifyActive ? Colors.primary : Colors.divider }}
                 >
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">Verify</Text>
+                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: isVerifyActive ? Colors.white : Colors.textMuted }} className="font-sans">Verify</Text>
                 </TouchableOpacity>
               </>
             ) : forgotStep === 'reset' ? (
@@ -604,41 +608,41 @@ export default function LoginScreen() {
                   Create New Password
                 </Text>
 
-                <Text style={{ fontSize: 12, color: '#8A8D9F', lineHeight: 18, marginBottom: 24 }} className="font-sans">
+                <Text style={{ fontSize: 12, color: Colors.textMuted, lineHeight: 18, marginBottom: 24 }} className="font-sans">
                   Your new password must be different from your previous password.
                 </Text>
 
                 {/* New Password */}
                 <Text style={{ fontSize: 13, color: '#1A1A1A', fontWeight: '500', marginBottom: 8 }} className="font-sans">New Password</Text>
                 <View style={{ height: 48, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', marginBottom: 16 }}>
-                  <TextInput
+                  <TextInput accessibilityLabel="New Password"
                     value={newPassword}
                     onChangeText={setNewPassword}
                     placeholder="Enter your password"
-                    placeholderTextColor="#A1A1AA"
+                    placeholderTextColor={Colors.textPlaceholder}
                     secureTextEntry={!showNewPassword}
                     style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
                     className="font-sans"
                   />
-                  <TouchableOpacity onPress={() => setShowNewPassword(v => !v)} style={{ padding: 4 }}>
-                    {showNewPassword ? <EyeOff size={18} color="#A1A1AA" /> : <Eye size={18} color="#A1A1AA" />}
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={showNewPassword ? 'Hide password' : 'Show password'} hitSlop={10} onPress={() => setShowNewPassword(v => !v)} style={{ padding: 4 }}>
+                    {showNewPassword ? <EyeOff size={18} color={Colors.textMuted} /> : <Eye size={18} color={Colors.textMuted} />}
                   </TouchableOpacity>
                 </View>
 
                 {/* Confirm Password */}
                 <Text style={{ fontSize: 13, color: '#1A1A1A', fontWeight: '500', marginBottom: 8 }} className="font-sans">Confirm Password</Text>
                 <View style={{ height: 48, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', marginBottom: 16 }}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Confirm Password"
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                     placeholder="Confirm your password"
-                    placeholderTextColor="#A1A1AA"
+                    placeholderTextColor={Colors.textPlaceholder}
                     secureTextEntry={!showConfirmPassword}
                     style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
                     className="font-sans"
                   />
-                  <TouchableOpacity onPress={() => setShowConfirmPassword(v => !v)} style={{ padding: 4 }}>
-                    {showConfirmPassword ? <EyeOff size={18} color="#A1A1AA" /> : <Eye size={18} color="#A1A1AA" />}
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'} hitSlop={10} onPress={() => setShowConfirmPassword(v => !v)} style={{ padding: 4 }}>
+                    {showConfirmPassword ? <EyeOff size={18} color={Colors.textMuted} /> : <Eye size={18} color={Colors.textMuted} />}
                   </TouchableOpacity>
                 </View>
 
@@ -647,13 +651,13 @@ export default function LoginScreen() {
                   {passwordRules.map((rule) => {
                     const hasInput = newPassword.length > 0;
                     const bg   = rule.met ? 'rgba(22,163,74,0.2)'  : hasInput ? 'rgba(237,76,92,0.2)' : '#F5F6FA';
-                    const fg   = rule.met ? '#16A34A'               : hasInput ? '#ED4C5C'             : '#8A8D9F';
+                    const fg   = rule.met ? Colors.success               : hasInput ? Colors.error             : Colors.textMuted;
                     return (
                       <View key={rule.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: bg, borderRadius: 8, paddingHorizontal: 14, height: 40 }}>
                         <Text style={{ fontSize: 13, color: fg }} className="font-sans">{rule.label}</Text>
                         {rule.met
-                          ? <Check size={14} color="#16A34A" strokeWidth={2.5} />
-                          : <X size={14} color={hasInput ? '#ED4C5C' : '#A1A1AA'} strokeWidth={2.5} />
+                          ? <Check size={14} color={Colors.success} strokeWidth={2.5} />
+                          : <X size={14} color={hasInput ? Colors.error : Colors.textMuted} strokeWidth={2.5} />
                         }
                       </View>
                     );
@@ -661,7 +665,7 @@ export default function LoginScreen() {
                 </View>
 
                 {forgotError ? (
-                  <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 16 }} className="font-sans">
+                  <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 16 }} className="font-sans">
                     {forgotError}
                   </Text>
                 ) : null}
@@ -669,9 +673,9 @@ export default function LoginScreen() {
                 <TouchableOpacity
                   disabled={!isResetActive}
                   onPress={handleResetPassword}
-                  style={{ height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isResetActive ? Colors.primary : Colors.primary10 }}
+                  style={{ height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isResetActive ? Colors.primary : Colors.divider }}
                 >
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#FFFFFF' }} className="font-sans">
+                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: isResetActive ? Colors.white : Colors.textMuted }} className="font-sans">
                     {isForgotSubmitting ? 'Resetting...' : 'Reset password'}
                   </Text>
                 </TouchableOpacity>
