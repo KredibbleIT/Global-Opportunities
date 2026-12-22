@@ -55,7 +55,8 @@ const buildSnapshot = async (user) => {
   };
 };
 
-const ownAmbassador = async (userOrId) => {
+/** The ambassador record of a user (linked to them, or with their email), or null when they are not a current ambassador. */
+export const ownAmbassador = async (userOrId) => {
   if (!userOrId) return null;
   const user = typeof userOrId === 'object' && userOrId._id
     ? userOrId
