@@ -72,7 +72,7 @@ export default function VerificationCenterScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} className="font-sans">Verification Center</Text>
@@ -82,12 +82,12 @@ export default function VerificationCenterScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.statusBanner, company?.verified ? styles.statusVerified : styles.statusPending]}>
           {company?.verified ? (
-            <ShieldCheck size={22} color="#16A34A" style={{ marginRight: 10 }} />
+            <ShieldCheck size={22} color={Colors.success} style={{ marginRight: 10 }} />
           ) : (
             <ShieldAlert size={22} color="#F6B612" style={{ marginRight: 10 }} />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={[styles.statusTitle, { color: company?.verified ? '#16A34A' : '#B7791F' }]} className="font-sans">
+            <Text style={[styles.statusTitle, { color: company?.verified ? Colors.success : Colors.warning }]} className="font-sans">
               {company?.verified ? 'Verified Enterprise' : 'Verification Pending'}
             </Text>
             <Text style={styles.statusSubtitle} className="font-sans">
@@ -103,7 +103,7 @@ export default function VerificationCenterScreen() {
         {DOC_META.map(doc => (
           <View key={doc.key} style={styles.docRow}>
             <View style={styles.docIconWrap}>
-              <FileText size={18} color="#8A8D9F" />
+              <FileText size={18} color={Colors.textMuted} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.docLabel} className="font-sans">{doc.label}</Text>
@@ -114,19 +114,22 @@ export default function VerificationCenterScreen() {
               <ActivityIndicator size="small" color={Colors.primary} />
             ) : docs[doc.key] === 'done' ? (
               <View style={styles.doneBadge}>
-                <Check size={12} color="#16A34A" strokeWidth={3} />
+                <Check size={12} color={Colors.success} strokeWidth={3} />
               </View>
             ) : (
               <TouchableOpacity
                 onPress={() => handleReupload(doc.key)}
                 style={styles.uploadButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Upload ${doc.label}`}
+                hitSlop={10}
               >
                 <Text style={styles.uploadButtonText} className="font-sans">Upload</Text>
               </TouchableOpacity>
             )}
 
             {docs[doc.key] === 'done' && (
-              <TouchableOpacity onPress={() => handleReupload(doc.key)} style={{ marginLeft: 10 }}>
+              <TouchableOpacity onPress={() => handleReupload(doc.key)} accessibilityRole="button" accessibilityLabel={`Replace ${doc.label}`} hitSlop={14} style={{ marginLeft: 10 }}>
                 <Text style={styles.replaceText} className="font-sans">Replace</Text>
               </TouchableOpacity>
             )}
@@ -156,8 +159,8 @@ const styles = StyleSheet.create({
   statusVerified: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   statusPending: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   statusTitle: { fontSize: 14, fontWeight: '700', marginBottom: 2 },
-  statusSubtitle: { fontSize: 12, color: '#8A8D9F' },
-  sectionHeader: { fontSize: 13, color: '#8A8D9F', fontWeight: '500', marginBottom: 12 },
+  statusSubtitle: { fontSize: 12, color: Colors.textMuted },
+  sectionHeader: { fontSize: 13, color: Colors.textMuted, fontWeight: '500', marginBottom: 12 },
   docRow: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14,
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', marginRight: 12,
   },
   docLabel: { fontSize: 13, fontWeight: '600', color: '#1A1A1A' },
-  docHint: { fontSize: 11, color: '#8A8D9F', marginTop: 2 },
+  docHint: { fontSize: 11, color: Colors.textMuted, marginTop: 2 },
   doneBadge: {
     width: 26, height: 26, borderRadius: 13, backgroundColor: '#DCFCE7',
     justifyContent: 'center', alignItems: 'center',
@@ -177,5 +180,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryTransparent, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
   },
   uploadButtonText: { fontSize: 12, color: Colors.primary, fontWeight: 'bold' },
-  replaceText: { fontSize: 11, color: '#8A8D9F', fontWeight: '500', textDecorationLine: 'underline' },
+  replaceText: { fontSize: 11, color: Colors.textMuted, fontWeight: '500', textDecorationLine: 'underline' },
 });

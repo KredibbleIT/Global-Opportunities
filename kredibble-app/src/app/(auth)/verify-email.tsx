@@ -17,6 +17,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Check, Mail } from 'lucide-react-native';
 import { authStore } from '../../constants/authStore';
 import { requestEmailVerification, verifyEmail, getMobileUser } from '../../lib/api';
+import { Colors } from '../../constants/design';
 
 const LogoImage = () => (
   <Image
@@ -182,7 +183,7 @@ export default function VerifyEmailScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -204,7 +205,7 @@ export default function VerifyEmailScreen() {
         >
           {/* Icon Badge */}
           <View style={styles.iconCircle}>
-            <Mail size={32} color="#6671E4" strokeWidth={2} />
+            <Mail size={32} color={Colors.primary} strokeWidth={2} />
           </View>
 
           {/* Title & Subtitle */}
@@ -222,6 +223,7 @@ export default function VerifyEmailScreen() {
             {digits.map((digit, index) => (
               <TextInput
                 key={index}
+                accessibilityLabel={`Digit ${index + 1} of the code`}
                 ref={(ref) => {
                   inputRefs.current[index] = ref;
                 }}
@@ -252,7 +254,7 @@ export default function VerifyEmailScreen() {
 
           {successMessage ? (
             <View style={styles.successBox}>
-              <Check size={16} color="#16A34A" style={{ marginRight: 6 }} />
+              <Check size={16} color={Colors.success} style={{ marginRight: 6 }} />
               <Text style={styles.successText} className="font-sans">
                 {successMessage}
               </Text>
@@ -272,7 +274,7 @@ export default function VerifyEmailScreen() {
             {isVerifying ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={styles.verifyButtonText} className="font-sans">
+              <Text style={[styles.verifyButtonText, !isComplete && { color: Colors.textMuted }]} className="font-sans">
                 Verify & Continue
               </Text>
             )}
@@ -338,7 +340,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: Colors.primaryTransparent,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
@@ -352,7 +354,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 32,
@@ -382,11 +384,11 @@ const styles = StyleSheet.create({
     color: '#1A1A1A',
   },
   otpInputFilled: {
-    borderColor: '#6671E4',
+    borderColor: Colors.primary,
     backgroundColor: '#F9FAFF',
   },
   otpInputError: {
-    borderColor: '#EF4444',
+    borderColor: Colors.error,
   },
   errorBox: {
     backgroundColor: '#FEF2F2',
@@ -399,7 +401,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   errorText: {
-    color: '#DC2626',
+    color: Colors.error,
     fontSize: 13,
     textAlign: 'center',
   },
@@ -417,21 +419,21 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   successText: {
-    color: '#16A34A',
+    color: Colors.success,
     fontSize: 13,
     fontWeight: '500',
   },
   verifyButton: {
     width: '100%',
     height: 52,
-    backgroundColor: '#6671E4',
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
   },
   disabledButton: {
-    backgroundColor: '#C5C9F0',
+    backgroundColor: Colors.divider,
   },
   verifyButtonText: {
     color: '#FFFFFF',
@@ -444,16 +446,16 @@ const styles = StyleSheet.create({
   },
   resendText: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   timerText: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '600',
   },
   resendActionText: {
     fontSize: 13,
-    color: '#6671E4',
+    color: Colors.primary,
     fontWeight: '600',
   },
 });

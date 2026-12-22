@@ -130,15 +130,15 @@ function PickerSheet({ visible, title, subtitle, searchPlaceholder = 'Search', o
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '80%', minHeight: '55%' }}>
         <View style={{ paddingHorizontal: 24, paddingTop: 20 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#111827' }} className="font-sans">{title}</Text>
-          {subtitle ? <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 4 }} className="font-sans">{subtitle}</Text> : null}
+          {subtitle ? <Text style={{ fontSize: 13, color: Colors.textMuted, marginTop: 4 }} className="font-sans">{subtitle}</Text> : null}
           <View style={{ marginTop: 16, height: 48, borderWidth: 1, borderColor: '#EBEBEE', borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Search size={16} color="#A1A1AA" />
-            <TextInput
+            <Search size={16} color={Colors.textMuted} />
+            <TextInput accessibilityLabel={searchPlaceholder}
               testID="option-search"
               value={query}
               onChangeText={setQuery}
               placeholder={searchPlaceholder}
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={Colors.textPlaceholder}
               autoCapitalize="none"
               style={{ flex: 1, fontSize: 14, color: '#1A1A1A' }}
               className="font-sans"
@@ -152,7 +152,7 @@ function PickerSheet({ visible, title, subtitle, searchPlaceholder = 'Search', o
           keyboardShouldPersistTaps="handled"
           style={{ marginTop: 8 }}
           contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 8 }}
-          ListEmptyComponent={<Text style={{ paddingVertical: 20, fontSize: 13, color: '#8A8D9F' }} className="font-sans">No matches.</Text>}
+          ListEmptyComponent={<Text style={{ paddingVertical: 20, fontSize: 13, color: Colors.textMuted }} className="font-sans">No matches.</Text>}
           renderItem={({ item }) => {
             const active = selected.includes(item.value);
             return (
@@ -163,7 +163,7 @@ function PickerSheet({ visible, title, subtitle, searchPlaceholder = 'Search', o
                 style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}
               >
                 <Text style={{ fontSize: 14, color: active ? Colors.primary : '#1A1A1A', fontWeight: active ? '600' : '400', flex: 1 }} className="font-sans">{item.label ?? item.value}</Text>
-                {item.detail ? <Text style={{ fontSize: 12, color: '#A1A1AA', marginRight: 8 }} className="font-sans">{item.detail}</Text> : null}
+                {item.detail ? <Text style={{ fontSize: 12, color: Colors.textMuted, marginRight: 8 }} className="font-sans">{item.detail}</Text> : null}
                 {active ? <Check size={18} color={Colors.primary} /> : null}
               </TouchableOpacity>
             );
@@ -184,7 +184,7 @@ function PickerSheet({ visible, title, subtitle, searchPlaceholder = 'Search', o
               </View>
             ))}
             <TouchableOpacity onPress={() => setSimilar(null)} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-              <Text style={{ fontSize: 13, color: '#8A8D9F' }} className="font-sans">Cancel</Text>
+              <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">Cancel</Text>
             </TouchableOpacity>
           </View>
         ) : reference && q.length >= 2 && !exact ? (
@@ -206,8 +206,8 @@ function PickerSheet({ visible, title, subtitle, searchPlaceholder = 'Search', o
             </TouchableOpacity>
           </View>
         ) : null}
-        {notice ? <Text style={{ paddingHorizontal: 24, paddingBottom: 8, fontSize: 12, color: '#16A34A' }} className="font-sans">{notice}</Text> : null}
-        {error ? <Text style={{ paddingHorizontal: 24, paddingBottom: 8, fontSize: 12, color: '#DC2626' }} className="font-sans">{error}</Text> : null}
+        {notice ? <Text style={{ paddingHorizontal: 24, paddingBottom: 8, fontSize: 12, color: Colors.success }} className="font-sans">{notice}</Text> : null}
+        {error ? <Text style={{ paddingHorizontal: 24, paddingBottom: 8, fontSize: 12, color: Colors.error }} className="font-sans">{error}</Text> : null}
 
         {multi ? (
           <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>

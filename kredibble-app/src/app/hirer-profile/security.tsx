@@ -63,7 +63,7 @@ export default function HirerSecurityScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} className="font-sans">Manage security</Text>
@@ -73,36 +73,36 @@ export default function HirerSecurityScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Current password</Text>
-          <TextInput
-            style={styles.input} placeholder="Enter your current password" placeholderTextColor="#8A8D9F"
+          <TextInput accessibilityLabel="Current password"
+            style={styles.input} placeholder="Enter your current password" placeholderTextColor={Colors.textMuted}
             secureTextEntry value={currentPassword} onChangeText={setCurrentPassword} className="font-sans"
           />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">New password</Text>
-          <TextInput
-            style={styles.input} placeholder="Enter your new password" placeholderTextColor="#8A8D9F"
+          <TextInput accessibilityLabel="New password"
+            style={styles.input} placeholder="Enter your new password" placeholderTextColor={Colors.textMuted}
             secureTextEntry value={newPassword} onChangeText={setNewPassword} className="font-sans"
           />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel} className="font-sans">Confirm new password</Text>
-          <TextInput
-            style={styles.input} placeholder="Confirm your new password" placeholderTextColor="#8A8D9F"
+          <TextInput accessibilityLabel="Confirm new password"
+            style={styles.input} placeholder="Confirm your new password" placeholderTextColor={Colors.textMuted}
             secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} className="font-sans"
           />
         </View>
 
         {passwordError ? (
-          <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 12 }} className="font-sans">
+          <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 12 }} className="font-sans">
             {passwordError}
           </Text>
         ) : null}
 
         {passwordSuccess ? (
-          <Text style={{ fontSize: 13, color: '#16A34A', marginBottom: 12 }} className="font-sans">
+          <Text style={{ fontSize: 13, color: Colors.success, marginBottom: 12 }} className="font-sans">
             {passwordSuccess}
           </Text>
         ) : null}
@@ -123,12 +123,12 @@ export default function HirerSecurityScreen() {
 
         <TouchableOpacity onPress={openPrivacyPolicy} style={styles.policyRow} activeOpacity={0.7}>
           <Text style={styles.policyLabel} className="font-sans">Privacy Policy</Text>
-          <ExternalLink size={16} color="#8A8D9F" />
+          <ExternalLink size={16} color={Colors.textMuted} />
         </TouchableOpacity>
 
         <TouchableOpacity onPress={openTermsOfService} style={styles.policyRow} activeOpacity={0.7}>
           <Text style={styles.policyLabel} className="font-sans">Terms of Service</Text>
-          <ExternalLink size={16} color="#8A8D9F" />
+          <ExternalLink size={16} color={Colors.textMuted} />
         </TouchableOpacity>
       </ScrollView>
 
@@ -163,10 +163,10 @@ export default function HirerSecurityScreen() {
 
             <View style={{ width: '100%', marginBottom: 16 }}>
               <Text style={styles.fieldLabel} className="font-sans">Confirm Password</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Confirm Password"
                 style={styles.input}
                 placeholder="Enter your password to confirm"
-                placeholderTextColor="#8A8D9F"
+                placeholderTextColor={Colors.textMuted}
                 secureTextEntry={true}
                 value={deletePassword}
                 onChangeText={setDeletePassword}
@@ -175,7 +175,7 @@ export default function HirerSecurityScreen() {
             </View>
 
             {deleteError ? (
-              <Text style={{ fontSize: 13, color: '#ED4C5C', marginBottom: 12, textAlign: 'center' }} className="font-sans">
+              <Text style={{ fontSize: 13, color: Colors.error, marginBottom: 12, textAlign: 'center' }} className="font-sans">
                 {deleteError}
               </Text>
             ) : null}
@@ -237,8 +237,8 @@ const styles = StyleSheet.create({
   },
   disabledButton: { backgroundColor: '#EBEBEE' },
   updateButtonText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
-  disabledButtonText: { color: '#8A8D9F' },
-  sectionHeader: { fontSize: 13, color: '#8A8D9F', fontWeight: '500', marginBottom: 12 },
+  disabledButtonText: { color: Colors.textMuted },
+  sectionHeader: { fontSize: 13, color: Colors.textMuted, fontWeight: '500', marginBottom: 12 },
   toggleRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EBEBEE',
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ED4C5C',
+    color: Colors.error,
   },
   modalOverlay: {
     flex: 1,
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   },
   modalSubtitle: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 24,
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   confirmDeleteButton: {
     flex: 1,
     height: 48,
-    backgroundColor: '#ED4C5C',
+    backgroundColor: Colors.error,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',

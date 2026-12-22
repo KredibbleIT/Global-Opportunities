@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { Colors } from '../../constants/design';
 
 interface DateOfBirthFieldProps {
   day: string;
@@ -23,7 +24,7 @@ export function DateOfBirthField({ day, month, year, onChange, error }: DateOfBi
     flex,
     height: 52,
     borderWidth: 1,
-    borderColor: error ? '#DC2626' : '#EBEBEE',
+    borderColor: error ? Colors.error : '#EBEBEE',
     borderRadius: 12,
     paddingHorizontal: 16,
     backgroundColor: '#FFFFFF',
@@ -44,7 +45,7 @@ export function DateOfBirthField({ day, month, year, onChange, error }: DateOfBi
             if (next.length === 2) monthRef.current?.focus();
           }}
           placeholder="DD"
-          placeholderTextColor="#A1A1AA"
+          placeholderTextColor={Colors.textPlaceholder}
           keyboardType="number-pad"
           maxLength={2}
           style={box(1) as any}
@@ -61,7 +62,7 @@ export function DateOfBirthField({ day, month, year, onChange, error }: DateOfBi
             if (next.length === 2) yearRef.current?.focus();
           }}
           placeholder="MM"
-          placeholderTextColor="#A1A1AA"
+          placeholderTextColor={Colors.textPlaceholder}
           keyboardType="number-pad"
           maxLength={2}
           style={box(1) as any}
@@ -74,7 +75,7 @@ export function DateOfBirthField({ day, month, year, onChange, error }: DateOfBi
           value={year}
           onChangeText={(text) => onChange({ day, month, year: digits(text, 4) })}
           placeholder="YYYY"
-          placeholderTextColor="#A1A1AA"
+          placeholderTextColor={Colors.textPlaceholder}
           keyboardType="number-pad"
           maxLength={4}
           style={box(1.6) as any}
@@ -82,7 +83,7 @@ export function DateOfBirthField({ day, month, year, onChange, error }: DateOfBi
         />
       </View>
       {error ? (
-        <Text style={{ marginTop: 6, fontSize: 12, color: '#DC2626' }} className="font-sans">{error}</Text>
+        <Text style={{ marginTop: 6, fontSize: 12, color: Colors.error }} className="font-sans">{error}</Text>
       ) : null}
     </View>
   );

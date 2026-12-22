@@ -178,7 +178,7 @@ export default function ApplyGrantScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.back()}
           style={styles.circleHeaderButton}
         >
@@ -199,7 +199,7 @@ export default function ApplyGrantScreen() {
         {/* Form Fields */}
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Full Name</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Full Name"
             style={[styles.input, styles.disabledInput]}
             value={autoFilledName}
             editable={false}
@@ -208,7 +208,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Organization Name <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Organization name"
             style={styles.input}
             placeholder="Enter organization name"
             placeholderTextColor={Colors.textMuted}
@@ -219,7 +219,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Email Address</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Email Address"
             style={[styles.input, styles.disabledInput]}
             value={autoFilledEmail}
             editable={false}
@@ -228,7 +228,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Organisation Year of Registration <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Year of registration"
             style={styles.input}
             placeholder="e.g. 2015"
             keyboardType="number-pad"
@@ -240,7 +240,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Country of Registration</Text>
-          <TextInput
+          <TextInput accessibilityLabel="Country of Registration"
             style={styles.input}
             placeholder="Enter country"
             placeholderTextColor={Colors.textMuted}
@@ -251,7 +251,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Project Title <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Project title"
             style={styles.input}
             placeholder="Enter project title"
             placeholderTextColor={Colors.textMuted}
@@ -270,7 +270,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Estimated Budget (in USD) <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Estimated budget in USD"
             style={styles.input}
             placeholder="e.g. 1500"
             keyboardType="numeric"
@@ -285,15 +285,21 @@ export default function ApplyGrantScreen() {
             Have you previously received funding from {grant?.org || 'this organization'}? <Text style={styles.asterisk}>*</Text>
           </Text>
           <View style={styles.radioGroup}>
-            <TouchableOpacity 
-              style={styles.radioOption} 
+            <TouchableOpacity
+              style={styles.radioOption}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: hasReceivedFunding === 'yes' }}
+              hitSlop={12}
               onPress={() => setHasReceivedFunding('yes')}
             >
               <View style={[styles.radioCircle, hasReceivedFunding === 'yes' && styles.radioCircleSelected]} />
               <Text style={styles.radioText} className="font-sans">Yes</Text>
             </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.radioOption} 
+            <TouchableOpacity
+              style={styles.radioOption}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: hasReceivedFunding === 'no' }}
+              hitSlop={12}
               onPress={() => setHasReceivedFunding('no')}
             >
               <View style={[styles.radioCircle, hasReceivedFunding === 'no' && styles.radioCircleSelected]} />
@@ -304,7 +310,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Phone Number <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Phone number"
             style={styles.input}
             placeholder="Enter phone number"
             keyboardType="phone-pad"
@@ -324,7 +330,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Registration Number (if applicable) <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Registration number"
             style={styles.input}
             placeholder="Enter registration number"
             placeholderTextColor={Colors.textMuted}
@@ -343,7 +349,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Which sector does your project align with? <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Sector of your project"
             style={styles.input}
             placeholder="e.g. Education, Health, Tech"
             placeholderTextColor={Colors.textMuted}
@@ -354,7 +360,7 @@ export default function ApplyGrantScreen() {
 
         <View style={styles.formGroup}>
           <Text style={styles.label} className="font-sans">Brief Summary of Your Project (max 300 words) <Text style={styles.asterisk}>*</Text></Text>
-          <TextInput
+          <TextInput accessibilityLabel="Summary of your project"
             style={[styles.input, styles.textArea]}
             placeholder="Describe your project here..."
             placeholderTextColor={Colors.textMuted}
@@ -385,7 +391,7 @@ export default function ApplyGrantScreen() {
                 {uploadingDoc ? (
                   <ActivityIndicator size="small" color={Colors.primary} />
                 ) : (
-                  <TouchableOpacity onPress={handleRemoveProposal} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={handleRemoveProposal} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                     <X size={18} color={Colors.textMuted} />
                   </TouchableOpacity>
                 )}
@@ -508,7 +514,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   asterisk: {
-    color: '#EF4444',
+    color: Colors.error,
   },
   input: {
     backgroundColor: Colors.white,

@@ -120,10 +120,10 @@ export default function CareerResourcesScreen() {
         {/* Search (kept from the earlier screen) */}
         <View style={{ paddingHorizontal: 20, marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, borderRadius: Radius.searchBar, paddingHorizontal: 16, height: 48 }}>
-            <Search size={18} color="#A1A1AA" style={{ marginRight: 10 }} />
-            <TextInput
+            <Search size={18} color={Colors.textMuted} style={{ marginRight: 10 }} />
+            <TextInput accessibilityLabel="Search guides and playbooks"
               placeholder="Search guides and playbooks..."
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={Colors.textPlaceholder}
               value={query}
               onChangeText={setQuery}
               style={{ flex: 1, fontSize: 14, color: Colors.textBody }}
@@ -131,7 +131,7 @@ export default function CareerResourcesScreen() {
             />
             {query.length > 0 && (
               <TouchableOpacity onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10}>
-                <X size={16} color="#A1A1AA" />
+                <X size={16} color={Colors.textMuted} />
               </TouchableOpacity>
             )}
           </View>

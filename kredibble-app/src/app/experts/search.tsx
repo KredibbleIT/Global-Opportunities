@@ -43,7 +43,7 @@ export default function SearchExpertsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 32 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={{ width: 32 }}>
           <ChevronLeft size={24} color={Colors.textHeading} />
         </TouchableOpacity>
         <Text style={{ flex: 1, textAlign: 'center', fontSize: FontSize.screenTitle, fontWeight: FontWeight.semibold, color: Colors.textHeading }} className="font-sans">
@@ -66,7 +66,7 @@ export default function SearchExpertsScreen() {
           }}
         >
           <Search size={18} color={Colors.textPlaceholder} style={{ marginRight: 10 }} />
-          <TextInput
+          <TextInput accessibilityLabel="Search for experts or profession"
             ref={inputRef}
             value={query}
             onChangeText={setQuery}

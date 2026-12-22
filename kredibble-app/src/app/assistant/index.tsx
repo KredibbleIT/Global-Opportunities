@@ -166,7 +166,7 @@ export default function AssistantScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
           style={styles.backButton}
         >
@@ -300,7 +300,7 @@ export default function AssistantScreen() {
         {/* Bottom Input Area */}
         <View style={[styles.inputWrapper, { paddingBottom: keyboardVisible ? 8 : (insets.bottom > 0 ? insets.bottom : 16) }]}>
           <View style={styles.inputContainer}>
-            <TextInput
+            <TextInput accessibilityLabel={isHirer ? 'Ask about candidates, hiring, or postings' : 'Ask about companies, pay, or jobs'}
               style={[styles.input, { outline: 'none' } as any]}
               placeholder={isHirer ? 'Ask about candidates, hiring, or postings' : 'Ask about companies, pay, or jobs'}
               placeholderTextColor={Colors.textMuted}
@@ -309,7 +309,7 @@ export default function AssistantScreen() {
               onSubmitEditing={handleSend}
               className="font-sans"
             />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send" hitSlop={10}
               onPress={handleSend}
               activeOpacity={0.8}
               style={styles.sendButton}
@@ -427,21 +427,21 @@ const styles = StyleSheet.create({
     color: '#1A1A1A',
   },
   jobDot: {
-    color: '#9CA3AF',
+    color: Colors.textMuted,
     marginHorizontal: 2,
   },
   jobLoc: {
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     fontWeight: '400',
   },
   jobCompany: {
     fontSize: 11,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 1,
   },
   jobDesc: {
-    fontSize: 10.5,
-    color: '#8A8D9F',
+    fontSize: 11,
+    color: Colors.textMuted,
     marginTop: 6,
     lineHeight: 15,
   },
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#9CA3AF',
+    backgroundColor: Colors.textMuted,
   },
   typingDot1: {
     opacity: 0.5,

@@ -176,7 +176,7 @@ export function DateTimePickerModal({
               <Calendar size={18} color={Colors.primary} />
               <Text style={styles.headerTitle}>Select Date & Time</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={styles.closeBtn}>
               <X size={18} color={Colors.textMuted} />
             </TouchableOpacity>
           </View>
@@ -185,11 +185,11 @@ export function DateTimePickerModal({
             {/* Calendar Component */}
             <View style={styles.calendarContainer}>
               <View style={styles.monthHeader}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.monthNavBtn}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={10} onPress={handlePrevMonth} style={styles.monthNavBtn}>
                   <ChevronLeft size={16} color={Colors.textMuted} />
                 </TouchableOpacity>
                 <Text style={styles.monthLabel}>{MONTHS[viewMonth]} {viewYear}</Text>
-                <TouchableOpacity onPress={handleNextMonth} style={styles.monthNavBtn}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next month" hitSlop={10} onPress={handleNextMonth} style={styles.monthNavBtn}>
                   <ChevronRight size={16} color={Colors.textMuted} />
                 </TouchableOpacity>
               </View>

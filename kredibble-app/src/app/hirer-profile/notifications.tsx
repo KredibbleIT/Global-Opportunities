@@ -23,11 +23,12 @@ export default function HirerNotificationsScreen() {
     <View style={styles.toggleRow}>
       <Text style={styles.toggleLabel} className="font-sans">{label}</Text>
       <Switch
+        accessibilityLabel={label}
         value={settings[key]}
         onValueChange={() => handleToggle(key)}
-        trackColor={{ false: '#E5E6F2', true: Colors.primary }}
+        trackColor={{ false: Colors.borderInput, true: Colors.primary }}
         thumbColor="#FFFFFF"
-        ios_backgroundColor="#E5E6F2"
+        ios_backgroundColor={Colors.borderInput}
       />
     </View>
   );
@@ -35,7 +36,7 @@ export default function HirerNotificationsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={styles.backButton} activeOpacity={0.7}>
           <ChevronLeft size={20} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} className="font-sans">Manage notifications</Text>
@@ -48,12 +49,13 @@ export default function HirerNotificationsScreen() {
           <View style={styles.toggleRow}>
             <Text style={styles.toggleLabel} className="font-sans">Push notifications</Text>
             <Switch
+              accessibilityLabel="Push notifications"
               value={push.enabled}
               disabled={push.saving}
               onValueChange={push.setEnabled}
-              trackColor={{ false: '#E5E6F2', true: Colors.primary }}
+              trackColor={{ false: Colors.borderInput, true: Colors.primary }}
               thumbColor="#FFFFFF"
-              ios_backgroundColor="#E5E6F2"
+              ios_backgroundColor={Colors.borderInput}
             />
           </View>
         </View>
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 17, fontWeight: '600', color: '#1A1A1A' },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 12 },
-  sectionHeader: { fontSize: 13, color: '#8A8D9F', fontWeight: '500', marginTop: 16, marginBottom: 10 },
+  sectionHeader: { fontSize: 13, color: Colors.textMuted, fontWeight: '500', marginTop: 16, marginBottom: 10 },
   card: {
     backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 6,
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8,
