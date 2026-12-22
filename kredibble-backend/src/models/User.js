@@ -140,7 +140,9 @@ const refreshTokenSchema = new mongoose.Schema({
   deviceLabel: { type: String, default: 'Unknown Device' },
   expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
   revokedAt: { type: Date, default: null },
-  replacedBy: { type: String, default: null }
+  replacedBy: { type: String, default: null },
+  // SEC-164: when this token was used a second time because the reply to the first use was lost. Allowed once.
+  retriedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 export const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
