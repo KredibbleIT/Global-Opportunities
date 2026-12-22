@@ -8,6 +8,7 @@ import { env } from './config/env.js';
 import { connectToDatabase } from './lib/mongodb.js';
 import { uploadRoot } from './lib/storage.js';
 import { createApiRouter } from './routes/index.js';
+import { shareRouter } from './routes/share.js';
 import { isAllowedOrigin } from './lib/cors.js';
 import { globalApiLimiter } from './lib/rate-limiters.js';
 import { ApiError } from './utils/http.js';
@@ -132,6 +133,9 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api', apiLegacyRouter);
+
+// GOD-T118: short share links for listings (/s/<id>?ref=<ambassador code>). Public, with a rate limit of its own.
+app.use('/s', shareRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: { message: 'Route not found' } });

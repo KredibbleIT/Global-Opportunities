@@ -724,6 +724,8 @@ const PUBLIC_ROUTES = new Set([
   'GET /',
   'GET /api/health',
   'GET /api/v1/health',
+  // GOD-T118: a shared listing's link. The people it is sent to have no account; it only redirects, to an address the server chooses.
+  'GET /s/64b7f1c2a1b2c3d4e5f60718',
   ...PUBLIC_CONTENT_ROUTES.flatMap((route) => {
     const [method, path] = route.split(' ');
     return [`${method} /api${path}`, `${method} /api/v1${path}`];

@@ -475,6 +475,30 @@ authRouter.post(
   }),
 );
 
+/** SEC-053: a token that was already replaced or revoked came back, so it may be stolen: ends every session of the account. */
+const rejectReusedRefreshToken = async (req, userId) => {
+  await RefreshToken.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  await auditReq(req, {
+    action: AUDIT_ACTIONS.REFRESH_TOKEN,
+    resourceType: AUDIT_RESOURCE_TYPES.USER,
+    resourceId: userId,
+    outcome: 'failure',
+    metadata: { reason: 'token_reused_revoked_family' },
+  });
+  throw new ApiError(401, 'Refresh token revoked, please login again');
+};
+
+/**
+ * SEC-164: the replacement of a token that is used again, when nobody has used that replacement yet; otherwise null. That is what a lost
+ * reply looks like: the phone asked for a new session, never received it, and still has the old token. It is accepted once per token.
+ *
+ * A thief with the old token could take that one retry, but it discards the replacement, so when the owner's phone uses the replacement
+ * it did receive, that counts as reuse and ends every session, the thief's included.
+ */
+const findUnusedReplacement = (tokenDoc) => (tokenDoc.replacedBy && !tokenDoc.retriedAt
+  ? RefreshToken.findOne({ tokenHash: tokenDoc.replacedBy, userId: tokenDoc.userId._id, revokedAt: null, replacedBy: null })
+  : null);
+
 // SEC-009: rotate refresh token
 authRouter.post(
     '/refresh',
@@ -507,22 +531,9 @@ authRouter.post(
       }
 
       // Reuse detection (token is already replaced/revoked)
-      if (tokenDoc.revokedAt || tokenDoc.replacedBy) {
-        // SEC-053: Revoke all tokens for this user family
-        await RefreshToken.updateMany(
-          { userId: tokenDoc.userId._id, revokedAt: null },
-          { $set: { revokedAt: new Date() } }
-        );
-        
-        await auditReq(req, {
-          action: AUDIT_ACTIONS.REFRESH_TOKEN,
-          resourceType: AUDIT_RESOURCE_TYPES.USER,
-          resourceId: tokenDoc.userId._id,
-          outcome: 'failure',
-          metadata: { reason: 'token_reused_revoked_family' },
-        });
-        throw new ApiError(401, 'Refresh token revoked, please login again');
-      }
+      const wasUsedBefore = Boolean(tokenDoc.revokedAt || tokenDoc.replacedBy);
+      const lostReplacement = wasUsedBefore ? await findUnusedReplacement(tokenDoc) : null;
+      if (wasUsedBefore && !lostReplacement) await rejectReusedRefreshToken(req, tokenDoc.userId._id);
 
       if (tokenDoc.expiresAt < new Date()) {
         throw new ApiError(401, 'Refresh token expired');
@@ -556,6 +567,16 @@ authRouter.post(
         throw new ApiError(401, 'Invalid refresh token');
       }
 
+      if (lostReplacement) {
+        // Discards the replacement only if it is still unused, so it and the retry can never both continue.
+        const { modifiedCount } = await RefreshToken.updateOne(
+          { _id: lostReplacement._id, revokedAt: null, replacedBy: null },
+          { $set: { revokedAt: new Date() } },
+        );
+        if (modifiedCount === 0) await rejectReusedRefreshToken(req, user._id);
+        tokenDoc.retriedAt = new Date();
+      }
+
       // Rotate: generate new refresh token
       const newRefreshToken = generateRefreshToken();
       const newTokenHash = hashRefreshTokenUtil(newRefreshToken);
@@ -579,7 +600,7 @@ authRouter.post(
         resourceType: AUDIT_RESOURCE_TYPES.USER,
         resourceId: user._id,
         outcome: 'success',
-        metadata: { role: user.role },
+        metadata: { role: user.role, ...(lostReplacement ? { retriedAfterLostReply: true } : {}) },
       });
   
       res.json({ data: { token: signToken(user), refreshToken: newRefreshToken } });
