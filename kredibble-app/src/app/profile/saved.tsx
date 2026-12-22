@@ -94,7 +94,7 @@ export default function SavedOpportunitiesScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} 
           onPress={() => router.back()}
           style={styles.backButton}
           activeOpacity={0.7}
@@ -112,6 +112,8 @@ export default function SavedOpportunitiesScreen() {
             key={tab}
             style={[styles.tabButton, activeTab === tab && styles.activeTabButton]}
             onPress={() => setActiveTab(tab)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === tab }}
             activeOpacity={0.8}
           >
             <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabButtonText, activeTab === tab && styles.activeTabButtonText]} className="font-sans">
@@ -126,13 +128,13 @@ export default function SavedOpportunitiesScreen() {
         {loading ? (
           <View style={{ paddingVertical: 40, alignItems: 'center' }}>
             <ActivityIndicator size="small" color={Colors.primary} />
-            <Text style={{ marginTop: 12, color: '#8A8D9F', fontSize: 13 }} className="font-sans">Loading saved opportunities...</Text>
+            <Text style={{ marginTop: 12, color: Colors.textMuted, fontSize: 13 }} className="font-sans">Loading saved opportunities...</Text>
           </View>
         ) : currentList.length === 0 && failed ? (
           <LoadFailed what="your saved opportunities" onRetry={() => setAttempt((n) => n + 1)} />
         ) : currentList.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Bookmark size={48} color="#8A8D9F" style={{ opacity: 0.3, marginBottom: 12 }} />
+            <Bookmark size={48} color={Colors.textMuted} style={{ opacity: 0.3, marginBottom: 12 }} />
             <Text style={styles.emptyText} className="font-sans">No saved {activeTab} yet</Text>
           </View>
         ) : (
@@ -179,7 +181,8 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    minHeight: 40,
+    justifyContent: 'center',
     borderRadius: 8,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -192,7 +195,7 @@ const styles = StyleSheet.create({
   tabButtonText: {
     fontSize: 13,
     fontWeight: '500',
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
   activeTabButtonText: {
     color: '#FFFFFF',
@@ -241,7 +244,7 @@ const styles = StyleSheet.create({
   },
   companyText: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 2,
   },
   bookmarkButton: {
@@ -255,7 +258,7 @@ const styles = StyleSheet.create({
   },
   descriptionText: {
     fontSize: 12,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     lineHeight: 18,
     marginTop: 12,
   },
@@ -282,7 +285,7 @@ const styles = StyleSheet.create({
   },
   appliedCountText: {
     fontSize: 11,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginLeft: 8,
   },
   matchBadge: {
@@ -294,8 +297,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   matchBadgeText: {
-    fontSize: 10,
-    color: '#16A34A',
+    fontSize: 11,
+    color: Colors.success,
     fontWeight: '600',
   },
   deadlineBadge: {
@@ -305,7 +308,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   deadlineBadgeText: {
-    fontSize: 9,
+    fontSize: 11,
     color: '#2E7D32',
     fontWeight: '600',
     textAlign: 'center',
@@ -326,17 +329,17 @@ const styles = StyleSheet.create({
   eventBannerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#16A34A',
+    color: Colors.success,
     lineHeight: 22,
   },
   eventBannerSub: {
-    fontSize: 9,
+    fontSize: 11,
     color: '#2E7D32',
     marginTop: 6,
   },
   eventDateText: {
     fontSize: 11,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
     marginTop: 4,
   },
   eventFooter: {
@@ -361,6 +364,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
-    color: '#8A8D9F',
+    color: Colors.textMuted,
   },
 });

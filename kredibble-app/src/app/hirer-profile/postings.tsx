@@ -165,7 +165,7 @@ export default function MyPostingsScreen() {
 
                       <View style={styles.cardActions}>
                         {isDeleting ? (
-                          <ActivityIndicator size="small" color="#EF4444" style={{ marginHorizontal: 8 }} />
+                          <ActivityIndicator size="small" color={Colors.error} style={{ marginHorizontal: 8 }} />
                         ) : (
                           <TouchableOpacity
                             onPress={() => handleDelete(opp)}
@@ -174,10 +174,10 @@ export default function MyPostingsScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={`Delete ${opp.title}`}
                           >
-                            <Trash2 size={16} color="#EF4444" />
+                            <Trash2 size={16} color={Colors.error} />
                           </TouchableOpacity>
                         )}
-                        <ChevronRight size={18} color="#A1A1AA" />
+                        <ChevronRight size={18} color={Colors.textMuted} />
                       </View>
                     </View>
                     {review.tone === 'rejected' && (

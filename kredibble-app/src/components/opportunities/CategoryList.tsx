@@ -126,12 +126,12 @@ export function CategoryList({ categoryKey: key }: { categoryKey: string }) {
             </TouchableOpacity>
           )}
           {category && (
-            <TouchableOpacity onPress={openFilters} accessibilityRole="button" accessibilityLabel="Filters" hitSlop={10}>
+            <TouchableOpacity onPress={openFilters} accessibilityRole="button" accessibilityLabel={activeFilters > 0 ? `Filters, ${activeFilters} on` : 'Filters'} hitSlop={14}>
               <View>
                 <SlidersHorizontal size={18} color={Colors.primary} />
                 {activeFilters > 0 && (
-                  <View style={{ position: 'absolute', top: -5, right: -5, backgroundColor: Colors.primary, borderRadius: 9999, width: 14, height: 14, justifyContent: 'center', alignItems: 'center' }}>
-                    <Text style={{ color: Colors.white, fontSize: 8, fontWeight: 'bold' }}>{activeFilters}</Text>
+                  <View style={{ position: 'absolute', top: -9, right: -9, backgroundColor: Colors.primary, borderRadius: 9999, minWidth: 18, height: 18, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text style={{ color: Colors.white, fontSize: 11, fontWeight: 'bold' }}>{activeFilters}</Text>
                   </View>
                 )}
               </View>
@@ -150,7 +150,7 @@ export function CategoryList({ categoryKey: key }: { categoryKey: string }) {
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 style={{
-                  paddingHorizontal: 16, height: 36, borderRadius: 18, justifyContent: 'center',
+                  paddingHorizontal: 16, height: 40, borderRadius: 20, justifyContent: 'center',
                   backgroundColor: active ? Colors.primary : Colors.bgCard,
                   borderWidth: 1, borderColor: active ? Colors.primary : Colors.borderDefault,
                 }}

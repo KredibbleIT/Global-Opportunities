@@ -18,15 +18,15 @@ const SECTION_ICON = { funding: Wallet, level: Layers, focus: Tag } as const;
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const RadioButton = ({ selected }: { selected: boolean }) => (
-  <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: selected ? Colors.primary : '#C4C4C4', justifyContent: 'center', alignItems: 'center' }}>
+  <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: selected ? Colors.primary : Colors.borderInput, justifyContent: 'center', alignItems: 'center' }}>
     {selected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.primary }} />}
   </View>
 );
 
 const OptionRow = ({ Icon, label, selected, onPress }: { Icon: any; label: string; selected: boolean; onPress: () => void }) => (
   <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
-    <Icon size={18} color={selected ? Colors.primary : '#A1A1AA'} style={{ marginRight: 12 }} />
-    <Text style={{ flex: 1, fontSize: 12, color: selected ? Colors.primary : '#1A1A1A', fontWeight: selected ? '500' : '400' }} className="font-sans">
+    <Icon size={18} color={selected ? Colors.primary : Colors.textMuted} style={{ marginRight: 12 }} />
+    <Text style={{ flex: 1, fontSize: 14, color: selected ? Colors.primary : '#1A1A1A', fontWeight: selected ? '500' : '400' }} className="font-sans">
       {label}
     </Text>
     <RadioButton selected={selected} />
@@ -35,17 +35,17 @@ const OptionRow = ({ Icon, label, selected, onPress }: { Icon: any; label: strin
 
 const SectionHeader = ({ Icon, label, count, isOpen, hasSelections, onToggle }: { Icon: any; label: string; count: number; isOpen: boolean; hasSelections: boolean; onToggle: () => void }) => (
   <TouchableOpacity onPress={onToggle} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
-    <Icon size={20} color={hasSelections ? Colors.primary : '#A1A1AA'} style={{ marginRight: 12 }} />
-    <Text style={{ fontSize: 12, color: hasSelections ? Colors.primary : '#8A8D9F', fontWeight: '500' }} className="font-sans">
+    <Icon size={20} color={hasSelections ? Colors.primary : Colors.textMuted} style={{ marginRight: 12 }} />
+    <Text style={{ fontSize: 14, color: hasSelections ? Colors.primary : Colors.textMuted, fontWeight: '500' }} className="font-sans">
       {label}
     </Text>
     {count > 0 && (
       <View style={{ backgroundColor: Colors.primary, borderRadius: 9999, width: 20, height: 20, justifyContent: 'center', alignItems: 'center', marginLeft: 6 }}>
-        <Text style={{ color: '#FFF', fontSize: 10, fontWeight: 'bold' }}>{count}</Text>
+        <Text style={{ color: '#FFF', fontSize: 11, fontWeight: 'bold' }}>{count}</Text>
       </View>
     )}
     <View style={{ flex: 1 }} />
-    {isOpen ? <ChevronUp size={18} color="#A1A1AA" /> : <ChevronDown size={18} color="#A1A1AA" />}
+    {isOpen ? <ChevronUp size={18} color={Colors.textMuted} /> : <ChevronDown size={18} color={Colors.textMuted} />}
   </TouchableOpacity>
 );
 
@@ -87,7 +87,7 @@ export default function FilterCategoryScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: '#F7F7F9' }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
-        <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/opportunities'))} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 32 }}>
+        <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/opportunities'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={{ width: 32 }}>
           <ChevronLeft size={24} color="#1A1A1A" />
         </TouchableOpacity>
         <Text style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: '#1A1A1A' }} className="font-sans">
@@ -99,14 +99,14 @@ export default function FilterCategoryScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Location */}
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 12, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center' }}>
-          <MapPin size={18} color="#A1A1AA" style={{ marginRight: 12 }} />
+          <MapPin size={18} color={Colors.textMuted} style={{ marginRight: 12 }} />
           <TextInput
             placeholder="City, region or country"
             accessibilityLabel="City, region or country"
-            placeholderTextColor="#A1A1AA"
+            placeholderTextColor={Colors.textPlaceholder}
             value={location}
             onChangeText={setLocation}
-            style={{ flex: 1, fontSize: 12, color: '#1A1A1A', outline: 'none' } as any}
+            style={{ flex: 1, fontSize: 14, color: '#1A1A1A', outline: 'none' } as any}
             className="font-sans"
           />
         </View>
