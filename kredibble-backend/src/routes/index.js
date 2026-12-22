@@ -1305,11 +1305,9 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const creatorIds = [...new Set(channels.map((c) => toId(c.createdBy)).filter(Boolean))];
     const adminCreators = new Set((await User.find({ _id: { $in: creatorIds }, role: ADMIN }).select('_id').lean()).map((u) => String(u._id)));
     const isFollowed = (channel) => Boolean(me) && (memberOf.has(String(channel._id)) || isChannelCreator(channel, req.auth) || isLegacyMember(channel, me));
-    // `unreadCount` (GOD-T120): what is new in a channel the caller follows. The newest post is shown under each channel's name.
-    const [unread, previews] = await Promise.all([
-      me ? unreadCounts(channels.filter(isFollowed), me) : new Map(),
-      channelListPreviews(channels.map((channel) => channel._id)),
-    ]);
+    const previews = await channelListPreviews(channels.map((channel) => channel._id));
+    // `unreadCount` (GOD-T120): what is new in a channel the caller follows.
+    const unread = me ? await unreadCounts(channels.filter(isFollowed), me) : new Map();
     listResponse(res, channels.map((channel) => ({
       ...toClientObject(channel),
       followed: isFollowed(channel),
