@@ -120,7 +120,7 @@ jobs:
           host=$(printf '%s' "$VPS_HOST" | tr -d '\r\n\t ')
           # A missing secret is reported by the next step.
           [ -n "$host" ] || exit 0
-          if ! timeout 15 bash -c 'exec 3<>"/dev/tcp/$1/22"' _ "$host" 2>/dev/null; then
+          if ! timeout 15 bash -c "exec 3<>/dev/tcp/$host/22" 2>/dev/null; then
             echo "::error title=The staging server did not answer::No answer on port 22 within 15 seconds. Nothing was deployed. The release is retried on another machine, up to 3 attempts (see docs/infrastructure/VPS.md)."
             exit 1
           fi
@@ -196,7 +196,7 @@ jobs:
           host=$(printf '%s' "$VPS_HOST" | tr -d '\r\n\t ')
           # A missing secret is reported by the next step.
           [ -n "$host" ] || exit 0
-          if ! timeout 15 bash -c 'exec 3<>"/dev/tcp/$1/22"' _ "$host" 2>/dev/null; then
+          if ! timeout 15 bash -c "exec 3<>/dev/tcp/$host/22" 2>/dev/null; then
             echo "::error title=The production server did not answer::No answer on port 22 within 15 seconds. Nothing was deployed. The release is retried on another machine, up to 3 attempts (see docs/infrastructure/VPS.md)."
             exit 1
           fi
