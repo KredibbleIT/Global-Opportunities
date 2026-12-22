@@ -8,7 +8,8 @@ import { authStore } from '../../constants/authStore';
 import { notificationStore } from '../../constants/mockNotifications';
 import { subscribeToLiveNotifications, syncNotifications } from '../../lib/notificationSync';
 import { Colors } from '../../constants/design';
-import { getOpportunities, getApplicants } from '../../lib/api';
+import { getOpportunities } from '../../lib/api';
+import { livePostingCount, loadMyPostings } from '../../lib/my-postings';
 import { ProfileCompletionCard } from '../../components/profile/ProfileCompletionCard';
 import { WelcomeProfileSheet } from '../../components/profile/WelcomeProfileSheet';
 import { FloatingAiButton } from '../../components/ui/FloatingAiButton';
@@ -128,6 +129,8 @@ export default function HomeScreen() {
   const [opps, setOpps] = useState(authStore.opportunities);
   const [unreadNotifications, setUnreadNotifications] = useState(notificationStore.unreadCount);
   const [isLoading, setIsLoading] = useState(false);
+  const [postsFailed, setPostsFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -137,24 +140,13 @@ export default function HomeScreen() {
           const data = await getOpportunities();
           authStore.setOpportunities(data);
         } else {
-          // Hirer needs their opportunities and the applicants for pipeline math
-          const data = await getOpportunities();
-          
-          // Fetch applicants for each opportunity to calculate pipeline stats
-          const oppsWithApplicants = await Promise.all(
-            data.map(async (opp: any) => {
-              try {
-                const applicants = await getApplicants(opp.id);
-                return { ...opp, applicants, applicantsCount: applicants.length || opp.applicantsCount || 0 };
-              } catch {
-                return { ...opp, applicants: [], applicantsCount: 0 };
-              }
-            })
-          );
-          authStore.setOpportunities(oppsWithApplicants);
+          // The employer's own posts with their applicants, for the numbers below.
+          setPostsFailed(false);
+          await loadMyPostings();
         }
       } catch (err) {
         console.error('Failed to fetch home data:', err);
+        setPostsFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -179,11 +171,11 @@ export default function HomeScreen() {
       unsubscribeNotifications();
       stopLiveNotifications();
     };
-  }, []);
+  }, [attempt]);
 
   if (role === 'hirer') {
     // Calculate totals
-    const totalPosts = opps.length;
+    const livePosts = livePostingCount(opps);
     const totalApplicants = opps.reduce((acc, o) => acc + o.applicantsCount, 0);
     
     // Calculate stages
@@ -255,6 +247,15 @@ export default function HomeScreen() {
             <ActivityIndicator size="small" color={Colors.primary} style={{ marginTop: 20 }} />
           )}
 
+          {postsFailed && !isLoading && (
+            <View style={{ alignItems: 'center', paddingVertical: 12 }}>
+              <Text style={{ fontSize: 14, color: Colors.textMuted, textAlign: 'center' }} className="font-sans">Could not load your posts.</Text>
+              <TouchableOpacity onPress={() => setAttempt((n) => n + 1)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.primary }} className="font-sans">Try again</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           {/* Analytics Section */}
           <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A1A1A', marginBottom: 12, marginTop: 8 }} className="font-sans">
             {company?.name || 'Dashboard'} Analytics
@@ -264,13 +265,13 @@ export default function HomeScreen() {
             {/* Card 1 — Active Posts */}
             <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#EBEBEE' }}>
               <TrendingUp size={24} color={Colors.primary} />
-              <Text style={{ fontSize: 28, fontWeight: '700', color: '#1A1A1A', marginTop: 16 }} className="font-sans">{totalPosts}</Text>
-              <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Active Posts</Text>
+              <Text style={{ fontSize: 28, fontWeight: '700', color: '#1A1A1A', marginTop: 16 }} className="font-sans">{postsFailed ? '–' : livePosts}</Text>
+              <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Live posts</Text>
             </View>
             {/* Card 2 — Total Applicants */}
             <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#EBEBEE' }}>
               <Users size={24} color={Colors.primary} />
-              <Text style={{ fontSize: 28, fontWeight: '700', color: '#1A1A1A', marginTop: 16 }} className="font-sans">{totalApplicants}</Text>
+              <Text style={{ fontSize: 28, fontWeight: '700', color: '#1A1A1A', marginTop: 16 }} className="font-sans">{postsFailed ? '–' : totalApplicants}</Text>
               <Text style={{ fontSize: 13, color: '#8A8D9F', marginTop: 4 }} className="font-sans">Total Applicants</Text>
             </View>
           </View>

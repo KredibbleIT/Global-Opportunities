@@ -2,12 +2,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
 import { listingCoverOf } from '../../lib/listing-image';
-import { View, Text, TouchableOpacity, ScrollView, Image, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Image, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Briefcase } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { authStore } from '../../constants/authStore';
-import { getAllOpportunities, getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
+import { getAllOpportunities, getOpportunityCategoryCounts } from '../../lib/api';
+import { loadMyPostings } from '../../lib/my-postings';
+import { postingReview } from '../../lib/posting-review';
+import { PostingStatusPill } from '../../components/opportunities/PostingStatusPill';
 import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory, type OpportunityCategory } from '../../constants/opportunityCategories';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
@@ -104,6 +107,7 @@ export default function OpportunitiesScreen() {
   const viewMode = params.view;
   const [role, setRole] = useState(authStore.role);
   const [opps, setOpps] = useState(authStore.opportunities);
+  const [postsState, setPostsState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [recommended, setRecommended] = useState<Job[]>([]);
   const [recommendedLoading, setRecommendedLoading] = useState(true);
   const { scores } = useMatches();
@@ -125,30 +129,16 @@ export default function OpportunitiesScreen() {
     };
   }, []);
 
+  // The employer's own posts, read again each time the screen comes into view.
+  const loadPosts = useCallback(() => {
+    loadMyPostings()
+      .then(() => setPostsState('ready'))
+      .catch(() => setPostsState('failed'));
+  }, []);
   useFocusEffect(
     useCallback(() => {
-      if (role === 'hirer') {
-        const fetchOpps = async () => {
-          try {
-            const data = await getOpportunities();
-            const oppsWithApplicants = await Promise.all(
-              data.map(async (opp: any) => {
-                try {
-                  const applicants = await getApplicants(opp.id);
-                  return { ...opp, applicants, applicantsCount: applicants.length || opp.applicantsCount || 0 };
-                } catch {
-                  return { ...opp, applicants: [], applicantsCount: 0 };
-                }
-              })
-            );
-            authStore.setOpportunities(oppsWithApplicants);
-          } catch (err) {
-            console.error(err);
-          }
-        };
-        fetchOpps();
-      }
-    }, [role])
+      if (role === 'hirer') loadPosts();
+    }, [role, loadPosts])
   );
 
   // The category numbers load each time the screen comes into view, so a listing the admin approved since shows when the person returns.
@@ -201,7 +191,7 @@ export default function OpportunitiesScreen() {
               }}
               className="font-sans"
             >
-              Active Posts
+              My posts
             </Text>
             <View style={{ width: 60, alignItems: 'flex-end' }}>
               <TouchableOpacity
@@ -268,12 +258,21 @@ export default function OpportunitiesScreen() {
               })}
             </ScrollView>
 
-            {filteredOpps.length === 0 ? (
+            {postsState === 'loading' && opps.length === 0 ? (
+              <ActivityIndicator color={Colors.primary} style={{ marginTop: 40 }} />
+            ) : postsState === 'failed' && opps.length === 0 ? (
+              <View style={{ alignItems: 'center', paddingVertical: 60 }}>
+                <Text style={{ fontSize: 14, color: Colors.textMuted }} className="font-sans">Could not load your posts.</Text>
+                <TouchableOpacity onPress={() => { setPostsState('loading'); loadPosts(); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.primary }} className="font-sans">Try again</Text>
+                </TouchableOpacity>
+              </View>
+            ) : filteredOpps.length === 0 ? (
               <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 80 }}>
                 <Briefcase size={64} color="#A1A1AA" style={{ marginBottom: 16 }} />
-                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">No Listings Yet</Text>
+                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans">No posts yet</Text>
                 <Text style={{ fontSize: 12, color: '#8A8D9F', marginTop: 4, textAlign: 'center' }} className="font-sans">
-                  Click the &quot;+ Post&quot; button above to publish your first listing{showAllPosts ? '.' : ` in ${recruiterCategory.title}.`}
+                  Tap &quot;+ Post&quot; above to add your first post{showAllPosts ? '.' : ` in ${recruiterCategory.title}.`}
                 </Text>
               </View>
             ) : (
@@ -330,21 +329,28 @@ export default function OpportunitiesScreen() {
                       <View style={{ flex: 1, marginRight: 8 }}>
                         <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">
                           {opp.title}
-                          <Text style={{ color: '#8A8D9F', fontWeight: '400' }}> · {opp.location}</Text>
+                          {!!opp.location && <Text style={{ color: Colors.textMuted, fontWeight: '400' }}> · {opp.location}</Text>}
                         </Text>
                         <Text style={{ fontSize: 13, fontWeight: '400', color: '#8A8D9F', marginTop: 2 }} className="font-sans">
-                          {authStore.company?.name || 'Company'}
+                          {opp.company}
                         </Text>
                       </View>
 
                       <View style={{ backgroundColor: Colors.primaryTransparent, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-                        <Text style={{ fontSize: 11, color: Colors.primary, fontWeight: '600', textTransform: 'capitalize' }} className="font-sans">{opp.type}</Text>
+                        <Text style={{ fontSize: 11, color: Colors.primary, fontWeight: '600' }} className="font-sans">{categoryOfApiType(opp.type)?.title ?? opp.type}</Text>
                       </View>
                     </View>
 
+                    <View style={{ marginTop: 10 }}>
+                      <PostingStatusPill review={postingReview(opp)} testID={`post-status-${opp.id}`} />
+                    </View>
+                    {postingReview(opp).tone === 'rejected' && (
+                      <Text style={{ fontSize: 13, lineHeight: 18, color: Colors.error, marginTop: 6 }} className="font-sans">{postingReview(opp).reason}</Text>
+                    )}
+
                     {/* Description */}
                     <Text
-                      style={{ fontSize: 13, fontWeight: '400', color: '#8A8D9F', marginTop: 10, lineHeight: 18 }}
+                      style={{ fontSize: 13, fontWeight: '400', color: Colors.textMuted, marginTop: 10, lineHeight: 18 }}
                       numberOfLines={2}
                       className="font-sans"
                     >
@@ -357,7 +363,7 @@ export default function OpportunitiesScreen() {
                     {/* Footer */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={{ fontSize: 12, color: '#8A8D9F' }} className="font-sans">
+                        <Text style={{ fontSize: 12, color: Colors.textMuted }} className="font-sans">
                           {viewedByLabel((opp as { viewersCount?: number }).viewersCount)}
                         </Text>
                       </View>
@@ -368,7 +374,7 @@ export default function OpportunitiesScreen() {
                         paddingHorizontal: 12, paddingVertical: 5,
                       }}>
                         <Text style={{ fontSize: 12, color: Colors.primary, fontWeight: '500' }} className="font-sans">
-                          Review Applicants →
+                          {opp.applicantsCount === 0 ? 'No applicants yet' : `Review ${opp.applicantsCount} applicant${opp.applicantsCount === 1 ? '' : 's'} →`}
                         </Text>
                       </View>
                     </View>
