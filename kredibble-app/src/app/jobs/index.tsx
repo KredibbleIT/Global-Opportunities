@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Colors } from '../../constants/design';
+import { listingCoverOf } from '../../lib/listing-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -19,6 +20,7 @@ export type Job = {
   company: string;
   logoColor?: string;
   initial?: string;
+  imageUri?: string | null;
   description: string;
   viewed?: string;
   /** 'internships' for an internship; anything else is a job. */
@@ -81,6 +83,7 @@ export default function JobsScreen() {
     company: j.company || 'Company',
     logoColor: j.logoColor || Colors.primary,
     initial: (j.company || 'J').charAt(0).toUpperCase(),
+    imageUri: listingCoverOf(j),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
     kind: /^internship/i.test(String(j.type)) ? 'internships' : 'jobs',

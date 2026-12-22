@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Colors } from '../../constants/design';
+import { listingCoverOf } from '../../lib/listing-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -17,6 +18,7 @@ export type Internship = {
   company: string;
   logoColor?: string;
   initial?: string;
+  imageUri?: string | null;
   description: string;
   viewed?: string;
   imageUrl?: string | null;
@@ -73,6 +75,7 @@ export default function InternshipsScreen() {
     company: j.company || 'Company',
     logoColor: j.logoColor || '#34D399',
     initial: (j.company || 'I').charAt(0).toUpperCase(),
+    imageUri: listingCoverOf(j),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
     imageUrl: pictureOf(j),

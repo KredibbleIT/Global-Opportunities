@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Colors } from '../../constants/design';
+import { listingCoverOf } from '../../lib/listing-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -7,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { getGrants } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline, isGrantEnded } from '../../lib/opportunityListing';
+import { deadlineBadge, formatDeadline, grantDeadlineLabel, isGrantEnded } from '../../lib/opportunityListing';
 
 // ─── Shared grant data ────────────────────────────────────────────────────────
 
@@ -19,6 +20,7 @@ export type GrantCardData = {
   org: string;
   logoColor?: string;
   initial?: string;
+  imageUri?: string | null;
   description: string;
   viewed?: string;
   status?: 'ended' | 'deadline';
@@ -77,10 +79,11 @@ export default function GrantsScreen() {
     org: j.org || j.company || j.funder || 'Organization',
     logoColor: j.logoColor || Colors.purple700,
     initial: (j.org || j.company || j.funder || 'G').charAt(0).toUpperCase(),
+    imageUri: listingCoverOf(j),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
     status: isGrantEnded(j) ? 'ended' : 'deadline',
-    deadline: j.deadline,
+    deadline: grantDeadlineLabel(j),
     imageUrl: pictureOf(j),
   }));
 

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline } from '../../lib/opportunityListing';
+import { deadlineBadge, formatDeadline, hasTwoApplyButtons } from '../../lib/opportunityListing';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Users, MapPin, Briefcase, Coins, Calendar } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { getOpportunityById } from '../../lib/api';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { Colors } from '../../constants/design';
 import { recordView, viewedByLabel } from '../../lib/views';
 
@@ -82,7 +83,6 @@ export default function JobDetailScreen() {
   return (
     <OpportunityDetail
       id={String(job.id)}
-      listing={job}
       savedType={isInternship ? 'internships' : 'jobs'}
       title={job.title}
       organization={job.company}
@@ -91,6 +91,9 @@ export default function JobDetailScreen() {
       facts={[[job.location, kind].filter(Boolean).join(' · '), job.salary ? `Salary: ${job.salary}` : ''].filter(Boolean)}
       status={deadlineText ? badge : null}
       viewedBy={viewedByLabel(job.viewersCount)}
+      shareItem={job}
+      footerTall={hasTwoApplyButtons(job)}
+      footer={<ApplyActions item={job} />}
     >
       <OverviewSection text={fullDescription} />
 

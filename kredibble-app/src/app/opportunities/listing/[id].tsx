@@ -8,13 +8,17 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors } from '../../../constants/design';
 import { getOpportunityCategory } from '../../../constants/opportunityCategories';
 import { getOpportunityById } from '../../../lib/api';
-import { deadlineBadge, formatDeadline, formatLabel, fundingOf, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
+import { deadlineBadge, formatDeadline, formatLabel, fundingOf, hasTwoApplyButtons, orgOf, placeOf, toLines, type Listing } from '../../../lib/opportunityListing';
+import { ApplyActions } from '../../../components/opportunities/ApplyActions';
 import { recordView, viewedByLabel } from '../../../lib/views';
 import { OpportunityDetail, DetailSection, InfoRow } from '../../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../../components/opportunities/OpportunityCard';
 
 // One listing of a category without a screen of its own (volunteering, scholarships, fellowships, training, mentorship): the organisation, the key
-// facts, the description, who can apply and what it offers, and Apply (see ApplyActions).
+// facts, the description, who can apply and what it offers, and Apply. "Apply on the website" opens the listing's own application link;
+// "Apply in the app" opens a sheet that sends the person's profile, CV and an optional note to the Desk. A listing without a link only has the
+// in-app application; a listing with one has both when staff turned on in-app applications for it. When the listing asks for an
+// ambassador's referral code (GOD-T105), the sheet takes it and it goes with the application, so the ambassador is credited.
 
 function Section({ title, lines, text }: { title: string; lines: string[]; text?: unknown }) {
   if (lines.length === 0) return null;
@@ -92,10 +96,8 @@ export default function OpportunityListingScreen() {
   const funding = fundingOf(item);
 
   return (
-    <>
       <OpportunityDetail
         id={String(item.id)}
-        listing={item}
         savedType="jobs"
         title={String(item.title ?? '')}
         organization={org}
@@ -104,6 +106,9 @@ export default function OpportunityListingScreen() {
         facts={[place || '']}
         status={badge}
         viewedBy={viewedByLabel(item.viewersCount)}
+        shareItem={item}
+        footerTall={hasTwoApplyButtons(item)}
+        footer={<ApplyActions item={item} />}
       >
         <DetailSection title="Good to know">
           <InfoRow icon={CalendarClock} label="Deadline" value={deadline} />
@@ -121,6 +126,5 @@ export default function OpportunityListingScreen() {
         <Section title="Who can apply" lines={toLines(item.eligibility)} text={item.eligibility} />
         <Section title="What it offers" lines={toLines(item.benefits)} text={item.benefits} />
       </OpportunityDetail>
-    </>
   );
 }

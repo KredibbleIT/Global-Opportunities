@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline } from '../../lib/opportunityListing';
+import { deadlineBadge, formatDeadline, hasTwoApplyButtons } from '../../lib/opportunityListing';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Users, MapPin, Briefcase, Coins, Calendar } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../../constants/design';
 import { getOpportunityById } from '../../lib/api';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function InternshipDetailScreen() {
@@ -79,7 +80,6 @@ export default function InternshipDetailScreen() {
   return (
     <OpportunityDetail
       id={String(internship.id)}
-      listing={internship}
       savedType="internships"
       title={internship.title}
       organization={internship.company}
@@ -89,6 +89,9 @@ export default function InternshipDetailScreen() {
       status={deadlineText ? deadlineBadge(internship) : null}
       viewedBy={viewedByLabel(internship.viewersCount)}
       fallbackRoute="/internships"
+      shareItem={internship}
+      footerTall={hasTwoApplyButtons(internship)}
+      footer={<ApplyActions item={internship} />}
     >
       <OverviewSection title="About the internship" text={internship.description || 'No description provided.'} />
 
