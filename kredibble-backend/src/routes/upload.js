@@ -46,6 +46,8 @@ const UPLOAD_PURPOSE = {
   CHANNEL_AVATAR: 'channel-avatars',
   // GOD-T89: pictures in a community feed post.
   POST_IMAGE: 'post-images',
+  // The picture a hirer puts on a posting: an event banner, a funding logo.
+  LISTING_IMAGE: 'listing-images',
 };
 
 const UPLOAD_PURPOSE_VALUES = Object.values(UPLOAD_PURPOSE);
@@ -57,6 +59,8 @@ const UPLOAD_PURPOSE_VALUES = Object.values(UPLOAD_PURPOSE);
  */
 export const ADMIN_UPLOAD_SCREENS = Object.freeze({
   'article-banner': 'career_resources',
+  // The picture of a News article the desk writes (same access as the News page).
+  'news-image': 'social',
   'ambassador-photo': 'network',
   // BE-031: Showcase pictures, for the editors of any category (the Showcase
   // routes then check the category itself).

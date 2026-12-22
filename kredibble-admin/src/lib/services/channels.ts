@@ -12,6 +12,8 @@ import { deleteCommunityChannel, updateCommunityChannel } from "@/lib/api";
 import { channels, type Channel } from "@/lib/mock-channels";
 import { updateOverride } from "@/lib/mock-store";
 import { isMockMode } from "@/lib/services/mock-mode";
+import { uploadChannelAvatar } from "@/lib/api";
+import { uploadableImageFile } from "@/lib/services/api-helpers";
 import type { ChannelEditValues } from "@/components/community/EditChannelDialog";
 
 export type SaveResult = { ok: true } | { ok: false; reason: string };
@@ -24,7 +26,10 @@ export async function saveChannelEdit(id: string, values: ChannelEditValues): Pr
       // TODO(backend): persist this change.
       updateOverride<Channel>("channels", id, base, (previous) => ({ ...previous, name: values.name, bio: values.bio, category: values.category, avatar: values.avatar }));
     } else {
-      await updateCommunityChannel(id, { name: values.name, bio: values.bio, category: values.category });
+      const body: { name: string; bio: string; category: string; avatar?: string } = { name: values.name, bio: values.bio, category: values.category };
+      if (values.avatar && values.avatar.startsWith("data:")) body.avatar = (await uploadChannelAvatar(await uploadableImageFile(values.avatar, "channel-picture"))).url;
+      else if (!values.avatar) body.avatar = "";
+      await updateCommunityChannel(id, body);
     }
     return { ok: true };
   } catch (err) {

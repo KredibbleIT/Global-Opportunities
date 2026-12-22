@@ -1,20 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { CollapsibleRichText } from '../../components/ui/RichText';
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
+import { pictureOf } from '../../components/opportunities/OpportunityCard';
+import { deadlineBadge, formatDeadline, hasTwoApplyButtons } from '../../lib/opportunityListing';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Bookmark, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Users, MapPin, Briefcase, Coins, Calendar } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useSaved } from '../../lib/useSaved';
 import { getOpportunityById } from '../../lib/api';
-import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { ApplyActions } from '../../components/opportunities/ApplyActions';
-import { ShareButton } from '../../components/opportunities/ShareButton';
-import { ListingTile } from '../../components/opportunities/ListingTile';
-import { detailPictureOf } from '../../lib/listing-image';
-import { hasTwoApplyButtons } from '../../lib/opportunityListing';
-import { BottomSafeBar } from '../../components/ui/BottomSafeBar';
-import { recordView } from '../../lib/views';
-import { MatchBadge } from '../../components/ui/MatchBadge';
+import { Colors } from '../../constants/design';
+import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function JobDetailScreen() {
   const router = useRouter();
@@ -26,8 +21,6 @@ export default function JobDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [bookmarked, toggleBookmark] = useSaved(id, 'jobs');
-  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -81,271 +74,47 @@ export default function JobDetailScreen() {
     : typeof job.requirements === 'string' && job.requirements.trim()
     ? job.requirements.split('\n').map((s: string) => s.trim().replace(/^[•\-*]\s*/, '')).filter(Boolean)
     : [];
-  const initial = (job.company || 'J').charAt(0).toUpperCase();
-
-  const picture = detailPictureOf(job);
+  const levels: string[] = Array.isArray(job.experienceLevels) ? job.experienceLevels : [];
+  const kind = job.workType || job.employmentType || job.jobType || '';
+  const badge = deadlineBadge(job);
+  const deadlineText = formatDeadline(job);
+  const isInternship = String(job.type).startsWith('internship');
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bgScreen }} edges={['top', 'left', 'right', 'bottom']}>
-      {/* Navigation Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/opportunities')}
-          style={styles.circleHeaderButton}
-        >
-          <ChevronLeft size={20} color={Colors.textHeading} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }} />
-        <ShareButton item={job} style={[styles.circleHeaderButton, { marginRight: 10 }]} />
-        <TouchableOpacity
-          onPress={toggleBookmark}
-          style={[styles.circleHeaderButton, bookmarked && styles.bookmarkActive]}
-        >
-          <Bookmark
-            size={20}
-            color={bookmarked ? Colors.white : Colors.textMuted}
-            fill={bookmarked ? Colors.white : 'transparent'}
-          />
-        </TouchableOpacity>
-      </View>
+    <OpportunityDetail
+      id={String(job.id)}
+      savedType={isInternship ? 'internships' : 'jobs'}
+      title={job.title}
+      organization={job.company}
+      typeLabel={isInternship ? 'Internship' : 'Job'}
+      imageUrl={pictureOf(job)}
+      facts={[[job.location, kind].filter(Boolean).join(' · '), job.salary ? `Salary: ${job.salary}` : ''].filter(Boolean)}
+      status={deadlineText ? badge : null}
+      viewedBy={viewedByLabel(job.viewersCount)}
+      shareItem={job}
+      footerTall={hasTwoApplyButtons(job)}
+      footer={<ApplyActions item={job} />}
+    >
+      <OverviewSection text={fullDescription} />
 
-      <ScrollView contentContainerStyle={[styles.scrollContent, hasTwoApplyButtons(job) && styles.scrollContentTwoButtons]} showsVerticalScrollIndicator={false}>
-        {/* Company Logo Header Section (Centered) */}
-        <View style={styles.logoHeaderContainer}>
-          <ListingTile uri={picture.uri} fit={picture.fit} initial={initial} color={job.logoColor} size={74} radius={37} fontSize={24} style={{ marginBottom: 16 }} />
-          <Text style={styles.companyName} className="font-sans">
-            {job.company}
-          </Text>
-          <Text style={styles.jobTitle} className="font-sans">
-            {job.title}
-          </Text>
-          <Text style={styles.jobLocation} className="font-sans">
-            {job.location}
-          </Text>
-        </View>
+      <DetailSection title="Good to know">
+        <InfoRow icon={MapPin} label="Location" value={job.location} />
+        <InfoRow icon={Briefcase} label="Type" value={kind} />
+        <InfoRow icon={Coins} label="Salary" value={job.salary} />
+        <InfoRow icon={Users} label="Experience" value={levels.join(', ')} />
+        <InfoRow icon={Calendar} label="Apply by" value={deadlineText} />
+      </DetailSection>
 
-        {/* Title Meta Card */}
-        <View style={styles.metaCard}>
-          <View style={{ flex: 1, marginRight: 12 }}>
-            <Text style={styles.metaLabel} className="font-sans">Employment Type</Text>
-            <Text style={styles.metaValue} className="font-sans">Full-time</Text>
-          </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText} className="font-sans">
-              Full-time
-            </Text>
-          </View>
-        </View>
-
-        {/* Panel 1: Overview (Collapsible) */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} className="font-sans">
-            Overview
-          </Text>
-          <CollapsibleRichText text={fullDescription} expanded={expanded} collapsedLines={3} textStyle={styles.bodyText} />
-          <TouchableOpacity
-            style={styles.readMoreButton}
-            onPress={() => setExpanded(!expanded)}
-          >
-            <Text style={styles.readMoreText} className="font-sans">
-              {expanded ? 'Read less' : 'Read more'}
-            </Text>
-            {expanded ? <ChevronUp size={14} color={Colors.primary} /> : <ChevronDown size={14} color={Colors.primary} />}
-          </TouchableOpacity>
-        </View>
-
-        {/* Panel 2: Good to know */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle} className="font-sans">
-            Good to know
-          </Text>
-          <MatchBadge id={job.id} row style={{ marginBottom: 10 }} />
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <Users size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              {job.viewed}
-            </Text>
-          </View>
-          <View style={[styles.infoRow, { marginTop: 10 }]}>
-            <MapPin size={16} color={Colors.textMuted} style={{ marginRight: 8 }} />
-            <Text style={styles.infoText} className="font-sans">
-              {job.location}
-            </Text>
-          </View>
-        </View>
-
-        {/* Panel 3: Key Responsibilities / Requirements */}
-        {requirementsList.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle} className="font-sans">
-              Role & Responsibilities
-            </Text>
-            {requirementsList.map((resp, idx) => (
-              <View key={idx} style={styles.bulletRow}>
-                <Text style={styles.bulletSymbol}>•</Text>
-                <Text style={styles.bulletText} className="font-sans">
-                  {resp}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
-
-      {/* Sticky Footer Apply CTA */}
-      <BottomSafeBar style={styles.footer}>
-        <ApplyActions item={job} />
-      </BottomSafeBar>
-    </SafeAreaView>
+      {requirementsList.length > 0 && (
+        <DetailSection title="Role & responsibilities">
+          {requirementsList.map((resp, idx) => (
+            <View key={idx} style={{ flexDirection: 'row', marginBottom: 6 }}>
+              <Text style={{ color: Colors.textMuted, marginRight: 8 }}>•</Text>
+              <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: Colors.textMuted }} className="font-sans">{resp}</Text>
+            </View>
+          ))}
+        </DetailSection>
+      )}
+    </OpportunityDetail>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.bgScreen,
-  },
-  circleHeaderButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: Colors.borderDefault,
-    backgroundColor: Colors.white,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  bookmarkActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  scrollContent: {
-    paddingBottom: 100,
-  },
-  scrollContentTwoButtons: {
-    paddingBottom: 170,
-  },
-  logoHeaderContainer: {
-    alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 24,
-    paddingHorizontal: 20,
-  },
-  companyName: {
-    fontSize: 12,
-    fontWeight: FontWeight.medium,
-    color: Colors.textMuted,
-    marginBottom: 4,
-  },
-  jobTitle: {
-    fontSize: 18,
-    fontWeight: FontWeight.bold,
-    color: Colors.textHeading,
-    textAlign: 'center',
-    marginBottom: 6,
-    paddingHorizontal: 16,
-  },
-  jobLocation: {
-    fontSize: 12,
-    color: Colors.textMuted,
-  },
-  metaCard: {
-    backgroundColor: Colors.white,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderDefault,
-  },
-  metaLabel: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginBottom: 2,
-  },
-  metaValue: {
-    fontSize: 13,
-    fontWeight: FontWeight.medium,
-    color: Colors.textHeading,
-  },
-  badge: {
-    backgroundColor: Colors.primaryChip,
-    borderRadius: Radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  badgeText: {
-    color: Colors.primary,
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.medium,
-  },
-  section: {
-    backgroundColor: Colors.white,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderDefault,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: FontWeight.semibold,
-    color: Colors.textHeading,
-    marginBottom: 8,
-  },
-  bodyText: {
-    fontSize: 13,
-    color: Colors.textMuted,
-    lineHeight: 18,
-  },
-  readMoreButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  readMoreText: {
-    fontSize: 13,
-    color: Colors.primary,
-    fontWeight: FontWeight.medium,
-    marginRight: 4,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  infoText: {
-    fontSize: 13,
-    color: Colors.textBody,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 8,
-  },
-  bulletSymbol: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginRight: 8,
-    marginTop: -2,
-  },
-  bulletText: {
-    flex: 1,
-    fontSize: 13,
-    color: Colors.textSecondary,
-    lineHeight: 18,
-  },
-  footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: Colors.white,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderDefault,
-  },
-});

@@ -14,7 +14,7 @@ import { Channel, CommunityMembership, Report, ChannelPost } from '../models/Com
 import { Notification, NotificationRead } from '../models/Content.js';
 import { announceBroadcast } from '../lib/user-notify.js';
 import { ADMIN_CHANNEL_IMAGE_FOLDER, assertChannelImage } from '../lib/channel-image.js';
-import { NewsItem } from '../models/Content.js';
+import { NewsItem, OWN_NEWS_SOURCE } from '../models/Content.js';
 import { SeekerProfile, HirerAccount } from '../models/Profiles.js';
 import {
   AdminActivity,
@@ -151,7 +151,7 @@ import { toRequestResponse } from './ambassador.js';
 import { moveUserSegment, normalizeSegments, GENERAL_SEGMENT } from '../lib/segments.js';
 import { retrySyncEvent } from '../lib/website-sync.js';
 import { syncEventQuerySchema, syncEventRetrySchema } from '../schemas/website-sync.js';
-import { newsAdminQuerySchema, newsModerateSchema } from '../schemas/news.js';
+import { newsAdminQuerySchema, newsModerateSchema, newsArticleCreateSchema, newsArticleUpdateSchema } from '../schemas/news.js';
 import {
   approveAmbassadorRequestSchema, rejectAmbassadorRequestSchema, chatMessageSchema,
   createAdminChannelSchema, addChannelMemberSchema, allowRepliesSchema,
@@ -3611,6 +3611,12 @@ adminApiRouter.get('/news', requireAdminOrStaffAuth, requireScreen('social', 'vi
   listResponse(res, records.map(toClientObject), total, page, limit);
 }));
 
+adminApiRouter.get('/news/:id', requireAdminOrStaffAuth, requireScreen('social', 'view'), asyncHandler(async (req, res) => {
+  const record = await NewsItem.findById(validId(req.params.id, 'News item'));
+  if (!record) throw notFound('News item');
+  itemResponse(res, toClientObject(record));
+}));
+
 adminApiRouter.patch('/news/:id', requireAdminOrStaffAuth, requireScreen('social', 'edit'), validate(newsModerateSchema), asyncHandler(async (req, res) => {
   const record = await NewsItem.findById(validId(req.params.id, 'News item'));
   if (!record) throw notFound('News item');
@@ -3627,6 +3633,70 @@ adminApiRouter.patch('/news/:id', requireAdminOrStaffAuth, requireScreen('social
     metadata: { previous, hidden: record.hidden },
   });
   itemResponse(res, toClientObject(record));
+}));
+
+// Articles the desk writes itself: they join the same feed as the imported ones, under "Global Opportunity Desk".
+adminApiRouter.post('/news', requireAdminOrStaffAuth, requireScreen('social', 'edit'), validate(newsArticleCreateSchema), asyncHandler(async (req, res) => {
+  const record = await NewsItem.create({
+    ...req.body,
+    imageUrl: req.body.imageUrl || null,
+    hiddenBy: req.body.hidden ? req.auth.sub : null,
+    hiddenAt: req.body.hidden ? new Date() : null,
+    source: OWN_NEWS_SOURCE,
+    externalId: `${OWN_NEWS_SOURCE}:${crypto.randomUUID()}`,
+    publishedAt: req.body.publishedAt || new Date(),
+  });
+  await auditReq(req, {
+    action: AUDIT_ACTIONS.NEWS_CREATE,
+    resourceType: AUDIT_RESOURCE_TYPES.NEWS_ITEM,
+    resourceId: record._id,
+    outcome: 'success',
+    metadata: { title: record.title },
+  });
+  res.status(201);
+  itemResponse(res, toClientObject(record));
+}));
+
+// Only the desk's own articles can be edited or deleted; imported ones come from their website and can only be hidden.
+const ownNewsItem = async (id) => {
+  const record = await NewsItem.findById(validId(id, 'News item'));
+  if (!record) throw notFound('News item');
+  if (record.source !== OWN_NEWS_SOURCE) throw new ApiError(400, 'Imported articles cannot be changed here. Hide them instead.');
+  return record;
+};
+
+adminApiRouter.put('/news/:id', requireAdminOrStaffAuth, requireScreen('social', 'edit'), validate(newsArticleUpdateSchema), asyncHandler(async (req, res) => {
+  const record = await ownNewsItem(req.params.id);
+  const { imageUrl, hidden, ...rest } = req.body;
+  record.set(rest);
+  if (imageUrl !== undefined) record.imageUrl = imageUrl || null;
+  if (hidden !== undefined && hidden !== record.hidden) {
+    record.hidden = hidden;
+    record.hiddenBy = hidden ? req.auth.sub : null;
+    record.hiddenAt = hidden ? new Date() : null;
+  }
+  await record.save();
+  await auditReq(req, {
+    action: AUDIT_ACTIONS.NEWS_UPDATE,
+    resourceType: AUDIT_RESOURCE_TYPES.NEWS_ITEM,
+    resourceId: record._id,
+    outcome: 'success',
+    metadata: { fields: Object.keys(req.body) },
+  });
+  itemResponse(res, toClientObject(record));
+}));
+
+adminApiRouter.delete('/news/:id', requireAdminOrStaffAuth, requireScreen('social', 'edit'), asyncHandler(async (req, res) => {
+  const record = await ownNewsItem(req.params.id);
+  await record.deleteOne();
+  await auditReq(req, {
+    action: AUDIT_ACTIONS.NEWS_DELETE,
+    resourceType: AUDIT_RESOURCE_TYPES.NEWS_ITEM,
+    resourceId: record._id,
+    outcome: 'success',
+    metadata: { title: record.title },
+  });
+  itemResponse(res, { id: String(record._id), deleted: true });
 }));
 
 adminApiRouter.get('/testimonials/pending-count', requireAdminOrStaffAuth, requireScreen('testimonials', 'view'), asyncHandler(async (req, res) => { const count = await Testimonial.countDocuments({ status: 'pending' });
@@ -5235,6 +5305,8 @@ adminApiRouter.patch('/community/channels/:id', requireAdminOrStaffAuth, require
   if (req.body.name) channel.name = req.body.name.trim();
   if (req.body.bio !== undefined) channel.bio = req.body.bio;
   if (req.body.category) channel.category = req.body.category.trim();
+  // A picture uploaded through the dashboard; '' removes it.
+  if (req.body.avatar !== undefined) channel.avatar = await assertChannelImage(req.body.avatar, ADMIN_CHANNEL_IMAGE_FOLDER) || '';
   // BE-023: staff can move a channel between stakeholder segments.
   if (req.body.segments !== undefined) channel.segments = normalizeSegments(req.body.segments);
 

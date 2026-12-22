@@ -814,8 +814,9 @@ export const channelModerateSchema = z.object({
   body: z.object({
     status: z.enum(['active', 'flagged', 'removed']).optional(),
     name: z.string().trim().min(1).max(100).optional(),
-    bio: z.string().trim().max(500).optional(),
+    bio: z.string().trim().max(1000).optional(),
     category: z.string().trim().max(50).optional(),
+    avatar: z.string().trim().max(500).optional(),
     // BE-023: move a channel between stakeholder segments.
     segments: z.array(z.enum(['general', 'ambassador'])).min(1).max(2).optional(),
   }).refine((data) => Object.keys(data).length > 0, {

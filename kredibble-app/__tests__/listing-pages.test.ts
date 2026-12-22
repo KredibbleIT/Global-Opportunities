@@ -1,5 +1,5 @@
 import { getAllOpportunities, getEvents, getOpportunitiesOfTypes } from '../src/lib/api';
-import { grantDeadlineLabel, isGrantEnded } from '../src/lib/opportunityListing';
+import { eventBadge, grantDeadlineLabel, isGrantEnded } from '../src/lib/opportunityListing';
 
 jest.mock('react-native', () => ({
   Platform: { OS: 'android', select: jest.fn(() => 'http://localhost:4000/api') },
@@ -58,6 +58,24 @@ describe('lists show every listing, not only the first page', () => {
   test('a first page that fails rejects, so the screen can offer to try again', async () => {
     mockPagedApi(230, 1);
     await expect(getAllOpportunities()).rejects.toThrow('Server error');
+  });
+});
+
+// Every event said "Upcoming", also after its day or deadline had passed.
+describe('event badges', () => {
+  const now = new Date(2026, 11, 22, 9);
+
+  test('an event has ended once its day or its deadline has passed', () => {
+    expect(eventBadge({ status: 'published', eventAt: '2026-12-14T08:00' }, now)).toEqual({ text: 'Ended', tone: 'closed' });
+    expect(eventBadge({ status: 'published', deadline: '2026-12-18T12:00:00.000Z' }, now)).toEqual({ text: 'Ended', tone: 'closed' });
+    expect(eventBadge({ status: 'cancelled' }, now)).toEqual({ text: 'Ended', tone: 'closed' });
+  });
+
+  test('one still to come shows how long is left to apply, or that it is upcoming; its own day still counts', () => {
+    expect(eventBadge({ eventAt: '2026-12-22T08:00' }, now)).toEqual({ text: 'Upcoming', tone: 'open' });
+    expect(eventBadge({ eventAt: '2027-01-14T08:00' }, now)).toEqual({ text: 'Upcoming', tone: 'open' });
+    expect(eventBadge({}, now)).toEqual({ text: 'Upcoming', tone: 'open' });
+    expect(eventBadge({ deadline: '2026-12-25T12:00:00.000Z' }, now)).toEqual({ text: 'Closes in 3 days', tone: 'soon' });
   });
 });
 

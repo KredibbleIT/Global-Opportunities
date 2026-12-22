@@ -19,6 +19,8 @@ const channelSchema = new mongoose.Schema({
   // ['general'] is visible to every signed-in caller.
   segments: { type: [{ type: String, enum: ['general', 'ambassador'] }], default: ['general'], index: true },
   requiresApproval: { type: Boolean, default: false },
+  // Channel setting (like WhatsApp's group settings): whether members may reply to new posts. A post can still override it.
+  membersCanReply: { type: Boolean, default: true },
   memberIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // Legacy member records
   pinnedPostId: { type: mongoose.Schema.Types.ObjectId, ref: 'ChannelPost', default: null },
 }, { timestamps: true });
@@ -115,7 +117,9 @@ const channelMessageSchema = new mongoose.Schema({
   senderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   senderName: { type: String, required: true },
   senderRole: { type: String, enum: ['seeker', 'hirer', 'admin'], required: true },
-  body: { type: String, required: true, maxlength: 2000 },
+  // A picture post may have no text (the text is then its caption, which can be empty).
+  body: { type: String, required() { return !this.imageUrl; }, default: '', maxlength: 2000 },
+  imageUrl: { type: String, maxlength: 500 },
   // null = an announcement; otherwise the announcement this message replies to.
   parentId: { type: mongoose.Schema.Types.ObjectId, ref: 'ChannelMessage', default: null, index: true },
   allowReplies: { type: Boolean, default: false },

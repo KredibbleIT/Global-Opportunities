@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Ticket, ShieldCheck, ExternalLink, Info } from 'lucide-react-native';
+import { applyUrlOf } from '../../lib/opportunityListing';
 import * as WebBrowser from 'expo-web-browser';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
@@ -39,7 +40,9 @@ export default function TicketBookingScreen() {
   }, [id]);
 
   const priceNum = Number(event?.priceNum) || 0;
-  const isPaid = priceNum > 0;
+  // An event that only has a cost label ("USD 20") is paid too; only an empty or "Free" label is free.
+  const priceLabel = event?.price !== undefined && event?.price !== null ? String(event.price).trim() : '';
+  const isPaid = priceNum > 0 || (priceLabel !== '' && !/^free$/i.test(priceLabel));
   const totalPrice = priceNum * quantity;
 
   const increment = () => setQuantity(prev => Math.min(prev + 1, 10));
@@ -79,10 +82,11 @@ export default function TicketBookingScreen() {
 
   const handleOpenPaidCheckout = async () => {
     if (!event) return;
-    const checkoutUrl =
-      event.ticketUrl ||
-      event.virtualUrl ||
-      `https://kredibble.com/events/${encodeURIComponent(event.id)}/tickets?qty=${quantity}`;
+    const checkoutUrl = event.ticketUrl || event.virtualUrl || applyUrlOf(event as never);
+    if (!checkoutUrl) {
+      Alert.alert('No ticket link yet', 'The organiser has not added a ticket link for this event. Please check back soon.');
+      return;
+    }
 
     try {
       await WebBrowser.openBrowserAsync(checkoutUrl);
@@ -144,7 +148,7 @@ export default function TicketBookingScreen() {
           </View>
           <View style={[styles.priceBadge, isPaid ? styles.paidBadge : styles.freeBadge]}>
             <Text style={[styles.priceText, isPaid ? styles.paidBadgeText : styles.freeBadgeText]} className="font-sans">
-              {isPaid ? (event.price || `GHS ${priceNum.toFixed(2)}`) : 'Free'}
+              {isPaid ? (priceLabel || `GHS ${priceNum.toFixed(2)}`) : 'Free'}
             </Text>
           </View>
         </View>
@@ -277,7 +281,7 @@ export default function TicketBookingScreen() {
         <View style={styles.footerLeft}>
           <Text style={styles.totalLabel} className="font-sans">Total</Text>
           <Text style={styles.totalPrice} className="font-sans">
-            {isPaid ? `GHS ${totalPrice.toFixed(2)}` : 'Free'}
+            {isPaid ? (priceNum > 0 ? `GHS ${totalPrice.toFixed(2)}` : priceLabel) : 'Free'}
           </Text>
         </View>
 

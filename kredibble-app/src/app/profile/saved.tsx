@@ -8,7 +8,7 @@ import { ChevronLeft, Bookmark } from 'lucide-react-native';
 import { profileStore } from '../../constants/mockProfile';
 import { getOpportunities, getOpportunityById, getEvents, getGrants } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES } from '../../constants/opportunityCategories';
-import { cardChips, grantDeadlineLabel, isGrantEnded, type Listing } from '../../lib/opportunityListing';
+import { cardChips, eventBadge, grantDeadlineLabel, isGrantEnded, type Listing } from '../../lib/opportunityListing';
 import { ListingCard } from '../opportunities/category';
 
 // Import components and types
@@ -16,6 +16,7 @@ import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
 import { EventCard, EventItem } from '../events/index';
 import { GrantCard } from '../grants/index';
+import { pictureOf } from '../../components/opportunities/OpportunityCard';
 import { viewedByLabel } from '../../lib/views';
 
 type CategoryType = 'jobs' | 'internships' | 'programmes' | 'events' | 'grants';
@@ -85,6 +86,7 @@ export default function SavedOpportunitiesScreen() {
             imageUri: listingCoverOf(o),
             description: o.description || '',
             viewed: viewedByLabel(o.viewersCount),
+            imageUrl: pictureOf(o),
           };
           if (isIntern) {
             internshipsList.push(mapped);
@@ -113,7 +115,9 @@ export default function SavedOpportunitiesScreen() {
           price: e.price !== undefined ? String(e.price) : '',
           priceNum: Number(e.priceNum) || 0,
           logoColor: Colors.primary,
-          imageUri: listingCoverOf(e),
+          imageUrl: pictureOf(e),
+          viewed: viewedByLabel(e.viewersCount),
+          badge: eventBadge(e),
         }));
         setAllEvents(mappedEvents);
 
@@ -121,7 +125,7 @@ export default function SavedOpportunitiesScreen() {
         const mappedGrants = (Array.isArray(grantsData) ? grantsData : []).map((g: any) => ({
           id: String(g.id || g._id),
           title: g.title,
-          org: g.org || g.funder || 'Foundation',
+          org: g.org || g.company || g.funder || 'Foundation',
           logoColor: g.logoColor || Colors.purple700,
           initial: (g.org || g.funder || 'G').charAt(0).toUpperCase(),
           imageUri: listingCoverOf(g),
@@ -129,6 +133,7 @@ export default function SavedOpportunitiesScreen() {
           viewed: viewedByLabel(g.viewersCount),
           status: isGrantEnded(g) ? 'ended' : 'deadline',
           deadline: grantDeadlineLabel(g),
+          imageUrl: pictureOf(g),
         }));
         setAllGrants(mappedGrants);
 

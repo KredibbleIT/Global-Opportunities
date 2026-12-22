@@ -88,10 +88,13 @@ export const PushTicket = mongoose.model('PushTicket', pushTicketSchema);
 // re-runs update instead of duplicating. `hidden` is staff-only and never
 // overwritten by ingest (an admin hide decision always wins).
 export const NEWS_SOURCES = Object.freeze(['insight_ghana', 'african_journal']);
+// Articles the desk writes itself in the admin dashboard. They are never ingested, so they are not in NEWS_SOURCES.
+export const OWN_NEWS_SOURCE = 'kredibble';
+export const NEWS_FEED_SOURCES = Object.freeze([...NEWS_SOURCES, OWN_NEWS_SOURCE]);
 
 const newsItemSchema = new mongoose.Schema({
   externalId: { type: String, required: true, unique: true, index: true },
-  source: { type: String, required: true, enum: NEWS_SOURCES, index: true },
+  source: { type: String, required: true, enum: NEWS_FEED_SOURCES, index: true },
   title: { type: String, required: true, index: true },
   summary: { type: String, default: '' },
   content: { type: String, default: '' },

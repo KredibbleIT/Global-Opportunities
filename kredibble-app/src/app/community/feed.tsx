@@ -129,6 +129,8 @@ export default function ChannelFeedScreen() {
       firstFocus.current = false;
       return;
     }
+    // The channel's profile may have been edited on the info screen.
+    if (channelId) getChannel(channelId).then(setChannel).catch(() => undefined);
     if (channelId) loadPosts().catch(() => undefined);
   }, [channelId, loadPosts]));
 
@@ -469,6 +471,14 @@ export default function ChannelFeedScreen() {
             borderColor: Colors.divider,
           }}
         >
+          <TouchableOpacity
+            onPress={() => { setShowDropdown(false); router.push({ pathname: '/community/channel-info', params: { id: channelId, canEdit: isOwner ? '1' : '0' } } as any); }}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}
+          >
+            <Text style={{ fontSize: 13, color: Colors.textHeading, fontWeight: '500' }} className="font-sans">
+              {isOwner ? 'Edit channel' : 'Channel info'}
+            </Text>
+          </TouchableOpacity>
           {isOwner ? (
             <TouchableOpacity
               onPress={() => { setShowDropdown(false); triggerToast(`Member management for ${channel.name} is coming soon`); }}

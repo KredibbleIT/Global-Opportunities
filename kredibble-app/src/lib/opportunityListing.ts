@@ -53,12 +53,25 @@ export const formatDeadline = (item: Listing): string | null => {
   return deadline ? deadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 };
 
-/** The statuses of a grant that takes applications: "open" in the older grants collection, "published" for dashboard grants. */
-const LIVE_GRANT_STATUSES = ['open', 'published'];
+/** Statuses that mean a listing no longer takes applications. Anything else (open, published, active...) is live. */
+const ENDED_STATUSES = new Set(['closed', 'ended', 'expired', 'cancelled', 'canceled', 'archived', 'filled', 'rejected']);
+
+export const hasEndedStatus = (item: Listing): boolean => ENDED_STATUSES.has(String(item.status ?? '').toLowerCase());
 
 /** True when a grant's deadline has passed or it was closed by hand. */
 export const isGrantEnded = (item: Listing, now: Date = new Date()): boolean =>
-  isClosed(item, now) || (!!item.status && !LIVE_GRANT_STATUSES.includes(String(item.status)));
+  isClosed(item, now) || hasEndedStatus(item);
+
+/**
+ * An event's badge: "Ended" once its deadline or its day has passed, how long is left when it has a deadline, else "Upcoming". `eventAt` is the
+ * time the admin saved; `eventDateTime` is the readable version of it.
+ */
+export const eventBadge = (item: Listing, now: Date = new Date()): { text: string; tone: DeadlineTone } => {
+  const day = new Date(item.eventAt ?? NaN);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (isClosed(item, now) || hasEndedStatus(item) || day < startOfToday) return { text: 'Ended', tone: 'closed' };
+  return deadlineOf(item) ? deadlineBadge(item, now) : { text: 'Upcoming', tone: 'open' };
+};
 
 /** A grant's deadline as a date ("31 Dec 2026"); text that is not a date ("Rolling") is kept as written. */
 export const grantDeadlineLabel = (item: Listing): string | undefined => formatDeadline(item) ?? (item.deadline ? String(item.deadline) : undefined);

@@ -42,7 +42,7 @@ describe('GOD-T91: Applications status', () => {
       opportunityId: 'opp-1',
       title: 'Thrive Capital Summer Fellowship 2027',
       company: 'Thrive Capital',
-      typeLabel: 'Fellowship',
+      typeLabel: 'Programme',
       location: 'New York or San Francisco',
       stage: 'In review',
       appliedAt: '2026-11-12T15:46:47.517Z',
@@ -51,7 +51,7 @@ describe('GOD-T91: Applications status', () => {
   });
 
   it('every kind of listing is listed together, and an unknown type has no label', () => {
-    expect(['job', 'internships', 'scholarship', 'grant', 'training-workshop'].map(typeLabelOf)).toEqual(['Job', 'Internship', 'Scholarship', 'Grant', 'Training']);
+    expect(['job', 'internships', 'scholarship', 'grant', 'training-workshop'].map(typeLabelOf)).toEqual(['Job', 'Internship', 'Scholarship', 'Funding', 'Training']);
     expect(typeLabelOf('something-new')).toBe('');
     const cards = toApplicationCards({ data: [apiItem(), apiItem({ id: 'app-2' }, { type: 'job' })] });
     expect(filterByStage(cards, 'All')).toHaveLength(2);

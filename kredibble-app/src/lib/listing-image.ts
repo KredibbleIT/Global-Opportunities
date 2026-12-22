@@ -16,14 +16,6 @@ const firstWebAddress = (item: ListingPictures, fields: string[]): string | null
   return null;
 };
 
-/** The picture for a list card or banner: the cover, else the logo. Null when the listing has neither. */
+/** The picture for a card or a detail page: the cover, else the logo. Null when the listing has neither. */
 export const listingCoverOf = (item: ListingPictures): string | null => firstWebAddress(item, [...COVER_FIELDS, ...LOGO_FIELDS]);
 
-/**
- * The picture beside the organisation's name on a detail page: the logo shown whole, else the cover filling the tile. No address when the
- * listing has neither.
- */
-export const detailPictureOf = (item: ListingPictures): { uri: string | null; fit: 'contain' | 'cover' } => {
-  const logo = firstWebAddress(item, LOGO_FIELDS);
-  return logo ? { uri: logo, fit: 'contain' } : { uri: firstWebAddress(item, COVER_FIELDS), fit: 'cover' };
-};

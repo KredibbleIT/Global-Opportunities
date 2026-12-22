@@ -20,7 +20,7 @@ import { readCv } from '../lib/cv-text.js';
 import { checkDateOfBirth } from '../lib/age.js';
 import { syncAppBeneficiary } from '../lib/app-beneficiaries.js';
 import { deleteImage, isStorageConfigured, storedFileExists, storedPathFromUrl } from '../lib/storage.js';
-import { assertChannelImage, channelImageFolder } from '../lib/channel-image.js';
+import { assertChannelImage, channelImageFolder, channelPostImageFolder } from '../lib/channel-image.js';
 import {
   RESOURCE_POLICIES,
   ADMIN,
@@ -48,7 +48,7 @@ import { publicOpportunityFilter } from '../lib/opportunity-visibility.js';
 import { shareLinkFor } from '../lib/share-links.js';
 import { searchLimiter, chatLimiter, testimonialLimiter, referenceDataLimiter } from '../lib/rate-limiters.js';
 import { normalizeLegacyRole } from '../lib/permissions.js';
-import { postChannelMessage, listChannelMessages, getThread, findPost } from '../lib/chat.js';
+import { postChannelMessage, listChannelMessages, getThread, findPost, channelListPreviews } from '../lib/chat.js';
 import { sendAlert } from '../lib/alerts.js';
 import { announceToMembers } from '../lib/channel-notices.js';
 import { unreadCounts } from '../lib/channel-unread.js';
@@ -377,6 +377,8 @@ const collectionRoutes = ({
       // The link is stored under two names and findByIdAndUpdate skips the hook that keeps them in step: without
       // this a removed link came back from the other name.
       if (resourceName === 'Opportunity' && data.applyUrl !== undefined) data.applicationUrl = data.applyUrl;
+      // Same for the picture: it lives under two names, so setting or removing it sets or removes both.
+      if (resourceName === 'Opportunity' && data.imageUrl !== undefined) data.coverImage = data.imageUrl;
       // SEC-151: a hirer editing a posting the Desk turned down sends it back for review, and the old reason goes.
       // (findByIdAndUpdate skips the model's save hooks, so this is spelled out here.)
       if (resourceName === 'Opportunity' && req.auth?.role !== ADMIN && existing.moderationStatus === 'rejected') {
@@ -475,6 +477,12 @@ const assertOpportunityWritable = async (body, req) => {
   // even for an admin token here.
   if (typeof body?.moderationStatus === 'string' && body.moderationStatus.toLowerCase() === 'rejected') {
     throw new ApiError(400, 'Reject a posting from the admin Opportunities queue, which asks for a reason');
+  }
+  // A hirer's picture is a link to a file uploaded first (purpose listing-images), never the picture itself.
+  if (body && typeof body.imageUrl === 'string') {
+    const link = body.imageUrl.trim();
+    if (link && !/^https?:\/\/[^\s"'<>]+$/i.test(link)) throw new ApiError(400, 'The picture must be a web address');
+    body.imageUrl = link;
   }
   if (req.auth?.role === ADMIN) return;
   if (body?.vetted === true || ['published', 'approved'].includes(body?.moderationStatus)) {
@@ -689,7 +697,7 @@ const submitJoinRequest = async (channel, userId, body = {}) => {
 };
 
 const CHANNEL_UPDATE_FIELDS = ['name', 'category', 'bio', 'avatar',
-'visibility', 'status', 'requiresApproval', 'segments'];
+'visibility', 'status', 'requiresApproval', 'segments', 'membersCanReply'];
 
 const publicTestimonial = (testimonial) => {
   if (!testimonial) return null;
@@ -831,7 +839,7 @@ const mountAdminDataRoutes = (router) => {
   // user's folder. ADMIN_UPLOAD_SCREENS (routes/upload.js) names the screen each purpose needs.
   router.use('/admin/upload', createUploadRouter({
     authenticate: requireAdminUploadScreen,
-    purposes: ['article-banner', 'ambassador-photo', 'showcase-photo', 'channel-avatar', 'listing-image'],
+    purposes: ['article-banner', 'ambassador-photo', 'showcase-photo', 'channel-avatar', 'listing-image', 'news-image'],
     folderFor: (req, purpose) => `kredibble/admin/${purpose}`,
     allowedMimeTypes: IMAGE_MIME_TYPES,
   }));
@@ -1297,12 +1305,14 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     const creatorIds = [...new Set(channels.map((c) => toId(c.createdBy)).filter(Boolean))];
     const adminCreators = new Set((await User.find({ _id: { $in: creatorIds }, role: ADMIN }).select('_id').lean()).map((u) => String(u._id)));
     const isFollowed = (channel) => Boolean(me) && (memberOf.has(String(channel._id)) || isChannelCreator(channel, req.auth) || isLegacyMember(channel, me));
+    const previews = await channelListPreviews(channels.map((channel) => channel._id));
     // `unreadCount` (GOD-T120): what is new in a channel the caller follows.
     const unread = me ? await unreadCounts(channels.filter(isFollowed), me) : new Map();
     listResponse(res, channels.map((channel) => ({
       ...toClientObject(channel),
       followed: isFollowed(channel),
       announcement: adminCreators.has(toId(channel.createdBy)),
+      ...(previews.get(String(channel._id)) ?? { lastMessage: '', lastMessageAt: null }),
       ...(unread.has(String(channel._id)) ? { unreadCount: unread.get(String(channel._id)) } : {}),
     })), total, page, limit);
   }));
@@ -1354,6 +1364,17 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
     await requireChannelAdmin(channel, req.auth);
     const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => CHANNEL_UPDATE_FIELDS.includes(key)));
     if (updates.visibility && !['public', 'private'].includes(updates.visibility)) throw new ApiError(400, 'visibility must be public or private');
+    // The profile a channel shows (name and description): a name is never empty, and both have a sensible length.
+    if (updates.name !== undefined) {
+      updates.name = String(updates.name).trim();
+      if (!updates.name) throw new ApiError(400, 'The channel needs a name');
+      if (updates.name.length > 80) throw new ApiError(400, 'The channel name can be at most 80 characters');
+    }
+    if (updates.membersCanReply !== undefined) updates.membersCanReply = updates.membersCanReply === true || updates.membersCanReply === 'true';
+    if (updates.bio !== undefined) {
+      updates.bio = String(updates.bio).trim();
+      if (updates.bio.length > 1000) throw new ApiError(400, 'The description can be at most 1000 characters');
+    }
     // BE-023: audience segments are validated against the enum (400 on unknown values).
     if (updates.segments !== undefined) updates.segments = normalizeSegments(updates.segments);
     // A new picture must be one this person uploaded; the old one is deleted from storage once it is replaced.
@@ -1491,7 +1512,8 @@ export const createApiRouter = ({ enablePopulate = false } = {}) => {
       throw new ApiError(403, 'Only admins can post in this channel. You can reply to posts that allow replies.');
     }
     const sender = await User.findById(req.auth.sub).select('name role');
-    const message = await postChannelMessage({ channel, sender, body: req.body.body, parentId, allowReplies: req.body.allowReplies });
+    const imageUrl = await assertChannelImage(req.body.imageUrl, channelPostImageFolder(req.auth.sub));
+    const message = await postChannelMessage({ channel, sender, body: req.body.body, imageUrl, parentId, allowReplies: typeof req.body.allowReplies === 'boolean' ? req.body.allowReplies : channel.membersCanReply !== false });
     res.status(201).json({ data: message });
   }));
 

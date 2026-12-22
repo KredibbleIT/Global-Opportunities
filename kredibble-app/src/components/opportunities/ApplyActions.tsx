@@ -17,6 +17,8 @@ type ApplyActionsProps = {
   item: Listing;
   /** What the button that opens the listing's own link says. */
   websiteLabel?: string;
+  /** Set when applying is over for another reason than the deadline, such as an event whose day has passed. */
+  closed?: boolean;
 };
 
 /**
@@ -25,7 +27,7 @@ type ApplyActionsProps = {
  * staff turned on in-app applications for it. When the listing asks for an ambassador's referral code (GOD-T105), the sheet takes it and it
  * goes with the application, so the ambassador is credited.
  */
-export function ApplyActions({ item, websiteLabel = 'Apply on the website' }: ApplyActionsProps) {
+export function ApplyActions({ item, websiteLabel = 'Apply on the website', closed = false }: ApplyActionsProps) {
   const router = useRouter();
   const { showToast } = useToast();
   const [applying, setApplying] = useState(false);
@@ -33,7 +35,7 @@ export function ApplyActions({ item, websiteLabel = 'Apply on the website' }: Ap
   const [sheetOpen, setSheetOpen] = useState(false);
   const url = applyUrlOf(item);
 
-  if (isClosed(item)) {
+  if (closed || isClosed(item)) {
     return (
       <View style={[BUTTON, { backgroundColor: '#C9CAD6' }]}>
         <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} className="font-sans">Applications closed</Text>

@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveRemovedChannel } from '../../lib/useChannelRemoved';
 import {
-  View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Switch, Pressable,
+  View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Image, Pressable,
   type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronDown, ChevronLeft, Megaphone, Send } from 'lucide-react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { ChevronDown, ChevronLeft, ImagePlus, Megaphone, Send, X } from 'lucide-react-native';
 import { Colors } from '../../constants/design';
 import { useToast } from '../../components/ui/ToastProvider';
 import { socketService } from '../../lib/socket';
 import {
-  getChannel, getChannelMessages, sendChannelMessage, setChannelMessageReaction, type ChatMessage,
+  getChannel, getChannelMessages, sendChannelMessage, setChannelMessageReaction, uploadFile, type ChatMessage,
 } from '../../lib/api';
+import { pickImage } from '../../lib/file-picker';
 import { CHANNEL_VIEWABILITY, useChannelViews } from '../../lib/useChannelViews';
 import { followersLabel, nextChannelReaction, withDayDividers, withMyReaction, type ChannelRow } from '../../lib/channel-chat';
 import { ChannelAvatar } from '../../components/community/ChannelAvatar';
@@ -41,7 +42,7 @@ export default function ChannelChatScreen() {
   const [channel, setChannel] = useState<{ name?: string; avatar?: string; memberCount?: number } | null>(null);
   const [canPost, setCanPost] = useState(false);
   const [draft, setDraft] = useState('');
-  const [allowReplies, setAllowReplies] = useState(true);
+  const [picture, setPicture] = useState<{ uri: string; name: string; mimeType?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
@@ -59,10 +60,15 @@ export default function ChannelChatScreen() {
         setCanPost(result.canPost);
       })
       .catch(err => { if (!cancelled) setFailed(err instanceof Error ? err.message : 'Could not load the channel.'); });
-    // The header's picture and follower count; the screen works without them.
-    getChannel(channelId).then(found => { if (!cancelled) setChannel(found); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [channelId]);
+
+  // The header's picture, name and follower count; the screen works without them. Read again when coming back from the channel's
+  // info screen, where an admin may have changed them.
+  useFocusEffect(useCallback(() => {
+    if (!channelId) return;
+    getChannel(channelId).then(found => setChannel(found)).catch(() => undefined);
+  }, [channelId]));
 
   // Live updates: a new post, a reply (bumps the count), a changed replies setting, or new reaction totals.
   useEffect(() => {
@@ -113,14 +119,26 @@ export default function ChannelChatScreen() {
   // Views: posts that come on screen are counted once, in small batches.
   const onViewableItemsChanged = useChannelViews(channelId, postIdOfRow);
 
+  const choosePicture = async () => {
+    try {
+      const picked = await pickImage({ allowsEditing: false, quality: 0.8 });
+      if (picked) setPicture({ uri: picked.uri, name: picked.name, mimeType: picked.mimeType });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'We could not open your photos.', 'error');
+    }
+  };
+
   const send = async () => {
     const body = draft.trim();
-    if (!body || sending) return;
+    if ((!body && !picture) || sending) return;
     setSending(true);
     try {
-      const saved = await sendChannelMessage(channelId, body, { allowReplies });
+      // A picture is uploaded first; the text then goes with it as its caption.
+      const imageUrl = picture ? (await uploadFile(picture, 'post-images')).url : undefined;
+      const saved = await sendChannelMessage(channelId, body, imageUrl ? { imageUrl } : {});
       setPosts(prev => (prev && prev.some(p => p.id === saved.id) ? prev : [...(prev ?? []), saved]));
       setDraft('');
+      setPicture(null);
       nearBottom.current = true;
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Your post could not be sent.', 'error');
@@ -174,16 +192,25 @@ export default function ChannelChatScreen() {
         >
           <ChevronLeft size={24} color={Colors.textBody} />
         </TouchableOpacity>
-        <ChannelAvatar uri={channel?.avatar} name={title} size={38} marginRight={10} />
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 16, color: Colors.textBody }} className="font-sans font-bold" accessibilityRole="header">{title}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 1 }} className="font-sans">
-            {followers ? `Channel · ${followers}` : 'Channel'}
-          </Text>
-        </View>
+        {/* Tapping the picture or name opens the channel's profile, where an admin can edit it. */}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => router.push({ pathname: '/community/channel-info', params: { id: channelId, canEdit: canPost ? '1' : '0' } } as any)}
+          accessibilityRole="button"
+          accessibilityLabel={`${title}, channel info`}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
+        >
+          <ChannelAvatar uri={channel?.avatar} name={title} size={38} marginRight={10} />
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ fontSize: 16, color: Colors.textBody }} className="font-sans font-bold" accessibilityRole="header">{title}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 1 }} className="font-sans">
+              {followers ? `Channel · ${followers}` : 'Channel'}
+            </Text>
+          </View>
+        </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Colors.bgScreen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#ECE8F6' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ flex: 1 }}>
           <ChannelPattern />
           {posts === null && !failed ? (
@@ -256,11 +283,24 @@ export default function ChannelChatScreen() {
 
         {canPost ? (
           <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 8, backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: '#EEEDF5', gap: 6 }}>
+            {!!picture && (
+              <View style={{ alignSelf: 'flex-start', marginBottom: 2 }}>
+                <Image source={{ uri: picture.uri }} style={{ width: 120, height: 120, borderRadius: 12, backgroundColor: '#F3F2F8' }} resizeMode="cover" accessibilityLabel="Picture to send" />
+                <TouchableOpacity onPress={() => setPicture(null)} accessibilityRole="button" accessibilityLabel="Remove picture" hitSlop={8}
+                  style={{ position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+                  <X size={14} color={Colors.white} />
+                </TouchableOpacity>
+              </View>
+            )}
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+              <TouchableOpacity onPress={choosePicture} disabled={sending} accessibilityRole="button" accessibilityLabel="Add a picture"
+                style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
+                <ImagePlus size={24} color={Colors.primary} />
+              </TouchableOpacity>
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="Write a post"
+                placeholder={picture ? 'Add a caption' : 'Write a post'}
                 placeholderTextColor={Colors.textMuted}
                 multiline
                 maxLength={2000}
@@ -271,26 +311,16 @@ export default function ChannelChatScreen() {
               />
               <TouchableOpacity
                 onPress={send}
-                disabled={!draft.trim() || sending}
+                disabled={(!draft.trim() && !picture) || sending}
                 accessibilityRole="button"
                 accessibilityLabel="Send post"
                 style={{
                   width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: !draft.trim() || sending ? Colors.primary10 : Colors.primary,
+                  backgroundColor: (!draft.trim() && !picture) || sending ? Colors.primary10 : Colors.primary,
                 }}
               >
-                {sending ? <ActivityIndicator color={Colors.primary} /> : <Send size={19} color={!draft.trim() ? Colors.primary : Colors.white} />}
+                {sending ? <ActivityIndicator color={Colors.primary} /> : <Send size={19} color={!draft.trim() && !picture ? Colors.primary : Colors.white} />}
               </TouchableOpacity>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
-              <Text style={{ fontSize: 13, color: Colors.textBody }} className="font-sans">Allow members to reply</Text>
-              <Switch
-                value={allowReplies}
-                onValueChange={setAllowReplies}
-                trackColor={{ false: Colors.borderInput, true: Colors.primary }}
-                thumbColor={Colors.white}
-                accessibilityLabel="Allow members to reply"
-              />
             </View>
           </View>
         ) : (

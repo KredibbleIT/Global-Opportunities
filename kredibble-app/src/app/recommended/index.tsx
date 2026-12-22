@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
 import { getAllOpportunities } from '../../lib/api';
+import { pictureOf } from '../../components/opportunities/OpportunityCard';
 import { viewedByLabel } from '../../lib/views';
 import { byMatch, useMatches } from '../../lib/matches';
 
@@ -44,6 +45,7 @@ export default function RecommendedScreen() {
         imageUri: listingCoverOf(j),
         description: j.description || '',
         viewed: viewedByLabel(j.viewersCount),
+        imageUrl: pictureOf(j),
       }));
       const mappedInternships: Internship[] = (Array.isArray(internships) ? internships : []).map(i => ({
         id: i.id,
@@ -55,6 +57,7 @@ export default function RecommendedScreen() {
         imageUri: listingCoverOf(i),
         description: i.description || '',
         viewed: viewedByLabel(i.viewersCount),
+        imageUrl: pictureOf(i),
       }));
       setRecommendedJobs(mappedJobs);
       setRecommendedInternships(mappedInternships);

@@ -15,7 +15,7 @@
  */
 import {
   BarChart3, Bell, Briefcase, CalendarDays, CalendarRange, Building2, Database, FileText, Flag, GraduationCap, HandCoins, Handshake,
-  BadgeCheck, Hash, LayoutDashboard, Network, Quote, Settings, Settings2, Share2, ShieldCheck, Star, Target, Trophy, UserCog, Users, type LucideIcon,
+  BadgeCheck, Hash, LayoutDashboard, Network, Newspaper, Quote, Settings, Settings2, Share2, ShieldCheck, Star, Target, Trophy, UserCog, Users, type LucideIcon,
 } from "lucide-react";
 import type { AccessLevel, Screen } from "@/config/permissions";
 
@@ -113,6 +113,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Career resources", href: "/content/articles", icon: FileText, screen: "career_resources" },
       { label: "Reference data", href: "/reference-data", icon: Database, screen: "reference_data" },
       { label: "Social", href: "/social", icon: Share2, screen: "social" },
+      // The News feed in the app: articles the desk writes, and the imported ones it can hide.
+      { label: "News", href: "/news", icon: Newspaper, screen: "social" },
       { label: "Testimonials", href: "/testimonials", icon: Quote, screen: "testimonials", countKey: "pendingTestimonials" },
       // Who is featured on the app ("Meet our people"): ambassadors, team, partners, stakeholders and any custom category.
       { label: "Showcase", href: "/showcase", icon: Star, screen: "showcase", accent: "purple" },

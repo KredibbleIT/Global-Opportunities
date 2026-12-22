@@ -2580,11 +2580,12 @@ export const copyWebsiteListingsApi = async (body: { limit?: number; exclude?: s
   return request<WebsiteCopyBatch>(`/admin/sync/website-copy`, { method: "POST", body: JSON.stringify(body) });
 };
 
-// BE-022: ingested news moderation (hide/show re-ingest-proof items).
+// BE-022: ingested news moderation (hide/show re-ingest-proof items). "kredibble" is an article the desk wrote itself.
+export type NewsSource = "insight_ghana" | "african_journal" | "kredibble";
 export type NewsItemRecord = {
   id: string;
   externalId: string;
-  source: "insight_ghana" | "african_journal";
+  source: NewsSource;
   title: string;
   summary?: string;
   content?: string;
@@ -2596,7 +2597,7 @@ export type NewsItemRecord = {
   updatedAt: string;
 };
 
-export const getAdminNewsApi = async (params?: { source?: "insight_ghana" | "african_journal"; hidden?: boolean; q?: string; page?: number; limit?: number }) => {
+export const getAdminNewsApi = async (params?: { source?: NewsSource; hidden?: boolean; q?: string; page?: number; limit?: number }) => {
   const query = new URLSearchParams();
   if (params?.source) query.set("source", params.source);
   if (params?.hidden !== undefined) query.set("hidden", String(params.hidden));
@@ -2609,6 +2610,27 @@ export const getAdminNewsApi = async (params?: { source?: "insight_ghana" | "afr
 
 export const moderateNewsItemApi = async (id: string, data: { hidden: boolean }) =>
   request<NewsItemRecord>(`/admin/news/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+
+/** An article the desk writes itself (it shows in the app's News feed as "Global Opportunity Desk"). */
+export type NewsArticleInput = { title: string; summary: string; content: string; link: string; imageUrl: string; hidden: boolean };
+
+export const getAdminNewsItemApi = async (id: string) => request<NewsItemRecord>(`/admin/news/${id}`);
+
+/** Upload the picture of a News article; store the returned `url` on it. */
+export const uploadNewsImage = async (file: File) => {
+  const body = new FormData();
+  body.append("file", file);
+  return request<UploadResult>(`/admin/upload?purpose=news-image`, { method: "POST", body });
+};
+
+export const createNewsArticleApi = async (data: NewsArticleInput) =>
+  request<NewsItemRecord>("/admin/news", { method: "POST", body: JSON.stringify(data) });
+
+export const updateNewsArticleApi = async (id: string, data: Partial<NewsArticleInput>) =>
+  request<NewsItemRecord>(`/admin/news/${id}`, { method: "PUT", body: JSON.stringify(data) });
+
+export const deleteNewsArticleApi = async (id: string) =>
+  request<{ id: string; deleted: true }>(`/admin/news/${id}`, { method: "DELETE" });
 
 // ---- BE-030: Showcase ("Meet our people") ----------------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ApiError, asyncHandler, itemResponse, listResponse, notFound } from '../utils/http.js';
-import { NewsItem, NEWS_SOURCES } from '../models/Content.js';
+import { NewsItem, NEWS_FEED_SOURCES } from '../models/Content.js';
 import { toPublicNewsItem } from '../lib/news-ingest.js';
 
 export const newsRouter = Router();
@@ -10,7 +10,7 @@ export const newsRouter = Router();
 newsRouter.get('/', asyncHandler(async (req, res) => {
   const filter = { hidden: { $ne: true } };
   if (req.query.source) {
-    if (!NEWS_SOURCES.includes(req.query.source)) throw new ApiError(400, 'Unknown news source');
+    if (!NEWS_FEED_SOURCES.includes(req.query.source)) throw new ApiError(400, 'Unknown news source');
     filter.source = req.query.source;
   }
   const page = Math.max(1, Number(req.query.page) || 1);

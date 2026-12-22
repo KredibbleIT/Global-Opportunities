@@ -1,4 +1,4 @@
-import { ChannelMessage } from '../models/Community.js';
+import { ChannelMessage, ChannelPost } from '../models/Community.js';
 import { emitToRoom } from '../socket.js';
 import { withMessageEngagement } from './channel-message-engagement.js';
 import { announceReply, announceToMembers } from './channel-notices.js';
@@ -16,7 +16,8 @@ export const toChatMessage = (message, replyCount = 0) => ({
   senderId: String(message.senderId),
   senderName: message.senderName,
   senderRole: message.senderRole,
-  body: message.body,
+  body: message.body || '',
+  imageUrl: message.imageUrl || null,
   allowReplies: Boolean(message.allowReplies),
   replyCount,
   viewCount: message.viewCount ?? 0,
@@ -29,13 +30,14 @@ export const toChatMessage = (message, replyCount = 0) => ({
  * Persist one message and broadcast the saved record to everyone in the channel room. Members are notified of an announcement, and the
  * author of an announcement of a reply to it (GOD-T120).
  */
-export const postChannelMessage = async ({ channel, sender, body, parentId = null, allowReplies = false }) => {
+export const postChannelMessage = async ({ channel, sender, body, imageUrl, parentId = null, allowReplies = false }) => {
   const message = await ChannelMessage.create({
     channelId: channel._id,
     senderId: sender._id,
     senderName: sender.name || 'Member',
     senderRole: sender.role === 'admin' || sender.role === 'hirer' ? sender.role : 'seeker',
     body,
+    imageUrl: imageUrl || undefined,
     parentId: parentId || undefined,
     // Only an announcement can accept replies; a reply never opens a new thread.
     allowReplies: parentId ? false : Boolean(allowReplies),
@@ -49,6 +51,30 @@ export const postChannelMessage = async ({ channel, sender, body, parentId = nul
     announceToMembers({ channel, authorId: sender._id, authorName: sender.name, text: body });
   }
   return payload;
+};
+
+/**
+ * The newest thing in each channel, for the channel list, as on WhatsApp: an announcement or a feed post (one without text reads "Photo") and
+ * when it was posted. How many are unread is counted in channel-unread.js.
+ * @returns {Promise<Map<string, { lastMessage: string, lastMessageAt: Date }>>} by channel id
+ */
+export const channelListPreviews = async (channelIds) => {
+  const previews = new Map();
+  if (channelIds.length === 0) return previews;
+  const newestOf = (Model, match, fields) => Model.aggregate([
+    { $match: { channelId: { $in: channelIds }, ...match } },
+    { $sort: { createdAt: -1 } },
+    { $group: { _id: '$channelId', createdAt: { $first: '$createdAt' }, ...Object.fromEntries(fields.map((field) => [field, { $first: `$${field}` }])) } },
+  ]);
+  const [announcements, posts] = await Promise.all([
+    newestOf(ChannelMessage, { parentId: null }, ['body', 'imageUrl']),
+    newestOf(ChannelPost, {}, ['title', 'body']),
+  ]);
+  for (const row of [...announcements, ...posts]) {
+    const known = previews.get(String(row._id));
+    if (!known || row.createdAt > known.lastMessageAt) previews.set(String(row._id), { lastMessage: row.title || row.body || '\u{1F4F7} Photo', lastMessageAt: row.createdAt });
+  }
+  return previews;
 };
 
 const countReplies = async (ids) => {

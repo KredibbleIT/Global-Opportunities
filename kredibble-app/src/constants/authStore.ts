@@ -57,6 +57,7 @@ export interface PostedOpportunity {
   grantAppMethod?: string;
   grantBudgetRange?: string;
   grantLogoUri?: string;
+  imageUrl?: string;
   eventDateTime?: string;
   eventRegion?: string;
   eventCategory?: string;

@@ -1,17 +1,13 @@
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
-import { ListingTile } from '../../components/opportunities/ListingTile';
 import { listingCoverOf } from '../../lib/listing-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, SlidersHorizontal, Search, Bookmark } from 'lucide-react-native';
+import { ChevronLeft, SlidersHorizontal, Search } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { profileStore } from '../../constants/mockProfile';
-import { useToast } from '../../components/ui/ToastProvider';
 import { getOpportunitiesOfTypes } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
-import { MatchBadge } from '../../components/ui/MatchBadge';
+import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
 
 // ─── Shared job data ──────────────────────────────────────────────────────────
 
@@ -27,88 +23,33 @@ export type Job = {
   imageUri?: string | null;
   description: string;
   viewed?: string;
+  /** 'internships' for an internship; anything else is a job. */
+  kind?: string;
+  jobType?: string;
+  imageUrl?: string | null;
 };
 
-export const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => {
-  const { showToast } = useToast();
-  const [isSaved, setIsSaved] = useState(profileStore.isSaved(job.id, 'jobs'));
+const JOB_TYPE_LABELS: Record<string, string> = { 'full-time': 'Full-time', 'part-time': 'Part-time', contract: 'Contract', internship: 'Internship', freelance: 'Freelance' };
 
-  useEffect(() => {
-    const unsubscribe = profileStore.subscribe(() => {
-      setIsSaved(profileStore.isSaved(job.id, 'jobs'));
-    });
-    return unsubscribe;
-  }, [job.id]);
-
-  const handleToggleSave = () => {
-    profileStore.toggleSaved(job.id, 'jobs');
-    if (!isSaved) {
-      showToast('Opportunity saved to your profile', 'success');
-    } else {
-      showToast('Removed from saved opportunities', 'info');
-    }
-  };
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.85}
-      onPress={onPress}
-      style={{
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
-      {/* Logo + title + bookmark */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <ListingTile uri={job.imageUri} initial={job.initial} color={job.logoColor} size={37} radius={12} fontSize={16} style={{ marginRight: 8 }} />
-
-        <View style={{ flex: 1, marginRight: 8 }}>
-          <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '500', color: '#1A1A1A' }} className="font-sans">
-            {job.title}
-            <Text style={{ color: '#8A8D9F' }}> · {job.location}</Text>
-          </Text>
-          <Text style={{ fontSize: 12, fontWeight: '500', color: '#8A8D9F', marginTop: 2 }} className="font-sans">
-            {job.company}
-          </Text>
-        </View>
-
-        <TouchableOpacity 
-          onPress={handleToggleSave}
-          style={{
-            width: 34, height: 34, borderRadius: 17,
-            borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2',
-            backgroundColor: isSaved ? Colors.primary : 'transparent',
-            justifyContent: 'center', alignItems: 'center',
-          }}
-        >
-          <Bookmark size={16} color={isSaved ? "#FFFFFF" : "#8A8D9F"} fill={isSaved ? "#FFFFFF" : "transparent"} />
-        </TouchableOpacity>
-      </View>
-
-    {/* Description */}
-    <Text
-      style={{ fontSize: 10, color: '#8A8D9F', marginTop: 10, lineHeight: 16 }}
-      numberOfLines={2}
-      className="font-sans"
-    >
-      {previewText(job.description)}
-    </Text>
-
-    {/* Divider */}
-    <View style={{ height: 1, backgroundColor: '#E5E6F2', marginTop: 10 }} />
-
-    {/* Avatars + match badge */}
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 10, color: '#8A8D9F' }} className="font-sans">{job.viewed}</Text>
-      </View>
-      <MatchBadge id={job.id} />
-      </View>
-    </TouchableOpacity>
-  );
+/** Where the job is and what kind of job it is, for the card's facts line. */
+export const jobFacts = (job: Pick<Job, 'location' | 'jobType'>): string[] => {
+  const kind = job.jobType ? JOB_TYPE_LABELS[job.jobType.toLowerCase()] ?? job.jobType : '';
+  return [[job.location, kind].filter(Boolean).join(' · ')];
 };
+
+export const JobCard = ({ job, onPress }: { job: Job; onPress: () => void }) => (
+  <OpportunityCard
+    id={job.id}
+    savedType={job.kind === 'internships' ? 'internships' : 'jobs'}
+    title={job.title}
+    organization={job.company}
+    typeLabel={job.kind === 'internships' ? 'Internship' : 'Job'}
+    imageUrl={job.imageUrl}
+    facts={jobFacts(job)}
+    viewedBy={job.viewed}
+    onPress={onPress}
+  />
+);
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -124,7 +65,6 @@ export default function JobsScreen() {
     const fetchJobs = async () => {
       setIsLoading(true);
       try {
-        // "Careers" is one category: both types in one list.
         const data = await getOpportunitiesOfTypes(['jobs', 'internships'], params.query as string | undefined);
         setLiveJobs(data);
       } catch (err) {
@@ -146,6 +86,9 @@ export default function JobsScreen() {
     imageUri: listingCoverOf(j),
     description: j.description || '',
     viewed: viewedByLabel(j.viewersCount),
+    kind: /^internship/i.test(String(j.type)) ? 'internships' : 'jobs',
+    jobType: j.jobType || j.employmentType || '',
+    imageUrl: pictureOf(j),
   }));
 
   return (

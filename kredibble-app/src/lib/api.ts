@@ -1138,7 +1138,7 @@ export interface UploadResponse {
 
 export const uploadFile = async (
   file: { uri: string; name: string; mimeType?: string },
-  purpose: 'cvs' | 'avatars' | 'company-logos' | 'verification-docs' | 'channel-avatars' | 'post-images' = 'cvs'
+  purpose: 'cvs' | 'avatars' | 'company-logos' | 'verification-docs' | 'channel-avatars' | 'post-images' | 'listing-images' = 'cvs'
 ): Promise<UploadResponse> => {
   const token = await getMobileToken();
   const formData = new FormData();
@@ -1296,6 +1296,8 @@ export interface ChatMessage {
   senderName: string;
   senderRole: 'seeker' | 'hirer' | 'admin';
   body: string;
+  /** A picture sent with the post (its caption is `body`, which may be empty). */
+  imageUrl?: string | null;
   createdAt: string;
   /** Announcements only: how many members saw it (each once; the sender's own views do not count). */
   viewCount?: number;
@@ -1314,7 +1316,7 @@ export const getChannelThread = async (channelId: string, messageId: string) => 
   return request<{ post: ChatMessage; replies: ChatMessage[]; canReply: boolean; canManage: boolean }>(`/community/channels/${channelId}/messages/${messageId}/replies`);
 };
 
-export const sendChannelMessage = async (channelId: string, body: string, options: { parentId?: string; allowReplies?: boolean } = {}) => {
+export const sendChannelMessage = async (channelId: string, body: string, options: { parentId?: string; allowReplies?: boolean; imageUrl?: string } = {}) => {
   return request<ChatMessage>(`/community/channels/${channelId}/messages`, {
     method: 'POST',
     body: JSON.stringify({ body, ...options }),

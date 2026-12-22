@@ -9,7 +9,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { askForCompanyDetails, lacksCompanyDetails } from '../../lib/apply-prompt';
 import { stepRoute } from '../../lib/profile-prompts';
 import { authStore } from '../../constants/authStore';
-import { createOpportunity, updateOpportunity } from '../../lib/api';
+import { createOpportunity, updateOpportunity, uploadFile } from '../../lib/api';
 import { hasUnfinishedLink, tidyMarks } from '../../lib/rich-text';
 import { useToast } from '../../components/ui/ToastProvider';
 import { DateTimePickerModal } from '../../components/ui/DateTimePickerModal';
@@ -266,7 +266,7 @@ export default function CreateOpportunityScreen() {
           if (opp.grantPurpose) setGrantPurpose(opp.grantPurpose);
           if (opp.grantAppMethod) setGrantAppMethod(opp.grantAppMethod);
           if (opp.grantBudgetRange) setGrantBudgetRange(opp.grantBudgetRange);
-          if (opp.grantLogoUri) setGrantLogoUri(opp.grantLogoUri);
+          if (opp.grantLogoUri || opp.imageUrl) setGrantLogoUri(opp.grantLogoUri || opp.imageUrl || "");
         } else if (['volunteer', 'scholarship', 'fellowship', 'training', 'mentorship'].includes(String(opp.type))) {
           if (opp.deadline) setDeadline(String(opp.deadline).slice(0, 10));
           if (opp.applyUrl) setApplyUrl(opp.applyUrl);
@@ -281,7 +281,7 @@ export default function CreateOpportunityScreen() {
           if (ticket) setEventTicketType(/free/i.test(ticket) ? 'Free' : 'Paid');
           const style = opp.eventStyle || ({ online: 'Virtual/Online', 'in-person': 'In-Person', hybrid: 'Hybrid' } as Record<string, string>)[opp.format ?? ''];
           if (style) setEventStyle(style);
-          if (opp.eventBannerUri) setEventBannerUri(opp.eventBannerUri);
+          if (opp.eventBannerUri || opp.imageUrl) setEventBannerUri(opp.eventBannerUri || opp.imageUrl || "");
         }
       }
     }
@@ -443,6 +443,16 @@ export default function CreateOpportunityScreen() {
 
     setIsSubmitting(true);
     try {
+      // A picture chosen on this phone is uploaded first; the posting keeps only its web address.
+      const pictureUri = type === 'events' ? eventBannerUri : type === 'grants' ? grantLogoUri : '';
+      if (pictureUri) {
+        if (/^https?:\/\//i.test(pictureUri)) payload.imageUrl = pictureUri;
+        else payload.imageUrl = (await uploadFile({ uri: pictureUri, name: 'picture.jpg' }, 'listing-images')).url;
+      } else if (isEditing && (type === 'events' || type === 'grants')) {
+        payload.imageUrl = '';
+      }
+      delete payload.eventBannerUri;
+      delete payload.grantLogoUri;
       if (isEditing && editId) {
         await updateOpportunity(editId, payload);
         authStore.updateOpportunity(editId, payload);

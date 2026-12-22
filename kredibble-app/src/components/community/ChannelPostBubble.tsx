@@ -1,12 +1,12 @@
-import { memo } from 'react';
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Image, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { Eye, FaceSlightlySmilingPlus, MessageCircle, MessageCircleOff } from 'lucide-react-native';
+import { Eye, FaceSlightlySmilingPlus, X, MessageCircle, MessageCircleOff } from 'lucide-react-native';
 import { Colors } from '../../constants/design';
 import type { ChatMessage } from '../../lib/api';
 import { POST_REACTIONS, compactCount } from '../../lib/post-engagement';
-import { timeOf } from '../../lib/channel-chat';
+import { senderTitleOf, timeOf } from '../../lib/channel-chat';
 
 type Props = {
   post: ChatMessage;
@@ -22,9 +22,9 @@ type Props = {
  * or the reaction pill) opens the six reactions above it; tapping your own reaction again takes it back.
  */
 function ChannelPostBubbleImpl({ post, pickerOpen, onOpenPicker, onReact, onOpenThread }: Props) {
+  const [viewing, setViewing] = useState(false);
   const reactions = post.reactions ?? [];
   const total = reactions.reduce((sum, reaction) => sum + reaction.count, 0);
-  const fromDesk = post.senderRole === 'admin';
   const repliesLabel = post.allowReplies
     ? post.replyCount === 0 ? 'Reply' : `${compactCount(post.replyCount)} ${post.replyCount === 1 ? 'reply' : 'replies'}`
     : post.replyCount > 0 ? `Replies off · ${compactCount(post.replyCount)}` : null;
@@ -58,22 +58,28 @@ function ChannelPostBubbleImpl({ post, pickerOpen, onOpenPicker, onReact, onOpen
             delayLongPress={280}
             accessibilityRole="text"
             accessibilityHint="Hold to react"
-            style={({ pressed }) => [styles.bubble, pressed && styles.bubblePressed]}
             testID={`channel-post-${post.id}`}
           >
-            <Text style={styles.sender} numberOfLines={1} className="font-sans">
-              {post.senderName}
-              {fromDesk ? <Text style={styles.senderOrg}>{'  ·  Global Opportunity Desk'}</Text> : null}
-            </Text>
-            <Text style={styles.body} className="font-sans" selectable>{post.body}</Text>
-            <View style={styles.meta}>
-              {(post.viewCount ?? 0) > 0 && (
-                <View style={styles.metaItem} accessibilityLabel={`${post.viewCount} views`}>
-                  <Eye size={12} color={Colors.textMuted} />
-                  <Text style={styles.metaText} className="font-sans">{compactCount(post.viewCount ?? 0)}</Text>
-                </View>
+            <View style={styles.bubble}>
+              <Text style={styles.sender} numberOfLines={1} className="font-sans">
+                {post.senderName}
+                {!!senderTitleOf(post.senderRole) && <Text style={styles.senderOrg}>{'  ·  ' + senderTitleOf(post.senderRole)}</Text>}
+              </Text>
+              {!!post.imageUrl && (
+                <TouchableOpacity activeOpacity={0.9} onPress={() => setViewing(true)} accessibilityRole="imagebutton" accessibilityLabel="Open picture" style={styles.pictureWrap}>
+                  <Image source={{ uri: post.imageUrl }} style={styles.picture} resizeMode="cover" />
+                </TouchableOpacity>
               )}
-              <Text style={styles.metaText} className="font-sans">{timeOf(post.createdAt)}</Text>
+              {!!post.body && <Text style={styles.body} className="font-sans" selectable>{post.body}</Text>}
+              <View style={styles.meta}>
+                {(post.viewCount ?? 0) > 0 && (
+                  <View style={styles.metaItem} accessibilityLabel={`${post.viewCount} views`}>
+                    <Eye size={12} color={Colors.textMuted} />
+                    <Text style={styles.metaText} className="font-sans">{compactCount(post.viewCount ?? 0)}</Text>
+                  </View>
+                )}
+                <Text style={styles.metaText} className="font-sans">{timeOf(post.createdAt)}</Text>
+              </View>
             </View>
           </Pressable>
 
@@ -102,6 +108,17 @@ function ChannelPostBubbleImpl({ post, pickerOpen, onOpenPicker, onReact, onOpen
           <FaceSlightlySmilingPlus size={17} color={Colors.textMuted} />
         </TouchableOpacity>
       </View>
+
+      {!!post.imageUrl && (
+        <Modal visible={viewing} transparent animationType="fade" onRequestClose={() => setViewing(false)}>
+          <View style={styles.viewer}>
+            <Image source={{ uri: post.imageUrl }} style={styles.viewerImage} resizeMode="contain" />
+            <TouchableOpacity onPress={() => setViewing(false)} accessibilityRole="button" accessibilityLabel="Close picture" style={styles.viewerClose} hitSlop={10}>
+              <X size={22} color={Colors.white} />
+            </TouchableOpacity>
+          </View>
+        </Modal>
+      )}
 
       {repliesLabel && (
         <TouchableOpacity
@@ -135,11 +152,14 @@ const styles = StyleSheet.create({
   tail: { position: 'absolute', left: -8, top: 0 },
   bubble: {
     backgroundColor: Colors.white, borderRadius: 16, borderTopLeftRadius: 2, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, minWidth: 120,
-    shadowColor: '#1F1147', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1,
   },
-  bubblePressed: { backgroundColor: '#F6F4FC' },
   sender: { fontSize: 12.5, fontWeight: '700', color: Colors.accent700, marginBottom: 3 },
-  senderOrg: { fontWeight: '600', color: Colors.textMuted },
+  senderOrg: { fontWeight: '600', color: Colors.primary },
+  pictureWrap: { marginTop: 2, marginBottom: 6, marginHorizontal: -6, borderRadius: 10, overflow: 'hidden' },
+  picture: { width: '100%', aspectRatio: 1, backgroundColor: '#F3F2F8' },
+  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.94)', justifyContent: 'center' },
+  viewerImage: { width: '100%', height: '85%' },
+  viewerClose: { position: 'absolute', top: 48, right: 18, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   body: { fontSize: 15, lineHeight: 21, color: Colors.textBody },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },

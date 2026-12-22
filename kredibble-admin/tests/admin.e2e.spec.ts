@@ -2820,7 +2820,7 @@ const NAV_ORDER = [
   'Partners', 'Ambassadors', 'Leaderboard',
   'Seekers', 'Experts', 'Hirers', 'Channels', 'Database',
   'Verification queue', 'Reports queue',
-  'Career resources', 'Reference data', 'Social', 'Testimonials', 'Showcase',
+  'Career resources', 'Reference data', 'Social', 'News', 'Testimonials', 'Showcase',
   'Notifications', 'Team', 'Settings',
 ];
 const slugOf = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -2836,11 +2836,11 @@ const EXPECTED_NAV: Record<string, string[]> = {
   opportunities_officer: ['Overview', 'Scorecard', 'Opportunities queue', 'Career resources', 'Settings'],
   training_officer: ['Overview', 'Scorecard', 'Ambassadors', 'Settings'],
   database_officer: ['Overview', 'Scorecard', 'Ambassadors', 'Database', 'Settings'],
-  communications_officer: ['Overview', 'Monthly report', 'Scorecard', 'Career resources', 'Social', 'Testimonials', 'Showcase', 'Notifications', 'Settings'],
-  social_media_manager: ['Overview', 'Scorecard', 'Social', 'Testimonials', 'Settings'],
+  communications_officer: ['Overview', 'Monthly report', 'Scorecard', 'Career resources', 'Social', 'News', 'Testimonials', 'Showcase', 'Notifications', 'Settings'],
+  social_media_manager: ['Overview', 'Scorecard', 'Social', 'News', 'Testimonials', 'Settings'],
   country_lead: ['Overview', 'Scorecard', 'Partners', 'Ambassadors', 'Leaderboard', 'Database', 'Showcase', 'Settings'],
   admin_support: ['Overview', 'Scorecard', 'Team', 'Settings'],
-  'moderator,communications_officer': ['Overview', 'Monthly report', 'Scorecard', 'Seekers', 'Experts', 'Hirers', 'Channels', 'Verification queue', 'Reports queue', 'Career resources', 'Social', 'Testimonials', 'Showcase', 'Notifications', 'Settings', 'Opportunities queue'],
+  'moderator,communications_officer': ['Overview', 'Monthly report', 'Scorecard', 'Seekers', 'Experts', 'Hirers', 'Channels', 'Verification queue', 'Reports queue', 'Career resources', 'Social', 'News', 'Testimonials', 'Showcase', 'Notifications', 'Settings', 'Opportunities queue'],
 };
 
 const setDateTime = async (page: import('@playwright/test').Page, label: string, date: string, time: string) => {
