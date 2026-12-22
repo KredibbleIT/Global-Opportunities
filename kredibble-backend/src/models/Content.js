@@ -60,15 +60,15 @@ export const NotificationRead = mongoose.model('NotificationRead', notificationR
 export const Article = mongoose.model('Article', articleSchema);
 export const Notification = mongoose.model('Notification', notificationSchema);
 
-// One row per day the job alert ran (its id is the day, YYYY-MM-DD), so it is sent once a day and the next one knows where to look back to.
-const jobAlertRunSchema = new mongoose.Schema({
+// One row per day the "New opportunities" alert ran (its id is the day, YYYY-MM-DD), so it is sent once a day and the next one knows where to look back to.
+const opportunityAlertRunSchema = new mongoose.Schema({
   _id: String,
   since: { type: Date, required: true },
   until: { type: Date, required: true },
-  jobs: { type: Number, default: 0 },
+  listings: { type: Number, default: 0 },
   people: { type: Number, default: 0 },
 }, { timestamps: true });
-export const JobAlertRun = mongoose.model('JobAlertRun', jobAlertRunSchema);
+export const OpportunityAlertRun = mongoose.model('OpportunityAlertRun', opportunityAlertRunSchema);
 
 // SEC-138: one row per push Expo accepted. Expo reports whether the phone
 // actually took it ("receipt") only later, so lib/push.js reads receipts for
