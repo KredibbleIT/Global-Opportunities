@@ -18,16 +18,14 @@ export interface Candidate {
   bio: string;
 }
 
+/** One application to an employer's post, as the server sends it. Who the person is comes from their profile (lib/applicant-profiles.ts). */
 export interface Applicant {
   id: string;
-  name: string;
-  profession: string;
-  university: string;
-  image: string;
-  matchScore: number;
+  name?: string;
   status: 'Applied' | 'Shortlisted' | 'Interviewing' | 'Offered';
-  skills: string[];
-  resumeUrl: string;
+  resumeUrl?: string;
+  /** The note the person wrote with their application. */
+  coverLetter?: string;
 }
 
 export interface PostedOpportunity {

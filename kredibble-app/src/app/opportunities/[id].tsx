@@ -4,24 +4,16 @@ import { RichText } from '../../components/ui/RichText';
 import { Colors } from '../../constants/design';
 import { View, Text, TouchableOpacity, ScrollView, Image, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Sparkles, Check, FileText } from 'lucide-react-native';
+import { ChevronLeft, FileText } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { authStore, PostedOpportunity, Applicant } from '../../constants/authStore';
 import { deleteOpportunity, updateApplicantStatus as apiUpdateApplicantStatus } from '../../lib/api';
+import { useApplicantProfiles } from '../../lib/applicant-profiles';
+import { ApplicantCard } from '../../components/opportunities/ApplicantCard';
 import { useToast } from '../../components/ui/ToastProvider';
 
-const VerifiedBadge = () => (
-  <View style={{
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#10B981',
-    justifyContent: 'center',
-    alignItems: 'center'
-  }}>
-    <Check size={10} color="#FFFFFF" strokeWidth={4} />
-  </View>
-);
+/** Each card reads a profile from the server, which limits how many requests a person may make, so a long list opens in steps. */
+const APPLICANTS_AT_A_TIME = 10;
 
 const findOpportunity = (id: string | undefined): PostedOpportunity | null => {
   const found = authStore.opportunities.find(o => o.id === id);
@@ -34,6 +26,8 @@ export default function OpportunityDetailScreen() {
   const [opp, setOpp] = useState<PostedOpportunity | null>(() => findOpportunity(id));
   const [oppId, setOppId] = useState(id);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+  const [shownApplicants, setShownApplicants] = useState(APPLICANTS_AT_A_TIME);
+  const profiles = useApplicantProfiles((opp?.applicants ?? []).slice(0, shownApplicants).map((applicant) => String(applicant.id)));
 
   // Same screen, new route param: re-read the listing during render instead of in an effect.
   if (oppId !== id) {
@@ -365,104 +359,26 @@ export default function OpportunityDetailScreen() {
           </View>
         ) : (
           <View style={{ gap: 16 }}>
-            {opp.applicants.map((applicant) => {
-              const candidate = authStore.candidates.find(c => c.name === applicant.name);
-              const bio = candidate?.bio || '';
-
-              // The real profile of the person who applied.
-              const handleCardPress = () => {
-                router.push({ pathname: '/experts/[id]', params: { id: String(applicant.id), applicant: '1' } });
-              };
-              
-              return (
-                <View key={applicant.id} style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 20,
-                  padding: 20,
-                  borderWidth: 1,
-                  borderColor: '#F0F0F3',
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.03,
-                  shadowRadius: 10,
-                  elevation: 2,
-                }}>
-                  <TouchableOpacity onPress={handleCardPress} activeOpacity={0.7}>
-                    {/* Top info block */}
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-                      <Image source={{ uri: applicant.image }} style={{ width: 44, height: 44, borderRadius: 10 }} />
-                      
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' }} className="font-sans" numberOfLines={1}>
-                          {applicant.name}
-                          <Text style={{ fontWeight: 'normal', color: Colors.textMuted }}> · {applicant.profession}</Text>
-                        </Text>
-                        <Text style={{ fontSize: 13, color: Colors.textMuted, marginTop: 2 }} className="font-sans">{applicant.university}</Text>
-                      </View>
-
-                      <VerifiedBadge />
-                    </View>
-
-                    {/* Bio */}
-                    {!!bio && (
-                      <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 8, lineHeight: 16 }} className="font-sans">
-                        {bio}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-
-                  <View style={{ height: 1, backgroundColor: '#F0F0F2', marginVertical: 12 }} />
-
-                  {/* Status pills + Match badge */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      {(['Shortlisted', 'Interviewing', 'Offered'] as const).map((st) => {
-                        const displayLabel = st === 'Interviewing' ? 'Interview' : st;
-                        const isActive = applicant.status === st;
-                        return (
-                          <TouchableOpacity
-                            key={st}
-                            onPress={() => handleStatusChange(applicant.id, st)}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: isActive }}
-                            style={{
-                              paddingHorizontal: 10,
-                              minHeight: 40,
-                              justifyContent: 'center',
-                              borderRadius: 6,
-                              backgroundColor: isActive ? Colors.primary : '#F3F4F6',
-                            }}
-                          >
-                            <Text style={{
-                              fontSize: 11,
-                              fontWeight: '500',
-                              color: isActive ? '#FFFFFF' : Colors.textMuted
-                            }} className="font-sans">
-                              {displayLabel}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-
-                    <View style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      backgroundColor: '#E8FDF0',
-                      borderRadius: 8,
-                      paddingHorizontal: 8,
-                      paddingVertical: 5
-                    }}>
-                      <Sparkles size={11} color={Colors.success} />
-                      <Text style={{ fontSize: 11, color: Colors.success, fontWeight: 'bold' }} className="font-sans">
-                        {applicant.matchScore}% Match
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
+            {opp.applicants.slice(0, shownApplicants).map((applicant) => (
+              <ApplicantCard
+                key={applicant.id}
+                applicant={applicant}
+                profile={profiles[String(applicant.id)]}
+                onOpen={() => router.push({ pathname: '/experts/[id]', params: { id: String(applicant.id), applicant: '1' } })}
+                onStage={(stage) => handleStatusChange(applicant.id, stage)}
+              />
+            ))}
+            {opp.applicants.length > shownApplicants && (
+              <TouchableOpacity
+                onPress={() => setShownApplicants((count) => count + APPLICANTS_AT_A_TIME)}
+                accessibilityRole="button"
+                style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.primary }} className="font-sans">
+                  {`Show more (${opp.applicants.length - shownApplicants} left)`}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </ScrollView>
