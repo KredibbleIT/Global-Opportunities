@@ -7,28 +7,13 @@ import { authStore } from '../constants/authStore';
 /** True when the signed-in seeker has not saved a CV on their profile yet. */
 export const lacksCv = (): boolean => authStore.user?.role === 'seeker' && Boolean(authStore.user.profileCompletion?.missing.includes('cv'));
 
-export type CvChoice = 'add' | 'continue' | 'cancel';
-
-/** Asks whether to add a CV now, apply without one, or stop. Closing the dialog counts as stopping. */
-export const askForCv = (): Promise<CvChoice> =>
-  new Promise((resolve) => {
-    Alert.alert(
-      'Add your CV?',
-      'Employers look at your CV when you apply. You can add it now, or apply without it.',
-      [
-        { text: 'Add CV', onPress: () => resolve('add') },
-        { text: 'Apply without it', onPress: () => resolve('continue') },
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
-      ],
-      { cancelable: true, onDismiss: () => resolve('cancel') },
-    );
-  });
+export type PromptChoice = 'add' | 'continue' | 'cancel';
 
 /** True when the signed-in hirer has not filled in their company details yet (the listing would carry their own name as the company). */
 export const lacksCompanyDetails = (): boolean => authStore.user?.role === 'hirer' && Boolean(authStore.user.profileCompletion?.missing.includes('company'));
 
 /** Asks whether to add company details now, post anyway, or stop. Closing the dialog counts as stopping. */
-export const askForCompanyDetails = (): Promise<CvChoice> =>
+export const askForCompanyDetails = (): Promise<PromptChoice> =>
   new Promise((resolve) => {
     Alert.alert(
       'Add your company details?',

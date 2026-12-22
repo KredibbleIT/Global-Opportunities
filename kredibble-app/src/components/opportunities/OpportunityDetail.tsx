@@ -9,6 +9,8 @@ import { BottomSafeBar } from '../ui/BottomSafeBar';
 import { CollapsibleRichText } from '../ui/RichText';
 import { MatchBadge } from '../ui/MatchBadge';
 import type { BadgeTone } from './OpportunityCard';
+import { ShareButton } from './ShareButton';
+import type { Listing } from '../../lib/opportunityListing';
 
 /** The hero banner on every detail page is this tall. */
 const HERO_HEIGHT = 220;
@@ -38,13 +40,19 @@ export type OpportunityDetailProps = {
   cta?: DetailButton | null;
   /** A second, outlined button under the main one (for example "Apply in the app" under "Apply on the website"). */
   secondaryCta?: DetailButton | null;
+  /** A listing from the dashboard: its share button makes a link on the server (an ambassador's carries their referral code). Without it the share sheet gets plain text. */
+  shareItem?: Listing;
+  /** Your own bottom buttons (for example the website and in-app apply buttons). Used instead of cta. */
+  footer?: ReactNode;
+  /** True when the footer holds two buttons, so the page leaves room for both. */
+  footerTall?: boolean;
   /** Where "back" goes when there is nothing to go back to. */
   fallbackRoute?: string;
   children: ReactNode;
 };
 
 /** The one page every kind of opportunity opens: hero banner with back, bookmark and share on it, the title block, your sections, one bottom button. */
-export function OpportunityDetail({ id, savedType, title, organization, typeLabel, imageUrl, facts = [], status, viewedBy, shareText, cta, secondaryCta, fallbackRoute = '/(tabs)/opportunities', children }: OpportunityDetailProps) {
+export function OpportunityDetail({ id, savedType, title, organization, typeLabel, imageUrl, facts = [], status, viewedBy, shareText, shareItem, footer, footerTall, cta, secondaryCta, fallbackRoute = '/(tabs)/opportunities', children }: OpportunityDetailProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [saved, toggleSave] = useSaved(id, savedType);
@@ -60,14 +68,18 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
           <ChevronLeft size={20} color={Colors.textHeading} />
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Share"
-          onPress={() => { Share.share({ message: shareText || [title, organization].filter(Boolean).join(' · ') }).catch(() => {}); }}
-          style={circle}
-        >
-          <Share2 size={18} color={Colors.textMuted} />
-        </TouchableOpacity>
+        {shareItem ? (
+          <ShareButton item={shareItem} style={circle} />
+        ) : (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Share"
+            onPress={() => { Share.share({ message: shareText || [title, organization].filter(Boolean).join(' · ') }).catch(() => {}); }}
+            style={circle}
+          >
+            <Share2 size={18} color={Colors.textMuted} />
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={saved ? 'Remove from saved' : 'Save opportunity'}
@@ -78,7 +90,7 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: cta ? (secondaryCta ? 170 : 110) : 32 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: footer ? (footerTall ? 170 : 110) : cta ? (secondaryCta ? 170 : 110) : 32 }} showsVerticalScrollIndicator={false}>
         <View style={{ height: HERO_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
           {imageUrl ? (
             <Image source={{ uri: imageUrl }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
@@ -112,7 +124,12 @@ export function OpportunityDetail({ id, savedType, title, organization, typeLabe
         {children}
       </ScrollView>
 
-      {cta && (
+      {footer && (
+        <BottomSafeBar style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Colors.white, paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: 1, borderTopColor: Colors.borderDefault }}>
+          {footer}
+        </BottomSafeBar>
+      )}
+      {!footer && cta && (
         <BottomSafeBar style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Colors.white, paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: 1, borderTopColor: Colors.borderDefault, gap: 10 }}>
           <TouchableOpacity
             onPress={cta.onPress}

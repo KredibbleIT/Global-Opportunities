@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Colors } from '../../constants/design';
+import { listingCoverOf } from '../../lib/listing-image';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Sparkles } from 'lucide-react-native';
@@ -7,7 +8,7 @@ import { useRouter } from 'expo-router';
 
 import { JobCard, Job } from '../jobs/index';
 import { InternshipCard, Internship } from '../internships/index';
-import { getOpportunities } from '../../lib/api';
+import { getAllOpportunities } from '../../lib/api';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
 import { viewedByLabel } from '../../lib/views';
 import { byMatch, useMatches } from '../../lib/matches';
@@ -30,8 +31,8 @@ export default function RecommendedScreen() {
   useEffect(() => {
     let isMounted = true;
     Promise.all([
-      getOpportunities({ type: 'job' }).catch(() => []),
-      getOpportunities({ type: 'internships' }).catch(() => [])
+      getAllOpportunities({ type: 'job' }).catch(() => []),
+      getAllOpportunities({ type: 'internships' }).catch(() => [])
     ]).then(([jobs, internships]) => {
       if (!isMounted) return;
       const mappedJobs: Job[] = (Array.isArray(jobs) ? jobs : []).map(j => ({
@@ -41,6 +42,7 @@ export default function RecommendedScreen() {
         company: j.company || 'Company',
         logoColor: j.logoColor || Colors.primary,
         initial: (j.company || 'J').charAt(0).toUpperCase(),
+        imageUri: listingCoverOf(j),
         description: j.description || '',
         viewed: viewedByLabel(j.viewersCount),
         imageUrl: pictureOf(j),
@@ -52,6 +54,7 @@ export default function RecommendedScreen() {
         company: i.company || 'Company',
         logoColor: i.logoColor || '#34D399',
         initial: (i.company || 'I').charAt(0).toUpperCase(),
+        imageUri: listingCoverOf(i),
         description: i.description || '',
         viewed: viewedByLabel(i.viewersCount),
         imageUrl: pictureOf(i),

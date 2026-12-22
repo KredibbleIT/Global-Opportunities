@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight, Users, Briefcase, GraduationCap, Calendar, Award, Trash2, Plus } from 'lucide-react-native';
 import { authStore, PostedOpportunity } from '../../constants/authStore';
-import { getOpportunities, deleteOpportunity } from '../../lib/api';
+import { getAllOpportunities, deleteOpportunity } from '../../lib/api';
 import { postingReview, type PostingReviewTone } from '../../lib/posting-review';
 import { useToast } from '../../components/ui/ToastProvider';
 
@@ -34,7 +34,7 @@ export default function MyPostingsScreen() {
     let isMounted = true;
     const fetchMyPostings = async () => {
       try {
-        const data = await getOpportunities();
+        const data = await getAllOpportunities();
         const userId = authStore.user?.id;
         const companyId = authStore.company?.id;
 

@@ -7,6 +7,7 @@ import { Colors, FontSize, FontWeight, Radius } from '../../constants/design';
 import { getEvents } from '../../lib/api';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
+import { listingCoverOf } from '../../lib/listing-image';
 
 // ─── Shared events data ────────────────────────────────────────────────────────
 
@@ -29,6 +30,7 @@ export type EventItem = {
   ticketType?: string;
   eventType?: string;
   logoColor?: string;
+  imageUri?: string | null;
   description: string;
   imageUrl?: string | null;
   viewed?: string;
@@ -123,6 +125,7 @@ export default function EventsScreen() {
     ticketType: j.eventTicketType || 'Free',
     eventType: j.eventStyle || 'In-person',
     logoColor: Colors.primary,
+    imageUri: listingCoverOf(j),
     description: j.description || '',
     imageUrl: pictureOf(j),
     viewed: viewedByLabel(j.viewersCount),

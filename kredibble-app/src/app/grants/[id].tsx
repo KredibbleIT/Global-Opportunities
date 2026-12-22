@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline, hasEndedStatus, type Listing } from '../../lib/opportunityListing';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
+import { deadlineBadge, fundingOf, grantDeadlineLabel, hasEndedStatus, hasTwoApplyButtons, isGrantEnded, orgOf, usesOlderForm, type Listing } from '../../lib/opportunityListing';
 import { Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, Coins, Globe, Briefcase, Award, MapPin } from 'lucide-react-native';
@@ -74,10 +75,11 @@ export default function GrantDetailScreen() {
   }
 
   const item = grant as unknown as Listing;
-  const badge = hasEndedStatus(item) ? { text: 'Ended', tone: 'closed' as const } : deadlineBadge(item);
-  const deadlineText = formatDeadline(item);
-  const budget = item.budget || item.grantBudgetRange;
-  const agency = item.fundingAgency || item.grantFundingAgency || grant.org;
+  const badge = hasEndedStatus(item) || isGrantEnded(item) ? { text: 'Ended', tone: 'closed' as const } : deadlineBadge(item);
+  const deadlineText = grantDeadlineLabel(item);
+  const budget = item.budget || item.grantBudgetRange || fundingOf(item);
+  const organisation = grant.org || orgOf(item);
+  const agency = item.fundingAgency || item.grantFundingAgency || organisation;
   const country = item.location || item.grantCountry || item.country;
 
   return (
@@ -85,14 +87,31 @@ export default function GrantDetailScreen() {
       id={String(grant.id)}
       savedType="grants"
       title={grant.title}
-      organization={grant.org}
+      organization={organisation}
       typeLabel="Funding"
       imageUrl={pictureOf(item)}
       facts={[budget ? `Funding: ${budget}` : '']}
       status={badge}
       viewedBy={viewedByLabel(item.viewersCount)}
       fallbackRoute="/grants"
-      cta={{ label: badge.tone === 'closed' ? 'Applications closed' : 'Apply for funding', onPress: handleApply, disabled: badge.tone === 'closed' }}
+      shareItem={item}
+      footerTall={hasTwoApplyButtons(item)}
+      footer={
+        usesOlderForm(item) ? (
+          <TouchableOpacity
+            onPress={handleApply}
+            disabled={badge.tone === 'closed'}
+            accessibilityRole="button"
+            style={{ backgroundColor: badge.tone === 'closed' ? Colors.primary10 : Colors.primary, borderRadius: 14, height: 52, justifyContent: 'center', alignItems: 'center' }}
+          >
+            <Text style={{ color: badge.tone === 'closed' ? Colors.primary : Colors.white, fontSize: 15, fontWeight: '700' }} className="font-sans">
+              {badge.tone === 'closed' ? 'Applications closed' : 'Apply for funding'}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <ApplyActions item={item} />
+        )
+      }
     >
       <OverviewSection text={grant.description || 'No description provided.'} />
 

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
-import { Text, TouchableOpacity, Clipboard, Alert, ActivityIndicator, Linking } from 'react-native';
+import { Text, TouchableOpacity, Clipboard, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, MapPin, Globe, Users } from 'lucide-react-native';
+import { Clock, MapPin, Users } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../../constants/design';
 import { getEventById, EventItem } from '../../lib/api';
-import { applyUrlOf, type Listing } from '../../lib/opportunityListing';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
+import { hasTwoApplyButtons, usesOlderForm, type Listing } from '../../lib/opportunityListing';
 import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function EventDetailScreen() {
@@ -75,16 +76,11 @@ export default function EventDetailScreen() {
   }
 
   const item = event as unknown as Listing;
-  const websiteUrl = applyUrlOf(item);
   const { format, eventStyle } = event as { format?: string; eventStyle?: string };
   const style = format === 'hybrid' ? 'Hybrid' : eventStyle;
   const price = event.price !== undefined && event.price !== '' ? String(event.price) : '';
   const place = [event.venueName, event.venueAddress].filter((v, i, all) => v && all.indexOf(v) === i).join(', ') || event.location;
   const when = event.date && event.date !== 'Upcoming' ? event.date : '';
-  const openWebsite = () => {
-    if (!websiteUrl) return;
-    Linking.openURL(websiteUrl).catch(() => Alert.alert('Visit website', 'Could not open the website link.'));
-  };
 
   return (
     <OpportunityDetail
@@ -98,14 +94,27 @@ export default function EventDetailScreen() {
       status={{ text: 'Upcoming', tone: 'open' }}
       viewedBy={viewedByLabel(item.viewersCount)}
       fallbackRoute="/events"
-      cta={{ label: 'Get tickets', onPress: () => router.push({ pathname: '/events/booking', params: { id: event.id } }) }}
+      shareItem={item}
+      footerTall={hasTwoApplyButtons(item)}
+      footer={
+        usesOlderForm(item) ? (
+          <TouchableOpacity
+            onPress={() => router.push({ pathname: '/events/booking', params: { id: event.id } })}
+            accessibilityRole="button"
+            style={{ backgroundColor: Colors.primary, borderRadius: 14, height: 52, justifyContent: 'center', alignItems: 'center' }}
+          >
+            <Text style={{ color: Colors.white, fontSize: 15, fontWeight: '700' }} className="font-sans">Get tickets</Text>
+          </TouchableOpacity>
+        ) : (
+          <ApplyActions item={item} websiteLabel="Register on the website" />
+        )
+      }
     >
       <OverviewSection text={event.description || ''} />
 
       <DetailSection title="Good to know">
         <InfoRow icon={Clock} label="Duration" value={event.duration} />
         <InfoRow icon={MapPin} label="Format" value={style} />
-        <InfoRow icon={Globe} value={websiteUrl ? 'Visit website' : ''} onPress={openWebsite} />
       </DetailSection>
 
       <DetailSection title="Location">

@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
+import { listingCoverOf } from '../../lib/listing-image';
 import { View, Text, TouchableOpacity, ScrollView, Image, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Briefcase } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { authStore } from '../../constants/authStore';
-import { getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
+import { getAllOpportunities, getOpportunities, getApplicants, getOpportunityCategoryCounts } from '../../lib/api';
 import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory, type OpportunityCategory } from '../../constants/opportunityCategories';
 import { viewedByLabel } from '../../lib/views';
 import { OpportunityCard, pictureOf } from '../../components/opportunities/OpportunityCard';
@@ -61,6 +62,7 @@ type Job = {
   company: string;
   logoColor: string;
   initial: string;
+  imageUri: string | null;
   description: string;
   viewed: string;
   imageUrl: string | null;
@@ -74,6 +76,7 @@ const toJob = (o: any): Job => ({
   company: o.company || 'Company',
   logoColor: o.logoColor || Colors.primary,
   initial: (o.company || 'J').charAt(0).toUpperCase(),
+  imageUri: listingCoverOf(o),
   description: o.description || '',
   viewed: viewedByLabel(o.viewersCount),
   imageUrl: pictureOf(o),
@@ -161,7 +164,7 @@ export default function OpportunitiesScreen() {
 
   useEffect(() => {
     let active = true;
-    getOpportunities({ type: 'jobs' })
+    getAllOpportunities({ type: 'jobs' })
       .then((data: any) => { if (active) setRecommended((Array.isArray(data) ? data : []).map(toJob)); })
       .catch(() => {})
       .finally(() => { if (active) setRecommendedLoading(false); });

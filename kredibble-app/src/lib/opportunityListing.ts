@@ -58,6 +58,16 @@ export const formatDeadline = (item: Listing): string | null => {
   return deadline ? deadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 };
 
+/** The statuses of a grant that takes applications: "open" in the older grants collection, "published" for dashboard grants. */
+const LIVE_GRANT_STATUSES = ['open', 'published'];
+
+/** True when a grant's deadline has passed or it was closed by hand. */
+export const isGrantEnded = (item: Listing, now: Date = new Date()): boolean =>
+  isClosed(item, now) || (!!item.status && !LIVE_GRANT_STATUSES.includes(String(item.status)));
+
+/** A grant's deadline as a date ("31 Dec 2026"); text that is not a date ("Rolling") is kept as written. */
+export const grantDeadlineLabel = (item: Listing): string | undefined => formatDeadline(item) ?? (item.deadline ? String(item.deadline) : undefined);
+
 const FORMAT_LABELS: Record<string, string> = { online: 'Online', 'in-person': 'In person', hybrid: 'Hybrid' };
 
 export const formatLabel = (item: Listing): string | null => FORMAT_LABELS[String(item.format)] ?? null;
@@ -119,6 +129,16 @@ export const applyUrlOf = (item: Listing): string | null => {
  * turned on in-app applications for it (`inAppApply`).
  */
 export const offersInAppApply = (item: Listing): boolean => !applyUrlOf(item) || item.inAppApply === true;
+
+/** True when a listing shows both the website and the in-app button, so a page with a pinned footer needs more room below its text. */
+export const hasTwoApplyButtons = (item: Listing): boolean => !!applyUrlOf(item) && offersInAppApply(item);
+
+/**
+ * True when a listing uses the app's own ticket or grant form: only one from the older events and grants collections (those have no
+ * `moderationStatus`) without a link of its own. The endpoints behind those forms do not know listings posted from the dashboard, which take
+ * applications through ApplyActions instead.
+ */
+export const usesOlderForm = (item: Listing): boolean => !applyUrlOf(item) && item.moderationStatus === undefined;
 
 /** A text block as bullet lines ("- a", "• a" or one per line); one line stays a paragraph. */
 export const toLines = (value: unknown): string[] =>

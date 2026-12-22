@@ -3,6 +3,7 @@ import { Bookmark } from 'lucide-react-native';
 import { Colors, Radius } from '../../constants/design';
 import { useSaved } from '../../lib/useSaved';
 import { MatchBadge } from '../ui/MatchBadge';
+import { listingCoverOf } from '../../lib/listing-image';
 
 /** Every banner is this tall, whatever the type of listing. */
 export const BANNER_HEIGHT = 112;
@@ -98,5 +99,4 @@ export function OpportunityCard({ id, savedType, title, organization, typeLabel,
 }
 
 /** The first picture a listing carries, if any. */
-export const pictureOf = (item: Record<string, any>): string | null =>
-  [item.imageUrl, item.coverImage, item.organizationLogo, item.logoUrl].find((v) => typeof v === 'string' && /^https?:\/\//.test(v)) ?? null;
+export const pictureOf = (item: Record<string, any>): string | null => listingCoverOf(item);

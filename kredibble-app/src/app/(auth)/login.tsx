@@ -59,7 +59,8 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  // Ticked unless the person unticks it: without it, closing the app signs them out (GOD-T119). On a shared phone they can untick it.
+  const [rememberMe, setRememberMe] = useState(true);
   const [role, setRole] = useState<'seeker' | 'hirer'>('seeker');
   const [authError, setAuthError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

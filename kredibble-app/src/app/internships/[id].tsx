@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { OpportunityDetail, DetailSection, OverviewSection, InfoRow } from '../../components/opportunities/OpportunityDetail';
 import { pictureOf } from '../../components/opportunities/OpportunityCard';
-import { deadlineBadge, formatDeadline } from '../../lib/opportunityListing';
+import { deadlineBadge, formatDeadline, hasTwoApplyButtons } from '../../lib/opportunityListing';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Users, MapPin, Briefcase, Coins, Calendar } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors } from '../../constants/design';
-import { useToast } from '../../components/ui/ToastProvider';
-import { getOpportunityById, applyForOpportunity } from '../../lib/api';
-import { askForCv, lacksCv } from '../../lib/apply-prompt';
-import { stepRoute } from '../../lib/profile-prompts';
+import { getOpportunityById } from '../../lib/api';
+import { ApplyActions } from '../../components/opportunities/ApplyActions';
 import { recordView, viewedByLabel } from '../../lib/views';
 
 export default function InternshipDetailScreen() {
@@ -23,9 +21,6 @@ export default function InternshipDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [applied, setApplied] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const { showToast } = useToast();
 
   useEffect(() => {
     let isMounted = true;
@@ -47,33 +42,6 @@ export default function InternshipDetailScreen() {
       isMounted = false;
     };
   }, [id]);
-
-  const handleApply = async () => {
-    if (applied || applying || !id) return;
-        if (lacksCv()) {
-      const choice = await askForCv();
-      if (choice === 'cancel') return;
-      if (choice === 'add') {
-        router.push(stepRoute('cv') as never);
-        return;
-      }
-    }
-    setApplying(true);
-    try {
-      await applyForOpportunity(id, { coverLetter: 'Applied via the Global Opportunity Desk app' });
-      setApplied(true);
-      showToast(`You have successfully submitted your application for ${internship?.title || 'the internship'}!`);
-    } catch (err: any) {
-      if (err.status === 409 || err.message?.includes('already applied')) {
-        setApplied(true);
-        showToast('You have already applied for this opportunity.');
-      } else {
-        showToast(err.message || 'Application failed. Please try again.');
-      }
-    } finally {
-      setApplying(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -121,7 +89,9 @@ export default function InternshipDetailScreen() {
       status={deadlineText ? deadlineBadge(internship) : null}
       viewedBy={viewedByLabel(internship.viewersCount)}
       fallbackRoute="/internships"
-      cta={{ label: applying ? 'Applying…' : applied ? 'Applied' : 'Apply now', onPress: handleApply, disabled: applied || applying }}
+      shareItem={internship}
+      footerTall={hasTwoApplyButtons(internship)}
+      footer={<ApplyActions item={internship} />}
     >
       <OverviewSection title="About the internship" text={internship.description || 'No description provided.'} />
 

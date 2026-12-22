@@ -5,6 +5,7 @@
 import * as SecureStore from 'expo-secure-store';
 import {
   ApiRequestError,
+  changePassword,
   clearMobileSession,
   getMobileRefreshToken,
   getMobileToken,
@@ -47,6 +48,9 @@ const routeFetch = (routes: Record<string, FakeResponse | (() => Promise<FakeRes
     return typeof route === 'function' ? route() : route;
   });
 };
+
+/** An answer that is not from our API: a block or error page from something in between, such as Cloudflare. */
+const webPage = (status: number): FakeResponse => ({ ...reply(status, null), json: async () => { throw new SyntaxError('Unexpected token <'); } });
 
 const calledPaths = () => mockFetch.mock.calls.map(([url]) => String(url).replace(/^.*\/api\/v1/, ''));
 
@@ -178,6 +182,29 @@ describe('restoreStartupSession: remembered', () => {
     expect(calledPaths()).not.toContain('/auth/logout');
   });
 
+  // GOD-T119: people had to sign in again although our API never refused their session.
+  test.each([
+    ['a block page (403)', webPage(403)],
+    ['a missing page (404)', webPage(404)],
+    ['a page with status 200', webPage(200)],
+    ['a request timeout (408)', reply(408, { error: { message: 'Request timeout' } })],
+  ])('an expired access token is kept when the refresh gets %s', async (_label, refreshReply) => {
+    await saveSession({ remember: true });
+    routeFetch({ '/auth/me': reply(401, { error: { message: 'jwt expired' } }), '/auth/refresh': refreshReply });
+
+    await expect(restoreStartupSession()).resolves.toMatchObject({ status: 'signed-in', offline: true });
+    expect(await getMobileRefreshToken()).toBe('old-refresh');
+    expect(calledPaths()).not.toContain('/auth/logout');
+  });
+
+  test('a block page (403) for the profile request does not sign anyone out', async () => {
+    await saveSession({ remember: true });
+    routeFetch({ '/auth/me': webPage(403) });
+
+    await expect(restoreStartupSession()).resolves.toMatchObject({ status: 'signed-in', offline: true });
+    expect(await getMobileRefreshToken()).toBe('old-refresh');
+  });
+
   test('an API that never answers falls back to the saved profile after the timeout', async () => {
     await saveSession({ remember: true });
     mockFetch.mockImplementation(() => new Promise(() => {}));
@@ -201,6 +228,31 @@ describe('restoreStartupSession: remembered', () => {
     await setRememberSession(true);
     await expect(restoreStartupSession()).resolves.toEqual({ status: 'signed-out' });
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+// GOD-T119: the server ends every session when the password changes and answers with a new one, which the app threw away, so the person was
+// signed out at the next request.
+describe('changing the password', () => {
+  test('keeps this phone signed in on the new session', async () => {
+    await saveSession({ remember: true });
+    routeFetch({ '/auth/password': reply(200, { data: { token: 'after-change', refreshToken: 'after-change-refresh' } }) });
+
+    await changePassword({ currentPassword: 'Secret123!', newPassword: 'Secret456!' });
+
+    expect(await getMobileToken()).toBe('after-change');
+    expect(await getMobileRefreshToken()).toBe('after-change-refresh');
+    expect(await getMobileUser()).toEqual(savedUser);
+    expect(store.__getStore()[REMEMBER_KEY]).toBe('true');
+  });
+
+  test('a refused change leaves the session as it was', async () => {
+    await saveSession({ remember: true });
+    routeFetch({ '/auth/password': reply(400, { error: { message: 'Current password is incorrect' } }) });
+
+    await expect(changePassword({ currentPassword: 'wrong', newPassword: 'Secret456!' })).rejects.toThrow('Current password is incorrect');
+    expect(await getMobileToken()).toBe('old-access');
+    expect(await getMobileRefreshToken()).toBe('old-refresh');
   });
 });
 
