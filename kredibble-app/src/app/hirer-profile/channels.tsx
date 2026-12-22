@@ -7,12 +7,15 @@ import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react-native';
 import { authStore, ManagedGroup } from '../../constants/authStore';
 import { getChannels, deleteChannel } from '../../lib/api';
 import { useToast } from '../../components/ui/ToastProvider';
+import { LoadFailed } from '../../components/ui/LoadFailed';
 
 export default function MyChannelsScreen() {
   const router = useRouter();
   const { showToast } = useToast();
   const [managedGroups, setManagedGroups] = useState<ManagedGroup[]>(authStore.managedGroups);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,9 +45,11 @@ export default function MyChannelsScreen() {
 
         if (isMounted) {
           setManagedGroups(mapped);
+          setFailed(false);
         }
       } catch (err: any) {
         console.warn('Failed to load my channels:', err);
+        if (isMounted) setFailed(true);
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -62,7 +67,7 @@ export default function MyChannelsScreen() {
       isMounted = false;
       unsubscribe();
     };
-  }, []);
+  }, [attempt]);
 
   const handleDelete = (group: ManagedGroup) => {
     Alert.alert(
@@ -119,6 +124,8 @@ export default function MyChannelsScreen() {
               Loading your channels...
             </Text>
           </View>
+        ) : failed && managedGroups.length === 0 ? (
+          <LoadFailed what="your channels" onRetry={() => { setLoading(true); setAttempt((n) => n + 1); }} />
         ) : (
           <>
             <Text style={styles.sectionHeader} className="font-sans">

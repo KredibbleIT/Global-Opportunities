@@ -940,13 +940,15 @@ export const getAllOpportunities = (params?: Record<string, any>): Promise<any[]
  * Reads two list endpoints and joins their results. Listings posted from the admin
  * dashboard live in `/opportunities` (type `event`, `grant`); `/events` and `/grants`
  * hold the older separate collections. One source failing still shows the other;
- * both failing rejects with the first error, so the screen can say so (GOD-T63).
+ * both failing, or one failing while the
+ * other has nothing, rejects with the first error, so the screen can say so (GOD-T63).
  */
 const mergeListSources = async (sources: { path: string; params?: Record<string, any> }[]): Promise<any[]> => {
   const results = await Promise.allSettled(sources.map(({ path, params }) => requestAllPages(path, params)));
   const loaded = results.filter((result): result is PromiseFulfilledResult<any[]> => result.status === 'fulfilled');
-  if (loaded.length === 0) {
-    throw (results[0] as PromiseRejectedResult).reason;
+  const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+  if (failure && loaded.every((result) => result.value.length === 0)) {
+    throw failure.reason;
   }
   const seen = new Set<string>();
   return loaded

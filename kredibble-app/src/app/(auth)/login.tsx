@@ -405,17 +405,6 @@ export default function LoginScreen() {
           {/* Google Login */}
           <GoogleSignInButton label="Login with Google" initialRole={role} />
 
-          {/* Apple Login */}
-          <TouchableOpacity style={{ height: Size.controlHeight, backgroundColor: Colors.primary10, borderRadius: Radius.control, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 14 }}>
-            <Image
-              source={{ uri: 'https://cdn-icons-png.flaticon.com/512/0/747.png' }}
-              style={{ width: 18, height: 18, marginRight: 12, tintColor: Colors.black }}
-            />
-            <Text style={{ fontSize: 14, color: Colors.primary, fontWeight: 'bold' }} className="font-sans">
-              Login with Apple
-            </Text>
-          </TouchableOpacity>
-
           {/* Sign Up Footer */}
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 4 }}>
             <Text style={{ fontSize: 13, color: Colors.textMuted }} className="font-sans">
