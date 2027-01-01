@@ -3,8 +3,9 @@
 /**
  * RealChannelPage: one live channel, for the admin. Built on the shared detail template.
  *
- * Tabs: Group chat (history + composer, see ChannelChat) and Members (see ChannelMembers).
- * Data: GET /admin/community/channels/:id (real API). Moderation of feed posts stays on the Reports queue.
+ * Tabs: Feed posts (what people posted in the app, to moderate, see ChannelPosts), Group chat (history + composer, see ChannelChat)
+ * and Members (see ChannelMembers). It opens on Feed posts when the channel has any, otherwise on the group chat.
+ * Data: GET /admin/community/channels/:id (real API), with the owner and the follower count worked out by the server.
  */
 import { useCallback, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useDetailData } from "@/lib/use-detail-data";
 import { ChannelChat } from "@/components/community/ChannelChat";
 import { ChannelMembers } from "@/components/community/ChannelMembers";
+import { ChannelPosts } from "@/components/community/ChannelPosts";
 import { DetailHeader } from "@/components/detail/DetailHeader";
 import { DetailError, DetailNotFound, DetailSkeleton } from "@/components/detail/DetailStates";
 import { InfoCard } from "@/components/detail/InfoCard";
@@ -29,14 +31,14 @@ import { KeyValueList } from "@/components/ui/KeyValueList";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
 
-type TabValue = "chat" | "members";
+type TabValue = "posts" | "chat" | "members";
 const ID_PREFIX = "channel";
 
 export function RealChannelPage() {
   const { id } = useParams<{ id: string }>();
   const load = useCallback(() => getCommunityChannelById(id).catch((err: { status?: number }) => (err?.status === 404 ? undefined : Promise.reject(err))), [id]);
   const { status, record: channel, error, retry } = useDetailData<ChannelRecord>(load);
-  const [tab, setTab] = useState<TabValue>("chat");
+  const [chosenTab, setTab] = useState<TabValue | null>(null);
   const [editing, setEditing] = useState(false);
   const { can } = useRoles();
   const toast = useToast();
@@ -50,6 +52,7 @@ export function RealChannelPage() {
   if (!channel) return <DetailNotFound noun="Channel" listLabel="Community channels" listHref="/community" />;
 
   const isPrivate = channel.visibility === "private";
+  const tab: TabValue = chosenTab ?? (channel.postsCount > 0 ? "posts" : "chat");
 
   // Takes the channel off the platform: it disappears for everyone in the app. Asks first, then returns to the list.
   const removeChannel = () =>
@@ -99,12 +102,15 @@ export function RealChannelPage() {
               value={tab}
               onChange={setTab}
               tabs={[
+                { value: "posts", label: "Feed posts" },
                 { value: "chat", label: "Group chat" },
                 { value: "members", label: "Members" },
               ]}
             />
             <div role="tabpanel" id={tabPanelId(ID_PREFIX, tab)} aria-labelledby={tabId(ID_PREFIX, tab)} className="pt-4">
-              {tab === "chat" ? <ChannelChat channelId={channel.id} /> : <ChannelMembers channelId={channel.id} creatorId={channel.createdBy} />}
+              {tab === "posts" && <ChannelPosts channelId={channel.id} canRemove={can("channels", "edit")} />}
+              {tab === "chat" && <ChannelChat channelId={channel.id} />}
+              {tab === "members" && <ChannelMembers channelId={channel.id} creatorId={channel.createdBy} />}
             </div>
           </InfoCard>
         </div>
@@ -116,7 +122,7 @@ export function RealChannelPage() {
                 { label: "Category", value: channel.category },
                 { label: "Description", value: channel.bio },
                 { label: "Owner", value: channel.owner },
-                { label: "Followers", value: formatFollowers(channel.followers) },
+                { label: "Followers", value: formatFollowers(channel.memberCount) },
                 { label: "Created", value: formatDate(channel.createdAt) },
               ]}
             />

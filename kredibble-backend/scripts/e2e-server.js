@@ -138,7 +138,7 @@ await Article.create({
   status: 'published',
 });
 
-const { Channel, ChannelPost } = await import('../src/models/Community.js');
+const { Channel, ChannelPost, CommunityMembership } = await import('../src/models/Community.js');
 
 // Community moderation (SEC-077 Task 8). The channel itself is flagged so the
 // channels list template test has a flagged row in real-API mode.
@@ -157,6 +157,18 @@ await ChannelPost.create({
   date: '04 Oct 2026',
   flagged: true,
 });
+
+// A channel as the app creates it: no written owner and no follower text, so the dashboard has to work both out
+// (tests/channel-feed-posts.spec.ts, which removes the flagged post).
+const appChannel = await Channel.create({ name: 'E2E App Channel', category: 'Careers', createdBy: hirer._id, postsCount: 2 });
+await CommunityMembership.create([
+  { channelId: appChannel._id, userId: hirer._id, role: 'admin', status: 'active' },
+  { channelId: appChannel._id, userId: seeker._id, status: 'active' },
+]);
+await ChannelPost.create([
+  { channelId: appChannel._id, authorId: seeker._id, authorName: 'E2E Seeker', body: 'E2E flagged feed post', flagged: true },
+  { channelId: appChannel._id, authorId: hirer._id, authorName: 'E2E Recruiter', body: 'E2E ordinary feed post', link: 'https://example.com/guide', linkText: 'Read the guide' },
+]);
 
 const { VerificationDoc } = await import('../src/models/Platform.js');
 
