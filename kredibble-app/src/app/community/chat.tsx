@@ -75,6 +75,7 @@ export default function ChannelChatScreen() {
     if (!channelId) return;
     let cancelled = false;
     let attached: any = null;
+    let closeChannel: (() => void) | undefined;
 
     const onMessage = (message: ChatMessage) => {
       if (message?.channelId !== channelId) return;
@@ -98,7 +99,7 @@ export default function ChannelChatScreen() {
       .then(() => {
         if (cancelled || !socketService.socket) return;
         attached = socketService.socket;
-        attached.emit('join_channel', channelId);
+        closeChannel = socketService.joinChannel(channelId);
         attached.on('chat_message', onMessage);
         attached.on('chat_message_updated', onUpdated);
         attached.on('chat_message_reactions', onReactions);
@@ -108,6 +109,7 @@ export default function ChannelChatScreen() {
       });
     return () => {
       cancelled = true;
+      closeChannel?.();
       if (attached) {
         attached.off('chat_message', onMessage);
         attached.off('chat_message_updated', onUpdated);
