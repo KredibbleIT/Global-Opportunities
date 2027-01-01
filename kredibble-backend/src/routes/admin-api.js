@@ -146,7 +146,7 @@ import { expertApproveSchema, expertRejectSchema } from '../schemas/experts.js';
 import { expertMissing, publicExpert } from '../lib/experts.js';
 import { countPushRecipients, pushInBackground, pushNotification } from '../lib/push.js';
 import { DESK_OWNER, channelSummaries } from '../lib/channel-summary.js';
-import { rejectionNotice, rejectionReasonLabel } from '../lib/opportunity-rejection.js';
+import { approvalNotice, rejectionNotice, rejectionReasonLabel } from '../lib/opportunity-rejection.js';
 import logger from '../lib/logger.js';
 import { emitToAll, evictFromChannelRoom } from '../socket.js';
 import { toRequestResponse } from './ambassador.js';
@@ -491,7 +491,7 @@ export const toOpportunityAdminObject = (record) => {
 };
 
 /**
- * SEC-151: the hirer behind a posting, for the review page and the rejection notice. A posting points at its
+ * SEC-151: the hirer behind a posting, for the review page and the notices about a decision. A posting points at its
  * hirer by HirerAccount id or by the owner's User id (SEC-047), in hirerId or createdBy. A staff-curated
  * listing has no HirerAccount, so it gets null.
  * Verification follows the hirers directory: a verification case decides; without one, the account's own flag.
@@ -715,15 +715,17 @@ adminApiRouter.patch('/opportunities/:id', requireAdminOrStaffAuth, requireOppor
   const sync = await syncManagedRecord('opportunities', record);
   await logActivity(req.auth.sub, 'updated', 'opportunities', record);
 
-  // SEC-151: the hirer hears why, in the app's list and as a push. A failed notice never undoes the decision.
+  // SEC-151: the hirer hears the decision, in the app's list and as a push: why it was turned down, or that it is live (only when it goes
+  // live, not on later edits). A failed notice never undoes the decision.
+  const approving = !wasPublished && record.status === 'published';
   const hirer = await findPostingHirer(record);
   let hirerNotified = false;
-  if (rejecting && hirer?.userId) {
+  if ((rejecting || approving) && hirer?.userId) {
     try {
-      await notifyUser(hirer.userId, { ...rejectionNotice(record), type: 'opportunity', priority: 'high' });
+      await notifyUser(hirer.userId, { ...(rejecting ? rejectionNotice(record) : approvalNotice(record)), type: 'opportunity', priority: 'high' });
       hirerNotified = true;
     } catch (error) {
-      logger.warn({ err: error, opportunityId: String(record._id) }, 'Posting rejected, but the notice to the hirer failed');
+      logger.warn({ err: error, opportunityId: String(record._id) }, 'Posting decided, but the notice to the hirer failed');
     }
   }
 
@@ -736,7 +738,8 @@ adminApiRouter.patch('/opportunities/:id', requireAdminOrStaffAuth, requireOppor
       title: record.title,
       status: record.status,
       vetted: record.vetted,
-      ...(rejecting ? { moderationStatus: 'rejected', rejectionReason: record.rejectionReason, hirerNotified } : {}),
+      ...(rejecting ? { moderationStatus: 'rejected', rejectionReason: record.rejectionReason } : {}),
+      ...(rejecting || approving ? { hirerNotified } : {}),
     },
   });
 

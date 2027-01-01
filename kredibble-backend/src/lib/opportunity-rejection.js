@@ -33,6 +33,16 @@ export const rejectionReasonLabel = (code) =>
   (code && Object.hasOwn(OPPORTUNITY_REJECTION_REASONS, code) ? OPPORTUNITY_REJECTION_REASONS[code] : null);
 
 /**
+ * The notice a hirer gets when their posting is approved.
+ * @param {{ title: string }} posting
+ * @returns {{ title: string, message: string }}
+ */
+export const approvalNotice = ({ title }) => ({
+  title: 'Your posting is live',
+  message: `"${title}" was approved. People can now see it in the app.`,
+});
+
+/**
  * The notice a hirer gets when their posting is turned down.
  * @param {{ title: string, rejectionReason?: string, rejectionNote?: string }} posting
  * @returns {{ title: string, message: string }}
