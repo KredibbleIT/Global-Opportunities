@@ -99,7 +99,7 @@ function HirerPostingReview() {
     try {
       const updated = await decideOpportunity(opp, "approve");
       setRecord(() => updated);
-      toast.success(`${opp.title} from ${opp.company} was approved.`);
+      toast.success(`${opp.title} from ${opp.company} was approved.${updated.hirer ? " The hirer was told." : ""}`);
     } catch (failure) {
       toast.error(failure instanceof Error ? failure.message : "Could not update this opportunity.");
     } finally {
