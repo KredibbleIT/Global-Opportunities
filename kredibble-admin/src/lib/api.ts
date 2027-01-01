@@ -165,7 +165,9 @@ export type ChannelRecord = {
   // BE-023: stakeholder segments this channel is visible to.
   segments?: ("general" | "ambassador")[];
   status: string;
-  followers?: string;
+  /** How many people follow it (active members), counted by the server. */
+  memberCount?: number;
+  /** Posts in the app's feed; the group chat is not counted. */
   postsCount: number;
   createdBy?: string | null;
   createdAt: string;
@@ -179,6 +181,12 @@ export type ChannelPost = {
   authorId?: { id: string; name: string; email: string; avatarUrl?: string } | string | null;
   title?: string;
   body: string;
+  images?: string[];
+  /** The single picture of an older post. */
+  bannerImage?: string;
+  videoUrl?: string;
+  link?: string;
+  linkText?: string;
   date?: string;
   flagged: boolean;
   createdAt: string;

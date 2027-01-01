@@ -25,7 +25,8 @@ export interface Channel {
   /** Who a public channel is open to. Missing means everyone. */
   segments?: string[];
   category: string;
-  followers: string;
+  /** The sample channels use text ("850 followers"); the real API sends a count. */
+  followers: string | number;
   postsCount: number;
   status: ChannelStatus;
   posts: ChannelPost[];
