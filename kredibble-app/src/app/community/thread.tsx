@@ -59,6 +59,7 @@ export default function ThreadScreen() {
     if (!channelId || !messageId) return;
     let cancelled = false;
     let attached: any = null;
+    let closeChannel: (() => void) | undefined;
     const onMessage = (message: ChatMessage) => {
       if (message?.channelId === channelId && message.parentId === messageId) addReply(message);
     };
@@ -71,13 +72,14 @@ export default function ThreadScreen() {
       .then(() => {
         if (cancelled || !socketService.socket) return;
         attached = socketService.socket;
-        attached.emit('join_channel', channelId);
+        closeChannel = socketService.joinChannel(channelId);
         attached.on('chat_message', onMessage);
         attached.on('chat_message_updated', onUpdated);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
+      closeChannel?.();
       if (attached) {
         attached.off('chat_message', onMessage);
         attached.off('chat_message_updated', onUpdated);

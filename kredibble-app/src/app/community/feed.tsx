@@ -154,6 +154,7 @@ export default function ChannelFeedScreen() {
     // late-resolving connect() from attaching a listener to an unmounted feed.
     let cancelled = false;
     let attached: any = null;
+    let closeChannel: (() => void) | undefined;
 
     const onReceive = (newPost: any) => {
       // If the new post was just created by this user, it's already in the feed
@@ -170,7 +171,7 @@ export default function ChannelFeedScreen() {
         const socket = socketService.socket;
         if (!socket) return;
         attached = socket;
-        socket.emit('join_channel', channelId);
+        closeChannel = socketService.joinChannel(channelId);
         socket.on('receive_message', onReceive);
       })
       .catch(() => {
@@ -179,6 +180,7 @@ export default function ChannelFeedScreen() {
 
     return () => {
       cancelled = true;
+      closeChannel?.();
       if (attached) {
         attached.off('receive_message', onReceive);
       }
