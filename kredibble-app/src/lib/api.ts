@@ -265,14 +265,6 @@ const saveSessionTokens = async (token: string, refreshToken?: string): Promise<
   }
 };
 
-let isRefreshing = false;
-let refreshSubscribers: ((token: string) => void)[] = [];
-
-const onRefreshed = (token: string) => {
-  refreshSubscribers.forEach((callback) => callback(token));
-  refreshSubscribers = [];
-};
-
 export class ApiRequestError extends Error {
   status: number;
   code?: string;
@@ -314,6 +306,62 @@ export const setEmailVerificationHandler = (handler: (() => void) | null) => {
   emailVerificationHandler = handler;
 };
 
+/** Asks the API for a new access token and saves it. Null when this phone holds no refresh token. */
+const requestRenewal = async (): Promise<string | null> => {
+  const refreshToken = await getMobileRefreshToken();
+  if (!refreshToken) return null;
+
+  // SEC-160: no answer (offline, timeout) throws here and is not a refusal; the session is kept for the next try.
+  const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+  const payload = await response.json().catch(() => null);
+
+  if (response.ok && payload?.data?.token) {
+    await saveSessionTokens(payload.data.token, payload.data.refreshToken);
+    return payload.data.token;
+  }
+  if (!isApiRefusal(response.status, Boolean(payload?.error))) {
+    // SEC-160, GOD-T119: the API is down or busy, or the answer isn't from it; the session is not refused, so keep it.
+    throw new ApiRequestError(
+      payload?.error?.message || `Request failed with status ${response.status}`,
+      response.status,
+      payload?.error?.code,
+      Boolean(payload?.error),
+    );
+  }
+  await clearMobileSession();
+  throw new ApiRequestError(SESSION_EXPIRED_MESSAGE, 401, SESSION_EXPIRED_CODE);
+};
+
+let renewal: Promise<string | null> | null = null;
+
+/**
+ * Renews the signed-in session and resolves with the new access token (null when there is nothing to renew with). Everything that
+ * needs a renewal at the same moment shares one: a refresh token works once. Throws when the API refuses the session (it is then
+ * cleared from this phone) or cannot be reached (it is then kept).
+ */
+export const renewSession = (): Promise<string | null> => {
+  renewal ??= requestRenewal().finally(() => { renewal = null; });
+  return renewal;
+};
+
+/**
+ * SEC-080: sends a request as the signed-in person; when the access token has expired (it lasts 15 minutes), renews the session and
+ * sends it once more. `buildInit` is called for each try, so a body that can be read only once (a file) is built again.
+ */
+const fetchSignedIn = async (path: string, buildInit: (token: string | null) => RequestInit): Promise<Response> => {
+  const token = await getMobileToken();
+  const response = await fetch(`${API_BASE_URL}${path}`, buildInit(token));
+  const isAuthRoute = ['/auth/login', '/auth/google', '/auth/refresh', '/auth/logout'].some((route) => path.includes(route));
+  if (response.status !== 401 || !token || isAuthRoute) return response;
+
+  const renewed = await renewSession();
+  return renewed ? fetch(`${API_BASE_URL}${path}`, buildInit(renewed)) : response;
+};
+
 /** Sends a request and returns its `data`. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await requestPayload(path, init)).data as T;
@@ -321,93 +369,15 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 /** Sends a request and returns the whole reply: `data`, and `pagination` on lists. */
 async function requestPayload(path: string, init: RequestInit = {}): Promise<any> {
-  const token = await getMobileToken();
-  let response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchSignedIn(path, (token) => ({
     ...init,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },
-  });
-
-  let payload = await response.json().catch(() => null);
-
-  // SEC-080: Handle expired token by refreshing on any 401 for authenticated non-auth requests
-  const isAuthRoute = path.includes('/auth/login') || path.includes('/auth/google') || path.includes('/auth/refresh') || path.includes('/auth/logout');
-  if (response.status === 401 && token && !isAuthRoute) {
-    const refreshToken = await getMobileRefreshToken();
-    
-    if (refreshToken) {
-      if (!isRefreshing) {
-        isRefreshing = true;
-        let refreshResponse: Response;
-        try {
-          refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken }),
-          });
-        } catch (networkError) {
-          // SEC-160: no answer (offline, timeout) is not a refusal; keep the session for the next try.
-          isRefreshing = false;
-          onRefreshed('');
-          throw networkError;
-        }
-
-        const refreshPayload = await refreshResponse.json().catch(() => null);
-
-        if (refreshResponse.ok && refreshPayload?.data?.token) {
-          const newToken = refreshPayload.data.token;
-          const newRefreshToken = refreshPayload.data.refreshToken;
-          await saveSessionTokens(newToken, newRefreshToken);
-          isRefreshing = false;
-          onRefreshed(newToken);
-        } else if (!isApiRefusal(refreshResponse.status, Boolean(refreshPayload?.error))) {
-          // SEC-160, GOD-T119: the API is down or busy, or the answer isn't from it; the session is not refused, so keep it.
-          isRefreshing = false;
-          onRefreshed('');
-          throw new ApiRequestError(
-            refreshPayload?.error?.message || `Request failed with status ${refreshResponse.status}`,
-            refreshResponse.status,
-            refreshPayload?.error?.code,
-            Boolean(refreshPayload?.error),
-          );
-        } else {
-          isRefreshing = false;
-          await clearMobileSession();
-          onRefreshed('');
-          throw new ApiRequestError(SESSION_EXPIRED_MESSAGE, 401, SESSION_EXPIRED_CODE);
-        }
-      }
-      
-      // Wait for the token to be refreshed
-      const newToken = await new Promise<string>((resolve) => {
-        if (!isRefreshing) {
-          resolve('');
-        } else {
-          refreshSubscribers.push(resolve);
-        }
-      });
-      
-      const retryToken = newToken || await getMobileToken();
-      if (!retryToken) {
-        throw new ApiRequestError(SESSION_EXPIRED_MESSAGE, 401, SESSION_EXPIRED_CODE);
-      }
-
-      // Retry original request with new token
-      response = await fetch(`${API_BASE_URL}${path}`, {
-        ...init,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${retryToken}`,
-          ...init.headers,
-        },
-      });
-      
-      payload = await response.json().catch(() => null);
-    }
-  }
+  }));
+  const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
     const errorMsg = payload?.error?.message || `Request failed with status ${response.status}`;
@@ -1150,19 +1120,12 @@ export const uploadFile = async (
   file: { uri: string; name: string; mimeType?: string },
   purpose: 'cvs' | 'avatars' | 'company-logos' | 'verification-docs' | 'channel-avatars' | 'post-images' | 'listing-images' = 'cvs'
 ): Promise<UploadResponse> => {
-  const token = await getMobileToken();
-  const formData = new FormData();
-
-  // Expo's fetch (SDK 57) no longer accepts React Native's { uri, name, type } parts ("Unsupported FormDataPart implementation");
-  // a File from expo-file-system is read from disk and sent as the file part. Its name and type come from the file's own name.
-  formData.append('file', new File(file.uri) as unknown as Blob);
-
-  const response = await fetch(`${API_BASE_URL}/upload?purpose=${encodeURIComponent(purpose)}`, {
-    method: 'POST',
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: formData,
+  const response = await fetchSignedIn(`/upload?purpose=${encodeURIComponent(purpose)}`, (token) => {
+    const formData = new FormData();
+    // Expo's fetch (SDK 57) no longer accepts React Native's { uri, name, type } parts ("Unsupported FormDataPart implementation");
+    // a File from expo-file-system is read from disk and sent as the file part. Its name and type come from the file's own name.
+    formData.append('file', new File(file.uri) as unknown as Blob);
+    return { method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: formData };
   });
 
   const payload = await response.json().catch(() => null);
