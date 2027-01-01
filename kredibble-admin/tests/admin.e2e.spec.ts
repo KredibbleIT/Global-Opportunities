@@ -8916,9 +8916,12 @@ test.describe('Social: the page', () => {
     await expect(page.getByTestId('leading-platform')).toHaveCount(1);
     await expect(page.getByTestId(`platform-row-${month.leading}`)).toHaveAttribute('data-leading', 'true');
     await expect(page.getByTestId('leading-platform')).toBeVisible();
-    // the chart follows the rule: vertical bars for 2-4 platforms, horizontal bars when more have posts
-    // (the seed grows the current month with the calendar, so either branch is possible).
-    if (month.platforms.length > 4) {
+    // the chart follows the rule: none for a single platform (there is nothing to compare), vertical bars for 2-4, horizontal bars when
+    // more have posts (the seed grows the current month with the calendar, so every branch is possible: one platform on the 1st).
+    if (month.platforms.length < 2) {
+      await expect(page.getByTestId('platform-bars')).toHaveCount(0);
+      await expect(page.getByRole('group', { name: /Reach by platform/ })).toHaveCount(0);
+    } else if (month.platforms.length > 4) {
       await expect(page.getByTestId('platform-bars')).toBeVisible();
       await expect(page.getByRole('group', { name: /Reach by platform/ })).toHaveCount(0);
     } else {
@@ -9855,8 +9858,13 @@ test.describe('Social: phones and the platform table and chart', () => {
         await expect(page.getByTestId(`platform-row-${row.platform}`)).toContainText(`Posts ${row.posts} · Reach ${row.reach.toLocaleString('en-US')} · Engagement ${row.engagement.toLocaleString('en-US')}`);
       }
       await expect(page.getByTestId('leading-platform')).toHaveCount(1);
-      await expect(page.getByTestId('platform-bars')).toBeVisible();
-      await expect(page.getByTestId(`platform-bar-${month.leading}`)).toHaveAttribute('data-leading', 'true');
+      // No chart for a single platform, which is all the seed has on the 1st of a month.
+      if (month.platforms.length >= 2) {
+        await expect(page.getByTestId('platform-bars')).toBeVisible();
+        await expect(page.getByTestId(`platform-bar-${month.leading}`)).toHaveAttribute('data-leading', 'true');
+      } else {
+        await expect(page.getByTestId('platform-bars')).toHaveCount(0);
+      }
       const report = await overflowing(page);
       expect(report.found, JSON.stringify(report)).toEqual([]);
       expect(report.scrollWidth).toBeLessThanOrEqual(report.innerWidth);
@@ -11517,8 +11525,13 @@ test.describe('Dated thresholds (no browser)', () => {
       const before = { last: kpiMonthStatus(key, last, today), now: kpiMonthStatus(key, now, today) };
       expect(before.last).toBe('green'); // 16 of 15 last month
       expect(before.now).toBe('green'); // 4 of a pace of 3.4
-      saveThresholds(200, 150, now); // green only from twice the target so far
-      expect(kpiThresholds(now)).toEqual({ green: 2, amber: 1.5 });
+      // Both limits are above what this month has reached. On the 1st one record is already over twice the target so far, so 200 and 150
+      // alone would still be green.
+      const { dayOfMonth, daysInMonth: total } = kpiMonthProgress(key, now, today);
+      const reached = Math.ceil((100 * kpiValue(key, now) * total) / (kpiTarget(key) * dayOfMonth));
+      const [green, amber] = [Math.max(200, reached + 50), Math.max(150, reached + 1)];
+      saveThresholds(green, amber, now);
+      expect(kpiThresholds(now)).toEqual({ green: green / 100, amber: amber / 100 });
       expect(kpiThresholds(last)).toEqual({ green: 0.95, amber: 0.7 }); // last month: the thresholds it had
       expect(kpiMonthStatus(key, last, today)).toBe(before.last); // unchanged
       expect(kpiMonthStatus(key, now, today)).toBe('red'); // changed
