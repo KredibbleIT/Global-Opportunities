@@ -145,6 +145,7 @@ import { notifyUser } from '../lib/user-notify.js';
 import { expertApproveSchema, expertRejectSchema } from '../schemas/experts.js';
 import { expertMissing, publicExpert } from '../lib/experts.js';
 import { countPushRecipients, pushInBackground, pushNotification } from '../lib/push.js';
+import { DESK_OWNER, channelSummaries } from '../lib/channel-summary.js';
 import { rejectionNotice, rejectionReasonLabel } from '../lib/opportunity-rejection.js';
 import logger from '../lib/logger.js';
 import { emitToAll, evictFromChannelRoom } from '../socket.js';
@@ -2262,7 +2263,7 @@ adminApiRouter.post('/channels', requireAdminScreen('channels'), validate(create
     visibility: req.body.visibility,
     segments: req.body.segments === undefined ? [GENERAL_SEGMENT] : normalizeSegments(req.body.segments),
     requiresApproval: req.body.visibility === 'private',
-    owner: 'Global Opportunity Desk',
+    owner: DESK_OWNER,
     createdBy: req.auth.sub,
   });
   await CommunityMembership.create({ channelId: channel._id, userId: req.auth.sub, role: 'admin', status: 'active', reviewedBy: req.auth.sub, reviewedAt: new Date() });
@@ -5242,6 +5243,12 @@ adminApiRouter.post('/sync/website-copy', requireAdminOrStaffAuth, requireScreen
 
 // --- 4. Community Channels Moderation ---------------------------------------
 
+/** Channels as the dashboard reads them: with the real owner and the number of people who follow each (lib/channel-summary.js). */
+const toChannelRows = async (channels) => {
+  const summaries = await channelSummaries(channels);
+  return channels.map((channel) => ({ ...toClientObject(channel), ...summaries.get(String(channel._id)) }));
+};
+
 adminApiRouter.get('/community/channels', requireAdminOrStaffAuth, requireScreen('channels', 'view'), asyncHandler(async (req, res) => {
   const { page, skip, limit } = pageOptions(req.query);
   const filter = {};
@@ -5269,14 +5276,15 @@ adminApiRouter.get('/community/channels', requireAdminOrStaffAuth, requireScreen
     Channel.countDocuments(filter),
   ]);
 
-  listResponse(res, items.map(toClientObject), total, page, limit);
+  listResponse(res, await toChannelRows(items), total, page, limit);
 }));
 
 adminApiRouter.get('/community/channels/:id', requireAdminOrStaffAuth, requireScreen('channels', 'view'), asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) throw notFound('Channel');
   const channel = await Channel.findById(req.params.id);
   if (!channel) throw notFound('Channel');
-  itemResponse(res, toClientObject(channel));
+  const [row] = await toChannelRows([channel]);
+  itemResponse(res, row);
 }));
 
 adminApiRouter.post('/community/channels', requireAdminOrStaffAuth, requireScreen('channels', 'edit'), validate(createAdminChannelSchema), asyncHandler(async (req, res) => {
@@ -5288,7 +5296,7 @@ adminApiRouter.post('/community/channels', requireAdminOrStaffAuth, requireScree
     visibility: req.body.visibility,
     segments: req.body.segments === undefined ? [GENERAL_SEGMENT] : normalizeSegments(req.body.segments),
     requiresApproval: req.body.visibility === 'private',
-    owner: 'Global Opportunity Desk',
+    owner: DESK_OWNER,
     createdBy: req.auth.sub,
   });
   await CommunityMembership.create({ channelId: channel._id, userId: req.auth.sub, role: 'admin', status: 'active', reviewedBy: req.auth.sub, reviewedAt: new Date() });
@@ -5368,7 +5376,8 @@ adminApiRouter.get('/community/channels/:channelId/posts', requireAdminOrStaffAu
   }
 
   const [posts, total] = await Promise.all([
-    ChannelPost.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
+    // Flagged posts first, so a moderator never has to page down to find them.
+    ChannelPost.find(filter).sort({ flagged: -1, createdAt: -1, _id: -1 }).skip(skip).limit(limit)
       .populate({ path: 'authorId', select: 'name email avatarUrl' }),
     ChannelPost.countDocuments(filter),
   ]);
