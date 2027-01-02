@@ -1,21 +1,22 @@
 import { Text, TouchableOpacity, View } from 'react-native';
-import { Bookmark } from 'lucide-react-native';
+import { Bookmark, Sparkles } from 'lucide-react-native';
 import { Colors, Radius } from '../../constants/design';
+import { useMatches } from '../../lib/matches';
 import { useSaved } from '../../lib/useSaved';
-import { MatchBadge } from '../ui/MatchBadge';
 import { listingCoverOf } from '../../lib/listing-image';
 import { ListingBanner } from './ListingBanner';
 
-/** Every banner is this tall, whatever the type of listing. */
-export const BANNER_HEIGHT = 112;
+/** The square picture. The text column is as tall, so the picture fills the height of the card with the same space on every side. */
+const PICTURE_SIZE = 116;
 
 export type BadgeTone = 'soon' | 'open' | 'closed' | 'none';
 
-const BADGE: Record<BadgeTone, { bg: string; fg: string }> = {
-  soon: { bg: '#FEF3C7', fg: '#B45309' },
-  open: { bg: '#DCFCE7', fg: '#15803D' },
-  closed: { bg: '#FEE2E2', fg: Colors.error },
-  none: { bg: '#EEF0F6', fg: Colors.textMuted },
+/** Only an urgent or a missed deadline is coloured, so those two stand out in a long list. */
+const WHEN_COLOR: Record<BadgeTone, string> = {
+  soon: Colors.warning,
+  open: Colors.textHeading,
+  none: Colors.textMuted,
+  closed: Colors.error,
 };
 
 export type OpportunityCardProps = {
@@ -24,71 +25,73 @@ export type OpportunityCardProps = {
   savedType: 'jobs' | 'internships' | 'events' | 'grants';
   title: string;
   organization?: string;
-  /** Small label on the banner when there is no picture: JOB, EVENT, FUNDING... */
+  /** What kind of listing it is, for screen readers: Job, Event, Funding... */
   typeLabel: string;
   /** The listing's own picture, when it has one. */
   imageUrl?: string | null;
-  /** Short key facts (date, location, job type...). */
-  facts?: string[];
-  status?: { text: string; tone: BadgeTone } | null;
-  viewedBy?: string;
+  /** When it closes: "4 days left", "Closed 30 Nov"... */
+  when: { text: string; tone: BadgeTone };
+  /** One fact beside the deadline: what it pays, or where it is. */
+  fact?: string;
   onPress: () => void;
 };
 
-/** The one card every kind of opportunity uses: a banner (picture, or the brand colour with the organisation's letter), then the facts. */
-export function OpportunityCard({ id, savedType, title, organization, typeLabel, imageUrl, facts = [], status, viewedBy, onPress }: OpportunityCardProps) {
+/**
+ * The one card every kind of opportunity uses: a square picture (or the organisation's letter), who offers it, the title, and one line with the
+ * deadline and a fact. A listing that fits the person's CV shows its match in place of the organisation, which the title and picture usually name.
+ */
+export function OpportunityCard({ id, savedType, title, organization, typeLabel, imageUrl, when, fact, onPress }: OpportunityCardProps) {
   const [isSaved, toggleSave] = useSaved(id, savedType);
+  const match = useMatches().scores[String(id)];
   const letter = (organization || title || '?').trim().charAt(0).toUpperCase();
-  const tone = status ? BADGE[status.tone] : null;
-  const shown = facts.filter(Boolean);
+  const closed = when.tone === 'closed';
 
   return (
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={onPress}
       accessibilityRole="button"
-      style={{ backgroundColor: Colors.bgCard, borderRadius: Radius.card, overflow: 'hidden', marginBottom: 14, opacity: status?.tone === 'closed' ? 0.75 : 1 }}
+      accessibilityLabel={[typeLabel, title, organization, match === undefined ? '' : `${match}% match with your CV`, when.text, fact].filter(Boolean).join(', ')}
+      style={{ flexDirection: 'row', gap: 16, padding: 12, marginBottom: 12, backgroundColor: Colors.bgCard, borderRadius: Radius.card }}
     >
-      <ListingBanner uri={imageUrl} style={{ height: BANNER_HEIGHT, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: 'bold' }} className="font-heading">{letter}</Text>
-        <View style={{ position: 'absolute', left: 12, bottom: 10, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 3 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }} className="font-sans">{typeLabel.toUpperCase()}</Text>
-        </View>
+      <ListingBanner
+        uri={imageUrl}
+        style={{
+          width: PICTURE_SIZE, height: PICTURE_SIZE, borderRadius: Radius.control, overflow: 'hidden', opacity: closed ? 0.5 : 1,
+          backgroundColor: Colors.primaryChip, alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <Text style={{ color: Colors.primaryDark, fontSize: 40, lineHeight: 48, fontWeight: '700' }} className="font-heading">{letter}</Text>
       </ListingBanner>
 
-      <View style={{ padding: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={2} style={{ fontSize: 15, lineHeight: 20, color: Colors.textBody }} className="font-heading font-semibold">{title}</Text>
-            {!!organization && (
-              <Text numberOfLines={1} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }} className="font-sans">{organization}</Text>
-            )}
-            {shown.map((fact) => (
-              <Text key={fact} numberOfLines={1} style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }} className="font-sans">{fact}</Text>
-            ))}
-          </View>
-          <TouchableOpacity
-            onPress={(e) => { e.stopPropagation(); toggleSave(); }}
-            accessibilityRole="button"
-            accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
-            hitSlop={8}
-            style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: isSaved ? Colors.primary : '#E5E6F2', backgroundColor: isSaved ? Colors.primary : 'transparent', justifyContent: 'center', alignItems: 'center' }}
-          >
-            <Bookmark size={16} color={isSaved ? '#FFFFFF' : Colors.textMuted} fill={isSaved ? '#FFFFFF' : 'transparent'} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-            {status && tone && (
-              <View style={{ backgroundColor: tone.bg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <Text style={{ fontSize: 11, color: tone.fg, fontWeight: '600' }} className="font-sans">{status.text}</Text>
+      {/* minHeight, not height: with a large text size on the phone the card grows instead of cutting words off. */}
+      <View style={{ flex: 1, minHeight: PICTURE_SIZE, justifyContent: 'space-between' }}>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 }}>
+            {match === undefined ? (
+              <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, lineHeight: 18, color: Colors.textMuted }} className="font-sans">{organization}</Text>
+            ) : (
+              <View testID="match-badge" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Sparkles size={14} color={Colors.success} />
+                <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', color: Colors.success }} className="font-sans">{`${match}% match`}</Text>
               </View>
             )}
-            {!!viewedBy && <Text numberOfLines={1} style={{ fontSize: 11, color: Colors.textMuted, flexShrink: 1 }} className="font-sans">{viewedBy}</Text>}
+            <TouchableOpacity
+              onPress={(e) => { e.stopPropagation(); toggleSave(); }}
+              accessibilityRole="button"
+              accessibilityLabel={isSaved ? 'Remove from saved' : 'Save opportunity'}
+              hitSlop={12}
+            >
+              <Bookmark size={22} color={isSaved ? Colors.primary : Colors.textMuted} fill={isSaved ? Colors.primary : 'transparent'} />
+            </TouchableOpacity>
           </View>
-          <MatchBadge id={id} />
+          <Text numberOfLines={3} style={{ fontSize: 15, lineHeight: 20, color: Colors.textHeading }} className="font-heading font-semibold">{title}</Text>
         </View>
+
+        <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: Colors.textMuted }} className="font-sans">
+          <Text style={{ fontWeight: '600', color: WHEN_COLOR[when.tone] }}>{when.text}</Text>
+          {fact ? ` · ${fact}` : ''}
+        </Text>
       </View>
     </TouchableOpacity>
   );

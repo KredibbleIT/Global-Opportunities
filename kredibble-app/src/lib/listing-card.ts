@@ -1,6 +1,6 @@
 import { categoryOfApiType, getOpportunityCategory } from '../constants/opportunityCategories';
 import {
-  cardChips, daysLeft, deadlineBadge, eventBadge, formatDeadline, formatLabel, grantDeadlineLabel, isGrantEnded, orgOf, placeOf,
+  daysLeft, deadlineBadge, deadlineOf, eventBadge, formatDeadline, formatLabel, fundingOf, isGrantEnded, orgOf, placeOf,
   type DeadlineTone, type Listing,
 } from './opportunityListing';
 
@@ -9,7 +9,10 @@ export type ListingSummary = {
   savedType: 'jobs' | 'internships' | 'events' | 'grants';
   typeLabel: string;
   organization: string;
-  facts: string[];
+  /** When it closes, in the words the card shows: "4 days left", "Closes today", "No closing date", "Closed 30 Nov". */
+  when: { text: string; tone: DeadlineTone };
+  /** The one fact beside it: what it pays, or where it is. Empty when the listing says neither. */
+  fact: string;
   /** Null for a job or grant without a closing date. */
   status: { text: string; tone: DeadlineTone } | null;
   /** The page a tap opens. */
@@ -21,12 +24,67 @@ const PROGRAMME_LABELS: Record<string, string> = { volunteer: 'Volunteering', sc
 
 const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** "Accra, Ghana · Full-time": only what the listing says, never a stand-in. */
-const joined = (...parts: (string | null | undefined)[]): string => parts.filter(Boolean).join(' · ');
-
 const dayOf = (value: unknown): number => {
   const date = new Date(typeof value === 'string' ? value : NaN);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Within about half a year either way a day and month can only mean one date, so the year would just take room from the fact beside it. */
+const YEAR_IS_CLEAR_MS = 180 * 24 * 60 * 60 * 1000;
+
+/** "30 Nov", or "30 Nov 2025" when it is further away than half a year. */
+const shortDate = (date: Date, now: Date): string =>
+  `${date.getDate()} ${MONTHS[date.getMonth()]}${Math.abs(date.getTime() - now.getTime()) < YEAR_IS_CLEAR_MS ? '' : ` ${date.getFullYear()}`}`;
+
+/** The day an event takes place, or null when the listing has no machine-readable one. */
+const eventDayOf = (item: Listing): Date | null => {
+  const date = new Date(typeof item.eventAt === 'string' ? item.eventAt : NaN);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+/** Works out the card's deadline text from the status every list already sorts and filters by, so the two never disagree. */
+const whenOf = (item: Listing, status: ListingSummary['status'], isEvent: boolean, now: Date): ListingSummary['when'] => {
+  const deadline = deadlineOf(item);
+  const eventDay = isEvent ? eventDayOf(item) : null;
+  if (status?.tone === 'closed') {
+    // The date it ended, when that is in the past; a listing closed by hand may still carry a later one.
+    const ended = [deadline, eventDay].find((date): date is Date => date !== null && date < now);
+    return { text: ended ? `${status.text} ${shortDate(ended, now)}` : status.text, tone: 'closed' };
+  }
+  const left = daysLeft(item, now);
+  if (left === 0) return { text: 'Closes today', tone: 'soon' };
+  if (left === 1) return { text: 'Closes tomorrow', tone: 'soon' };
+  if (left !== null) return { text: `${left} days left`, tone: deadlineBadge(item, now).tone };
+  if (eventDay) return { text: `On ${shortDate(eventDay, now)}`, tone: 'open' };
+  // "Rolling" and the like are kept as written.
+  if (typeof item.deadline === 'string' && item.deadline.trim()) return { text: capitalised(item.deadline.trim()), tone: 'none' };
+  return { text: isEvent ? 'Upcoming' : 'No closing date', tone: 'none' };
+};
+
+/** "Fully funded", "Accra, Ghana", "Online": tidied, because staff type these by hand ("fully funded", "Equity-free  funded", "Washington, D.C., "). */
+const tidy = (text: unknown): string => capitalised(String(text ?? '').replace(/\s+/g, ' ').replace(/[\s,;]+$/, '').trim());
+
+/** Where it takes place: a real place wins over "Online", which many listings say although they name a city. */
+const whereOf = (item: Listing): string => {
+  const location = tidy(item.location);
+  if (/^online\b/i.test(location)) return 'Online';
+  return location ? tidy(placeOf(item)) : tidy(formatLabel(item) ?? item.country);
+};
+
+const factOf = (item: Listing, categoryKey: string | undefined): string => {
+  if (categoryKey === 'events') {
+    const price = tidy(item.price);
+    if (/^\d/.test(price)) return `Ticket: ${price}`;
+    return price || tidy(fundingOf(item)) || whereOf(item) || tidy(item.eventRegion);
+  }
+  // People looking for work compare places first; everyone else compares what is paid for.
+  if (categoryKey === 'jobs') {
+    const jobType = String(item.jobType || item.employmentType || item.workType || '');
+    return whereOf(item) || tidy(JOB_TYPE_LABELS[jobType.toLowerCase()] ?? jobType);
+  }
+  return tidy(item.budget || item.grantBudgetRange || fundingOf(item)) || whereOf(item);
 };
 
 /**
@@ -35,49 +93,36 @@ const dayOf = (value: unknown): number => {
  */
 export function listingSummary(item: Listing, categoryKey?: string, now: Date = new Date()): ListingSummary {
   const category = getOpportunityCategory(categoryKey) ?? categoryOfApiType(item.type);
+  const key = category?.key;
   const deadline = formatDeadline(item);
-  if (category?.key === 'events') {
-    const when = item.eventDateTime || item.date;
-    const price = item.price === undefined || item.price === null ? '' : String(item.price).trim();
-    return {
-      savedType: 'events',
-      typeLabel: 'Event',
-      organization: item.organizer || orgOf(item),
-      facts: [joined(when, item.eventRegion || placeOf(item)), /^\d/.test(price) ? `Ticket: ${price}` : capitalised(price)].filter(Boolean),
-      status: eventBadge(item, now),
-      pathname: '/events/[id]',
-    };
+  const common = (status: ListingSummary['status'], organization: string) => ({
+    status,
+    organization: tidy(organization),
+    when: whenOf(item, status, key === 'events', now),
+    fact: factOf(item, key),
+  });
+
+  if (key === 'events') {
+    return { savedType: 'events', typeLabel: 'Event', pathname: '/events/[id]', ...common(eventBadge(item, now), item.organizer || orgOf(item)) };
   }
-  if (category?.key === 'funding') {
-    const closes = grantDeadlineLabel(item);
-    return {
-      savedType: 'grants',
-      typeLabel: 'Funding',
-      organization: item.org || orgOf(item) || item.funder || '',
-      facts: [closes ? `Deadline: ${closes}` : '', placeOf(item) ?? ''].filter(Boolean),
-      status: isGrantEnded(item, now) ? { text: 'Ended', tone: 'closed' } : deadline ? deadlineBadge(item, now) : null,
-      pathname: '/grants/[id]',
-    };
+  if (key === 'funding') {
+    const status = isGrantEnded(item, now) ? { text: 'Ended', tone: 'closed' as const } : deadline ? deadlineBadge(item, now) : null;
+    return { savedType: 'grants', typeLabel: 'Funding', pathname: '/grants/[id]', ...common(status, item.org || orgOf(item) || item.funder || '') };
   }
-  if (category?.key === 'jobs') {
+  if (key === 'jobs') {
     const isInternship = /^internship/i.test(String(item.type));
-    const jobType = String(item.jobType || item.employmentType || item.workType || '');
     return {
       savedType: isInternship ? 'internships' : 'jobs',
       typeLabel: isInternship ? 'Internship' : 'Job',
-      organization: orgOf(item),
-      facts: [joined(placeOf(item), JOB_TYPE_LABELS[jobType.toLowerCase()] ?? jobType)].filter(Boolean),
-      status: deadline ? deadlineBadge(item, now) : null,
       pathname: '/jobs/[id]',
+      ...common(deadline ? deadlineBadge(item, now) : null, orgOf(item)),
     };
   }
   return {
     savedType: 'jobs',
-    typeLabel: PROGRAMME_LABELS[category?.key ?? ''] ?? 'Programme',
-    organization: orgOf(item),
-    facts: cardChips(item, category?.list.chips ?? ['format', 'duration', 'cost', 'place']).slice(0, 2),
-    status: deadlineBadge(item, now),
+    typeLabel: PROGRAMME_LABELS[key ?? ''] ?? 'Programme',
     pathname: '/opportunities/listing/[id]',
+    ...common(deadlineBadge(item, now), orgOf(item)),
   };
 }
 

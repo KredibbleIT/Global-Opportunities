@@ -8,6 +8,7 @@ import { getOpportunityCategory } from '../../constants/opportunityCategories';
 import { getEvents, getGrants, getOpportunitiesOfTypes } from '../../lib/api';
 import { categoryFilterCount, categoryFilters, EMPTY_CATEGORY_FILTERS, type CategoryFilterState } from '../../lib/categoryFilterStore';
 import { bySoonest, matchesQuery, stillOpen } from '../../lib/listing-card';
+import { project101First } from '../../lib/project-101';
 import { facetValues, isClosingSoon, matchesFacets, placeOf, type Listing } from '../../lib/opportunityListing';
 import { LoadFailed } from '../ui/LoadFailed';
 import { ListingCard } from './ListingCard';
@@ -35,7 +36,7 @@ const matchesFilter = (item: Listing, filter: QuickFilter): boolean => {
  * The list of one opportunity category, the same for all eight: a search box that narrows as you type, quick choices, the filter page, then cards with
  * the soonest closing first and closed ones last.
  */
-export function CategoryList({ categoryKey: key }: { categoryKey: string }) {
+export function CategoryList({ categoryKey: key, from101 = false }: { categoryKey: string; /** Opened from the "101 Training Sessions" ad (lib/project-101.ts). */ from101?: boolean }) {
   const router = useRouter();
   const category = getOpportunityCategory(key);
   const [items, setItems] = useState<Listing[]>([]);
@@ -73,6 +74,7 @@ export function CategoryList({ categoryKey: key }: { categoryKey: string }) {
       ),
     [items, filter, query, filters, location, key],
   );
+  const { items: ordered, hasSessions } = useMemo(() => (from101 ? project101First(shown, key) : { items: shown, hasSessions: false }), [shown, key, from101]);
   const openCount = stillOpen(shown, key).length;
   const activeFilters = categoryFilterCount(filters);
   const resetFilters = () => {
@@ -139,6 +141,13 @@ export function CategoryList({ categoryKey: key }: { categoryKey: string }) {
           )}
         </View>
 
+        {from101 && !loading && !failed && !hasSessions && (
+          <View style={{ backgroundColor: Colors.white, borderRadius: 16, borderWidth: 1, borderColor: Colors.purple200, padding: 12, marginBottom: 14, gap: 2 }}>
+            <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: Colors.textHeading }} className="font-sans">101 Training Sessions are on the way</Text>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: Colors.textMuted }} className="font-sans">They will appear at the top of this list.</Text>
+          </View>
+        )}
+
         {/* Quick filters */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 16 }}>
           {QUICK_FILTERS.map((entry) => {
@@ -178,7 +187,7 @@ export function CategoryList({ categoryKey: key }: { categoryKey: string }) {
             <Text style={{ fontSize: 12, color: Colors.textMuted, marginBottom: 12 }} className="font-sans">
               {`${openCount} open ${openCount === 1 ? noun : `${noun}s`}${shown.length > openCount ? `, ${shown.length - openCount} closed` : ''}`}
             </Text>
-            {shown.map((item) => (
+            {ordered.map((item) => (
               <ListingCard key={String(item.id)} item={item} categoryKey={key} />
             ))}
             {shown.length === 0 && (

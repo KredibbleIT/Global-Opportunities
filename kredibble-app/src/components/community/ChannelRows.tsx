@@ -1,6 +1,6 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 import { X } from 'lucide-react-native';
-import { Colors, FontWeight } from '../../constants/design';
+import { Colors, FontWeight, Radius } from '../../constants/design';
 import { channelListTime, followersLabel } from '../../lib/channel-chat';
 import { ChannelAvatar } from './ChannelAvatar';
 import { UnreadBadge } from './UnreadBadge';
@@ -71,10 +71,10 @@ export function ChannelFindRow({ channel, onFollow, onDismiss, onPress }: { chan
           onPress={onFollow}
           accessibilityRole="button"
           accessibilityLabel={`Follow ${channel.name}`}
-          hitSlop={8}
-          style={{ borderWidth: 1.5, borderColor: Colors.primary, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 9999 }}
+          hitSlop={4}
+          style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: Radius.pill, backgroundColor: Colors.primaryChip }}
         >
-          <Text style={{ fontSize: 13, color: Colors.primary, fontWeight: '600' }} className="font-sans">Follow</Text>
+          <Text style={{ fontSize: 13, color: Colors.primaryDark, fontWeight: '600' }} className="font-sans">Follow</Text>
         </TouchableOpacity>
         {onDismiss && (
           <TouchableOpacity onPress={onDismiss} accessibilityRole="button" accessibilityLabel={`Hide ${channel.name}`} hitSlop={8}>
