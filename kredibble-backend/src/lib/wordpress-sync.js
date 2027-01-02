@@ -100,6 +100,24 @@ const saveSyncState = async (document, state) => {
   await document.save();
 };
 
+/**
+ * The website plugin turns a listing's country name into its own country code and refuses the whole listing when the
+ * country is not on its list ("Use a country name or code from the GOD Track country list."). Seen 30 Nov 2026 with
+ * Albania: since GOD-T98 the admin offers every country, and the website's list is much shorter.
+ */
+const isCountryRefusal = (response, payload) => response.status >= 400 && response.status < 500 && /\bcountry\b/i.test(String(payload?.message ?? ''));
+
+/** One push of a record to the plugin. */
+const postRecord = (url, body) => fetchWithTimeout(url, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${env.wordpressApiKey}`,
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
+  body: JSON.stringify(body),
+}, 'WordPress sync');
+
 export const syncToWordpress = async (resource, document) => {
   if (!configured(env.wordpressSyncBaseUrl) || !configured(env.wordpressApiKey)) {
     await saveSyncState(document, { status: 'pending', lastError: 'WordPress sync is not configured' });
@@ -108,16 +126,18 @@ export const syncToWordpress = async (resource, document) => {
 
   try {
     const url = syncUrl(resource, document.wordpressSync?.wordpressId);
-    const response = await fetchWithTimeout(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.wordpressApiKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(await recordPayload(resource, document)),
-    }, 'WordPress sync');
-    const payload = await response.json().catch(() => ({}));
+    const body = await recordPayload(resource, document);
+    let response = await postRecord(url, body);
+    let payload = await response.json().catch(() => ({}));
+    // A country the website doesn't know must not keep the listing off the website: send it again without the country,
+    // and say so on the listing (wordpressSync.note), where the admin's Website card shows it.
+    let note;
+    if (!response.ok && resource === 'opportunities' && body.record?.country && isCountryRefusal(response, payload)) {
+      const { country, ...withoutCountry } = body.record;
+      response = await postRecord(url, { ...body, record: withoutCountry });
+      payload = await response.json().catch(() => ({}));
+      if (response.ok) note = `The website does not know the country "${country}", so the listing was sent without a country.`;
+    }
     if (!response.ok) throw new Error(wordpressErrorMessage(url, response, payload));
     const wordpressId = payload.wordpressId || payload.id || payload.data?.wordpressId || payload.data?.id || document.wordpressSync?.wordpressId;
     if (!wordpressId) throw new Error('WordPress sync response did not include a WordPress ID');
@@ -125,6 +145,7 @@ export const syncToWordpress = async (resource, document) => {
       wordpressId: String(wordpressId),
       status: 'synced',
       lastError: undefined,
+      note,
     });
     return { status: 'synced', wordpressId: document.wordpressSync.wordpressId, payload };
   } catch (error) {
