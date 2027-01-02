@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { previewText } from '../../lib/rich-text';
 import { Colors } from '../../constants/design';
-import { View, Text, TouchableOpacity, ScrollView, Image, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Briefcase } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
@@ -10,10 +10,11 @@ import { getAllOpportunities, getOpportunityCategoryCounts } from '../../lib/api
 import { loadMyPostings } from '../../lib/my-postings';
 import { postingReview } from '../../lib/posting-review';
 import { PostingStatusPill } from '../../components/opportunities/PostingStatusPill';
-import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory, type OpportunityCategory } from '../../constants/opportunityCategories';
+import { OPPORTUNITY_CATEGORIES, categoryOfApiType, getOpportunityCategory } from '../../constants/opportunityCategories';
 import { viewedByLabel } from '../../lib/views';
 import { ListingCard } from '../../components/opportunities/ListingCard';
 import { LoadFailed } from '../../components/ui/LoadFailed';
+import { PhotoTile } from '../../components/ui/PhotoTile';
 import { stillOpen } from '../../lib/listing-card';
 import type { Listing } from '../../lib/opportunityListing';
 import { byMatch, useMatches } from '../../lib/matches';
@@ -28,35 +29,11 @@ const LogoSVG = () => (
   />
 );
 
-// ─── Category cards ───────────────────────────────────────────────────────────
+// ─── Category tiles ───────────────────────────────────────────────────────────
 
-// The eight categories: each is its own card artwork with the title and the number of listings on top. The numbers are the listings the admin dashboard has
-// approved for the app (GET /opportunities/category-counts), so they change as the admin posts; they are never part of the artwork.
-const CategoryCard = ({ category, count, onPress }: { category: OpportunityCategory; count: number | undefined; onPress: () => void }) => {
-  // Two cards across with 20px side padding and a 20px gap: the artwork gets that exact size (a percentage size is not reliable here).
-  const { width } = useWindowDimensions();
-  const cardWidth = (width - 60) / 2;
-  // The artwork is 328 x 250: the card keeps that shape, so nothing of the icon is cut off.
-  const cardHeight = Math.round((cardWidth * 250) / 328);
-  return (
-  <TouchableOpacity
-    activeOpacity={0.85}
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={count === undefined ? category.title : `${category.title}, ${count} listings`}
-    style={{ width: cardWidth, height: cardHeight, borderRadius: 16, overflow: 'hidden', padding: 14, justifyContent: 'space-between' }}
-  >
-    {/* This category's card artwork (purple, with its 3D icon); the title and the number go on top */}
-    <Image source={category.card} style={{ position: 'absolute', width: cardWidth, height: cardHeight }} resizeMode="cover" />
-    <Text numberOfLines={3} style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 18, fontWeight: '500', width: '78%' }} className="font-sans">
-      {category.title}
-    </Text>
-    <Text style={{ color: '#FFFFFF', fontSize: 24, lineHeight: 28, fontWeight: '700' }} className="font-sans">
-      {count === undefined ? '' : count}
-    </Text>
-  </TouchableOpacity>
-  );
-};
+/** "79 listings": the number the admin dashboard has approved for the app (GET /opportunities/category-counts). Nothing until it has loaded. */
+const listingsLabel = (count: number | undefined): string | undefined =>
+  count === undefined ? undefined : count === 0 ? 'None yet' : `${count} ${count === 1 ? 'listing' : 'listings'}`;
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -410,18 +387,21 @@ export default function OpportunitiesScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Category grid: two across, the eight categories */}
-        {Array.from({ length: OPPORTUNITY_CATEGORIES.length / 2 }, (_, row) => (
-          <View key={row} style={{ flexDirection: 'row', gap: 20, marginBottom: row === OPPORTUNITY_CATEGORIES.length / 2 - 1 ? 24 : 20 }}>
-            {OPPORTUNITY_CATEGORIES.slice(row * 2, row * 2 + 2).map((category) => (
-              <CategoryCard
-                key={category.key}
-                category={category}
-                count={counts?.[category.key]}
-                onPress={() => router.push(category.route as any)}
-              />
-            ))}
-          </View>
-        ))}
+        <View style={{ gap: 12, marginBottom: 24 }}>
+          {Array.from({ length: OPPORTUNITY_CATEGORIES.length / 2 }, (_, row) => (
+            <View key={row} style={{ flexDirection: 'row', gap: 12 }}>
+              {OPPORTUNITY_CATEGORIES.slice(row * 2, row * 2 + 2).map((category) => (
+                <PhotoTile
+                  key={category.key}
+                  title={category.title}
+                  detail={listingsLabel(counts?.[category.key])}
+                  photo={category.photo}
+                  onPress={() => router.push(category.route as any)}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
 
         {/* Recommended header */}
         <View
